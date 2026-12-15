@@ -1,6 +1,6 @@
 # HelpBox frontend
 
-A plain-text interface for HelpBox test calls. Start a call. Give the room code to the other person so they can enter it and join. Each person can enable their microphone or camera and leave at any time.
+A mobile interface for HelpBox video calls. Start a call, then share or copy its invite link. Opening that link fills in the room code so the other person can join. You can also enter a room code through “Join an existing call”. Each person chooses when to enable their microphone or camera and can leave at any time.
 
 ## Run locally
 
