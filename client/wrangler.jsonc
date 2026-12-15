@@ -19,6 +19,14 @@
     }
   ],
   "vars": {
-    "AGENT_URL": "https://staff.nathan1demers.workers.dev"
-  }
+    "AGENT_URL": "https://staff.sncf.helpbox.live"
+  },
+  "routes": [
+    {
+      "pattern": "sncf.helpbox.live",
+      "custom_domain": true
+    }
+  ],
+  "workers_dev": true,
+  "preview_urls": true
 }

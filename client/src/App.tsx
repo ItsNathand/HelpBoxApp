@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from 'react'
 import type { FormEvent } from 'react'
+import Phone from './Phone'
 import Agent from './Agent'
 import type { CallRole } from './callUrl'
 import { t } from './labels'
@@ -48,7 +49,7 @@ export default function App({ role }: { role: CallRole }) {
   }
 
   return <main className={`app ${isAgent ? 'app-agent' : ''} ${session ? 'app-in-call' : ''}`}>
-    <header className="app-header"><span className="brand">HelpBox</span></header>
+    <header className="app-header"><span className="brand">HelpBox<span className="brand-mark" aria-hidden="true" /></span></header>
     {session ? <Suspense fallback={<p className="feedback" role="status">{t.connecting}</p>}>
       <Call session={session} role={role} onFinish={(status) => {
         setSession(null)
@@ -70,8 +71,10 @@ export default function App({ role }: { role: CallRole }) {
         </label>}
         <p className="feedback" role="status">{message}</p>
         <button className="call-action" disabled={busy}>
+          <span className="call-action-art"><Phone /></span>
           <span className="call-action-copy"><span className="call-action-title">{busy ? t.connecting : mode === 'join' ? t.join : t.start}</span>
             <span className="call-action-note">{t.mediaChoice}</span></span>
+          <span className="action-arrow" aria-hidden="true">↗</span>
         </button>
         <button type="button" className="text-button" disabled={busy} onClick={() => {
           setMode(mode === 'start' ? 'join' : 'start')
