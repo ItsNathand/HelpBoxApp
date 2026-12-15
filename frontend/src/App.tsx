@@ -2,15 +2,15 @@ import { lazy, Suspense, useState } from 'react'
 import type { FormEvent } from 'react'
 import Phone from './Phone'
 import Agent from './Agent'
+import type { CallRole } from './callUrl'
 import { t } from './labels'
-import { callUrl, roomFromUrl, roomFromInput } from './callUrl'
+import { callUrl, roomFromUrl, roomFromInput, appUrl } from './callUrl'
 const Call = lazy(() => import('./Call'))
 export interface Session { server_url: string; participant_token: string; room_name: string }
 const invitedRoom = roomFromUrl(new URL(location.href))
-const isAgent = /^\/agent(?:\/|$)/.test(location.pathname)
-const role = isAgent ? 'agent' : 'client'
 
-export default function App() {
+export default function App({ role }: { role: CallRole }) {
+  const isAgent = role === 'agent'
   const [session, setSession] = useState<Session | null>(null)
   const [mode, setMode] = useState<'start' | 'join'>(isAgent || invitedRoom ? 'join' : 'start')
   const [code, setCode] = useState(invitedRoom)
@@ -42,7 +42,7 @@ export default function App() {
       }
       const result = await response.json()
       if (!result.room_name || !result.server_url || !result.participant_token) throw new Error()
-      history.replaceState(null, '', callUrl(result.room_name, role))
+      history.replaceState(null, '', callUrl(result.room_name, role).pathname)
       setSession(result)
     } catch { setMessage(t.failed) }
     finally { setBusy(false) }
@@ -50,7 +50,7 @@ export default function App() {
 
   return <main className={`app ${isAgent ? 'app-agent' : ''} ${session ? 'app-in-call' : ''}`}>
     <header className="app-header"><span className="brand">HelpBox<span className="brand-mark" aria-hidden="true" /></span>
-      {!session && <a className="workspace-link" href={isAgent ? "/" : "/agent"}>{isAgent ? t.clientView : t.agentView}</a>}
+      {!session && <a className="workspace-link" href={appUrl(isAgent ? 'client' : 'agent').href}>{isAgent ? t.clientView : t.agentView}</a>}
     </header>
     {session ? <Suspense fallback={<p className="feedback" role="status">{t.connecting}</p>}>
       <Call session={session} role={role} onFinish={(status) => {
@@ -58,7 +58,7 @@ export default function App() {
         setCode(status === t.failed ? session.room_name : '')
         setMode(isAgent || status === t.failed ? 'join' : 'start')
         setMessage(status)
-        history.replaceState(null, '', isAgent ? '/agent' : '/')
+        history.replaceState(null, '', '/')
       }} />
     </Suspense> : isAgent ? <Agent code={code} busy={busy} message={message} onCodeChange={setCode} onSubmit={submit} /> : <form className="welcome" onSubmit={submit}>
       <section className="welcome-heading">

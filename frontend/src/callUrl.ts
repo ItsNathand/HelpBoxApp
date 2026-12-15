@@ -17,7 +17,11 @@ export function roomFromInput(value: string): string {
   catch { return '' }
 }
 
+export function appUrl(role: CallRole): URL {
+  const origin = role === 'agent' ? import.meta.env.VITE_AGENT_URL : import.meta.env.VITE_CLIENT_URL
+  return new URL('/', origin)
+}
+
 export function callUrl(room: string, role: CallRole = 'client'): URL {
-  const path = role === 'agent' ? '/agent/call/' : '/call/'
-  return new URL(path + room.replace(roomPrefix, ''), location.origin)
+  return new URL('/call/' + room.replace(roomPrefix, ''), appUrl(role))
 }

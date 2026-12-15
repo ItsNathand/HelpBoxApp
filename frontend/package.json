@@ -4,12 +4,18 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
+    "dev": "npm run dev:client",
+    "dev:client": "vite --config client/vite.config.ts",
+    "dev:agent": "vite --config agent/vite.config.ts",
+    "build": "npm run build:client && npm run build:agent",
+    "build:client": "tsc -b && vite build --config client/vite.config.ts",
+    "build:agent": "tsc -b && vite build --config agent/vite.config.ts",
     "lint": "oxlint",
-    "preview": "vite preview",
-    "deploy": "npm run build && wrangler deploy",
-    "check": "npm run lint && npm run build && wrangler deploy --dry-run"
+    "preview": "vite preview --config client/vite.config.ts",
+    "deploy": "npm run deploy:client && npm run deploy:agent",
+    "deploy:client": "npm run build:client && wrangler deploy --config client/wrangler.jsonc",
+    "deploy:agent": "npm run build:agent && wrangler deploy --config agent/wrangler.jsonc",
+    "check": "npm run lint && npm run build && wrangler deploy --dry-run --config client/wrangler.jsonc && wrangler deploy --dry-run --config agent/wrangler.jsonc"
   },
   "dependencies": {
     "@livekit/components-react": "2.9.26",
