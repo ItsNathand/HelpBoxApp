@@ -1,0 +1,10 @@
+:root { font: 100%/1.5 system-ui, sans-serif; color-scheme: light dark; }
+body { margin: 0; }
+main { max-width: 30rem; margin: 2rem auto; padding: 0 1rem; }
+h1 { font-size: 1.5rem; }
+label { display: block; margin-bottom: 1rem; }
+input, button { font: inherit; }
+input { display: block; width: 100%; box-sizing: border-box; padding: .45rem; }
+button { min-height: 44px; padding: .35rem .7rem; }
+.controls { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+video { display: block; width: 100%; max-height: 50dvh; margin-top: 1rem; background: black; }
