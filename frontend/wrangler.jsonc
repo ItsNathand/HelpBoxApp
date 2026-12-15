@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "helpbox-soft-web",
+  "name": "frontend",
   "main": "./worker/index.js",
   "compatibility_date": "2026-07-01",
   "assets": { "directory": "./dist", "run_worker_first": ["/token"] },
