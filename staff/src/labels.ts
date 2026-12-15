@@ -1,7 +1,7 @@
 const en = {
   agentWorkspace: 'Agent workspace', agentTitle: 'Ready to help.',
   agentIntro: 'Open your client’s invite link, or paste their call link or room code here.',
-  callInput: 'Call link or room code', joinClient: 'Join client call', agentView: 'Agent view', clientView: 'Client view',
+  callInput: 'Call link or room code', joinClient: 'Join client call',
   agentName: 'Agent', clientName: 'Client', clientCall: 'Client call', clientCallLink: 'Client call link',
   waitingClient: 'Waiting for the client', waitingAgent: 'Waiting for your agent',
   waitingClientNote: 'Your client can join using the call link below.',
@@ -24,7 +24,7 @@ const en = {
 const fr: typeof en = {
   agentWorkspace: 'Espace agent', agentTitle: 'Prêt à aider.',
   agentIntro: 'Ouvrez le lien du client ou collez son lien d’appel ou son code de salle ici.',
-  callInput: 'Lien d’appel ou code de salle', joinClient: 'Rejoindre le client', agentView: 'Espace agent', clientView: 'Espace client',
+  callInput: 'Lien d’appel ou code de salle', joinClient: 'Rejoindre le client',
   agentName: 'Agent', clientName: 'Client', clientCall: 'Appel client', clientCallLink: 'Lien du client',
   waitingClient: 'En attente du client', waitingAgent: 'En attente de votre agent',
   waitingClientNote: 'Votre client peut rejoindre l’appel avec le lien ci-dessous.',
@@ -47,7 +47,7 @@ const fr: typeof en = {
 const pl: typeof en = {
   agentWorkspace: 'Panel konsultanta', agentTitle: 'Gotowość do pomocy.',
   agentIntro: 'Otwórz zaproszenie klienta lub wklej tutaj link do rozmowy albo kod pokoju.',
-  callInput: 'Link do rozmowy lub kod pokoju', joinClient: 'Dołącz do klienta', agentView: 'Panel konsultanta', clientView: 'Panel klienta',
+  callInput: 'Link do rozmowy lub kod pokoju', joinClient: 'Dołącz do klienta',
   agentName: 'Konsultant', clientName: 'Klient', clientCall: 'Rozmowa z klientem', clientCallLink: 'Link dla klienta',
   waitingClient: 'Oczekiwanie na klienta', waitingAgent: 'Oczekiwanie na konsultanta',
   waitingClientNote: 'Klient może dołączyć, korzystając z poniższego linku.',

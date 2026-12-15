@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { LiveKitRoom, RoomAudioRenderer, StartAudio, TrackToggle, VideoTrack, useConnectionState, useLocalParticipant, useRemoteParticipants, useTracks } from '@livekit/components-react'
 import { ConnectionState, Track } from 'livekit-client'
 import type { Session } from './App'
-import Phone from './Phone'
 import { t } from './labels'
 import { callUrl } from './callUrl'
 import type { CallRole } from './callUrl'
@@ -38,7 +37,7 @@ function Controls({ code, role, leave }: { code: string; role: CallRole; leave: 
     </div>
     <div className="video-stage">
       {remoteVideo.length ? remoteVideo.map(track => <VideoTrack className="remote-video" key={track.publication.trackSid} trackRef={track} playsInline />)
-        : <div className="video-placeholder"><Phone /><h2>{peers.length ? t.cameraHidden : isAgent ? t.waitingClient : inviteTitle}</h2><p>{peers.length ? t.cameraHiddenNote : isAgent ? t.waitingClientNote : t.inviteAgentNote}</p></div>}
+        : <div className="video-placeholder"><h2>{peers.length ? t.cameraHidden : isAgent ? t.waitingClient : inviteTitle}</h2><p>{peers.length ? t.cameraHiddenNote : isAgent ? t.waitingClientNote : t.inviteAgentNote}</p></div>}
       {localVideo && <VideoTrack className="self-video" trackRef={localVideo} playsInline muted />}
     </div>
     <section className="invite-panel" aria-label={inviteTitle}>
