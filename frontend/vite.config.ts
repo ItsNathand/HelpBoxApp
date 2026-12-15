@@ -14,9 +14,9 @@ export function appConfig(role: 'client' | 'agent') {
     plugins: [react()],
     define: {
       'import.meta.env.VITE_CLIENT_URL': JSON.stringify(process.env.VITE_CLIENT_URL || (command === 'serve'
-        ? 'http://127.0.0.1:4182' : 'https://frontend.nathan1demers.workers.dev')),
+        ? 'http://127.0.0.1:4182' : 'https://client.nathan1demers.workers.dev')),
       'import.meta.env.VITE_AGENT_URL': JSON.stringify(process.env.VITE_AGENT_URL || (command === 'serve'
-        ? 'http://127.0.0.1:4183' : 'https://agent.nathan1demers.workers.dev')),
+        ? 'http://127.0.0.1:4183' : 'https://staff.nathan1demers.workers.dev')),
     },
     server: {
       host: '127.0.0.1',

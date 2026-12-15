@@ -2,8 +2,8 @@
 
 The client and agent are separate Vite applications with their own entry points, HTML pages, build outputs, Wrangler configurations, and Cloudflare Workers. They share the call components, styles, and dependencies in this directory.
 
-- `client/` builds the client app and deploys to the existing `frontend` Worker at https://frontend.nathan1demers.workers.dev.
-- `agent/` builds the agent app and deploys to the `agent` Worker at https://agent.nathan1demers.workers.dev.
+- `client/` builds and deploys the client app to the `client` Worker at https://client.nathan1demers.workers.dev.
+- `agent/` builds the staff app and deploys it to the `staff` Worker at https://staff.nathan1demers.workers.dev.
 - Both connect to the shared `backend` Worker through a service binding.
 
 Clients start a call and send its agent invitation link. Agents open the link or paste a client link or room code into their app. Each app uses `/call/<id>` on its own domain. Old client links continue to work. Old `/agent` links on the client domain redirect to the agent app.
