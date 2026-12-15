@@ -49,7 +49,7 @@ export default function App({ role }: { role: CallRole }) {
   }
 
   return <main className={`app ${isAgent ? 'app-agent' : ''} ${session ? 'app-in-call' : ''}`}>
-    <header className="app-header"><span className="brand">HelpBox<span className="brand-mark" aria-hidden="true" /></span></header>
+    <header className="app-header"><div className="brand-lockup"><img className="sncf-logo" src="/assets/sncf-logo.svg" alt="SNCF" /><span className="brand-divider" aria-hidden="true" /><span className="brand">HelpBox</span></div></header>
     {session ? <Suspense fallback={<p className="feedback" role="status">{t.connecting}</p>}>
       <Call session={session} role={role} onFinish={(status) => {
         setSession(null)

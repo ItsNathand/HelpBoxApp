@@ -8,6 +8,9 @@ import { callUrl, roomFromUrl, roomFromInput } from './callUrl'
 const Call = lazy(() => import('./Call'))
 export interface Session { server_url: string; participant_token: string; room_name: string }
 const invitedRoom = roomFromUrl(new URL(location.href))
+const generalAssistanceUrl = navigator.language.toLowerCase().startsWith('fr')
+  ? 'https://www.sncf-connect.com/aide/aide-en-ligne'
+  : 'https://www.sncf-connect.com/en-en/help/contact'
 
 export default function App({ role }: { role: CallRole }) {
   const isAgent = role === 'agent'
@@ -49,7 +52,7 @@ export default function App({ role }: { role: CallRole }) {
   }
 
   return <main className={`app ${isAgent ? 'app-agent' : ''} ${session ? 'app-in-call' : ''}`}>
-    <header className="app-header"><span className="brand">HelpBox<span className="brand-mark" aria-hidden="true" /></span></header>
+    <header className="app-header"><div className="brand-lockup"><img className="sncf-logo" src="/assets/sncf-logo.svg" alt="SNCF" /><span className="brand-divider" aria-hidden="true" /><span className="brand">HelpBox</span></div></header>
     {session ? <Suspense fallback={<p className="feedback" role="status">{t.connecting}</p>}>
       <Call session={session} role={role} onFinish={(status) => {
         setSession(null)
@@ -64,23 +67,27 @@ export default function App({ role }: { role: CallRole }) {
         <h1>{mode === 'join' ? t.joinTitle : t.helpTitle}</h1>
         <p className="intro">{mode === 'join' ? t.joinIntro : t.helpIntro}</p>
       </section>
+      {mode === 'start' && <aside className="promo-banner">
+        <span className="promo-spark" aria-hidden="true">✦</span>
+        <div><strong>{t.promoTitle}</strong><span>{t.promoNote}</span></div>
+      </aside>}
       <div className="welcome-actions">
         {mode === 'join' && <label className="field-label">{t.callInput}
           <input autoCapitalize="none" spellCheck={false} autoComplete="off" required
             autoFocus value={code} onChange={(event) => setCode(event.target.value)} />
         </label>}
         <p className="feedback" role="status">{message}</p>
+        {mode === 'start' && <a className="assistance-action" href={generalAssistanceUrl}>
+          <span className="assistance-icon" aria-hidden="true">?</span>
+          <span className="assistance-copy"><span className="assistance-title">{t.generalAssistance}</span><span className="assistance-note">{t.generalAssistanceNote}</span></span>
+          <span className="assistance-arrow" aria-hidden="true">↗</span>
+        </a>}
         <button className="call-action" disabled={busy}>
           <span className="call-action-art"><Phone /></span>
-          <span className="call-action-copy"><span className="call-action-title">{busy ? t.connecting : mode === 'join' ? t.join : t.start}</span>
-            <span className="call-action-note">{t.mediaChoice}</span></span>
+          <span className="call-action-copy"><span className="call-action-title">{busy ? t.connecting : mode === 'join' ? t.join : t.callAgent}</span>
+            <span className="call-action-note">{mode === 'join' ? t.mediaChoice : t.callAgentNote}</span></span>
           <span className="action-arrow" aria-hidden="true">↗</span>
         </button>
-        <button type="button" className="text-button" disabled={busy} onClick={() => {
-          setMode(mode === 'start' ? 'join' : 'start')
-          if (mode === 'join') history.replaceState(null, '', '/')
-          setMessage('')
-        }}>{mode === 'start' ? t.joinExisting : t.startInstead}</button>
       </div>
     </form>}
   </main>
