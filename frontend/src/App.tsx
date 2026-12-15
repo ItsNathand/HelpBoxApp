@@ -1,15 +1,18 @@
 import { lazy, Suspense, useState } from 'react'
 import type { FormEvent } from 'react'
 import Phone from './Phone'
+import Agent from './Agent'
 import { t } from './labels'
-import { callUrl, roomFromUrl } from './callUrl'
+import { callUrl, roomFromUrl, roomFromInput } from './callUrl'
 const Call = lazy(() => import('./Call'))
 export interface Session { server_url: string; participant_token: string; room_name: string }
 const invitedRoom = roomFromUrl(new URL(location.href))
+const isAgent = /^\/agent(?:\/|$)/.test(location.pathname)
+const role = isAgent ? 'agent' : 'client'
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null)
-  const [mode, setMode] = useState<'start' | 'join'>(invitedRoom ? 'join' : 'start')
+  const [mode, setMode] = useState<'start' | 'join'>(isAgent || invitedRoom ? 'join' : 'start')
   const [code, setCode] = useState(invitedRoom)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -17,13 +20,21 @@ export default function App() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy) return
+    const room = roomFromInput(code)
+    if ((isAgent || mode === 'join') && !room) {
+      setMessage(t.invalid)
+      return
+    }
     setBusy(true)
     setMessage('')
     try {
       const response = await fetch('/token', {
         method: 'POST', cache: 'no-store', signal: AbortSignal.timeout(20000),
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(mode === 'join' ? { room_name: code.trim() } : {}),
+        body: JSON.stringify({
+          ...(isAgent || mode === 'join' ? { room_name: room } : {}),
+          participant_name: isAgent ? t.agentName : t.clientName,
+        }),
       })
       if (!response.ok) {
         setMessage(response.status === 400 ? t.invalid : t.failed)
@@ -31,30 +42,32 @@ export default function App() {
       }
       const result = await response.json()
       if (!result.room_name || !result.server_url || !result.participant_token) throw new Error()
-      history.replaceState(null, '', callUrl(result.room_name))
+      history.replaceState(null, '', callUrl(result.room_name, role))
       setSession(result)
     } catch { setMessage(t.failed) }
     finally { setBusy(false) }
   }
 
-  return <main className={session ? 'app app-in-call' : 'app'}>
-    <header className="app-header"><span className="brand">HelpBox<span className="brand-mark" aria-hidden="true" /></span></header>
+  return <main className={`app ${isAgent ? 'app-agent' : ''} ${session ? 'app-in-call' : ''}`}>
+    <header className="app-header"><span className="brand">HelpBox<span className="brand-mark" aria-hidden="true" /></span>
+      {!session && <a className="workspace-link" href={isAgent ? "/" : "/agent"}>{isAgent ? t.clientView : t.agentView}</a>}
+    </header>
     {session ? <Suspense fallback={<p className="feedback" role="status">{t.connecting}</p>}>
-      <Call session={session} onFinish={(status) => {
+      <Call session={session} role={role} onFinish={(status) => {
         setSession(null)
         setCode(status === t.failed ? session.room_name : '')
-        setMode(status === t.failed ? 'join' : 'start')
+        setMode(isAgent || status === t.failed ? 'join' : 'start')
         setMessage(status)
-        history.replaceState(null, '', '/')
+        history.replaceState(null, '', isAgent ? '/agent' : '/')
       }} />
-    </Suspense> : <form className="welcome" onSubmit={submit}>
+    </Suspense> : isAgent ? <Agent code={code} busy={busy} message={message} onCodeChange={setCode} onSubmit={submit} /> : <form className="welcome" onSubmit={submit}>
       <section className="welcome-heading">
         <p className="eyebrow">{t.videoHelp}</p>
         <h1>{mode === 'join' ? t.joinTitle : t.helpTitle}</h1>
         <p className="intro">{mode === 'join' ? t.joinIntro : t.helpIntro}</p>
       </section>
       <div className="welcome-actions">
-        {mode === 'join' && <label className="field-label">{t.room}
+        {mode === 'join' && <label className="field-label">{t.callInput}
           <input autoCapitalize="none" spellCheck={false} autoComplete="off" required
             autoFocus value={code} onChange={(event) => setCode(event.target.value)} />
         </label>}

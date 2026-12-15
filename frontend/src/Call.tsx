@@ -5,19 +5,22 @@ import type { Session } from './App'
 import Phone from './Phone'
 import { t } from './labels'
 import { callUrl } from './callUrl'
+import type { CallRole } from './callUrl'
 
-function Controls({ code, leave }: { code: string; leave: () => void }) {
+function Controls({ code, role, leave }: { code: string; role: CallRole; leave: () => void }) {
   const state = useConnectionState()
   const peers = useRemoteParticipants()
   const tracks = useTracks([Track.Source.Camera], { onlySubscribed: true })
   const { isMicrophoneEnabled, isCameraEnabled } = useLocalParticipant()
   const [notice, setNotice] = useState('')
+  const isAgent = role === 'agent'
+  const inviteTitle = isAgent ? t.clientCallLink : t.inviteAgent
   const ready = state === ConnectionState.Connected
-  const status = ready ? (peers.length ? t.connected : t.waiting)
+  const status = ready ? (peers.length ? t.connected : isAgent ? t.waitingClient : t.waitingAgent)
     : state === ConnectionState.Reconnecting || state === ConnectionState.SignalReconnecting ? t.reconnecting : t.connecting
   const remoteVideo = tracks.filter(track => !track.participant.isLocal && !track.publication.isMuted)
   const localVideo = tracks.find(track => track.participant.isLocal && !track.publication.isMuted)
-  const invite = callUrl(code)
+  const invite = callUrl(code, isAgent ? 'client' : 'agent')
 
   async function copy() {
     try { await navigator.clipboard.writeText(invite.href); setNotice(t.copied) }
@@ -30,16 +33,16 @@ function Controls({ code, leave }: { code: string; leave: () => void }) {
   }
 
   return <div className="call-screen">
-    <div className="call-heading"><p className="eyebrow">{t.videoHelp}</p><h1>{peers.length ? t.connected : t.yourCall}</h1>
+    <div className="call-heading"><p className="eyebrow">{isAgent ? t.agentWorkspace : t.videoHelp}</p><h1>{isAgent ? t.clientCall : peers.length ? t.connected : t.yourCall}</h1>
       <p className="connection-state" role="status"><span className={ready ? 'status-dot ready' : 'status-dot'} />{status}</p>
     </div>
     <div className="video-stage">
       {remoteVideo.length ? remoteVideo.map(track => <VideoTrack className="remote-video" key={track.publication.trackSid} trackRef={track} playsInline />)
-        : <div className="video-placeholder"><Phone /><h2>{peers.length ? t.cameraHidden : t.inviteTitle}</h2><p>{peers.length ? t.cameraHiddenNote : t.inviteNote}</p></div>}
+        : <div className="video-placeholder"><Phone /><h2>{peers.length ? t.cameraHidden : isAgent ? t.waitingClient : inviteTitle}</h2><p>{peers.length ? t.cameraHiddenNote : isAgent ? t.waitingClientNote : t.inviteAgentNote}</p></div>}
       {localVideo && <VideoTrack className="self-video" trackRef={localVideo} playsInline muted />}
     </div>
-    <section className="invite-panel" aria-label={t.inviteTitle}>
-      <div className="invite-panel-heading"><span>{t.inviteTitle}</span><button type="button" className="small-button" onClick={share}>{t.share}</button></div>
+    <section className="invite-panel" aria-label={inviteTitle}>
+      <div className="invite-panel-heading"><span>{inviteTitle}</span><button type="button" className="small-button" onClick={share}>{t.share}</button></div>
       <div className="invite-link"><input aria-label={t.inviteLink} readOnly value={invite.href} onFocus={(event) => event.target.select()} /><button type="button" onClick={copy}>{t.copy}</button></div>
     </section>
     <div className="controls">
@@ -55,9 +58,9 @@ function Controls({ code, leave }: { code: string; leave: () => void }) {
   </div>
 }
 
-export default function Call({ session, onFinish }: { session: Session; onFinish: (message: string) => void }) {
+export default function Call({ session, role, onFinish }: { session: Session; role: CallRole; onFinish: (message: string) => void }) {
   return <LiveKitRoom serverUrl={session.server_url} token={session.participant_token}
     onError={() => onFinish(t.failed)} onDisconnected={() => onFinish(t.failed)}>
-    <Controls code={session.room_name} leave={() => onFinish(t.ended)} />
+    <Controls code={session.room_name} role={role} leave={() => onFinish(t.ended)} />
   </LiveKitRoom>
 }

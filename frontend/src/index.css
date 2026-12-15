@@ -103,3 +103,23 @@ input:focus { border-color: var(--navy); background: #fff; }
 @media (min-width: 600px) { .app { margin-block: 32px; min-height: min(874px, calc(100svh - 64px)); border: 1px solid var(--border); border-radius: 32px; } }
 @media (max-width: 350px) { .app { padding-inline: 20px; } .welcome-heading { padding-block: 36px; } .call-action { padding: 22px; } .call-action-title { font-size: 23px; } }
 @media (prefers-reduced-motion: reduce) { .phone-shine > span { animation: none; } }
+.app-header { justify-content: space-between; gap: 20px; }
+.workspace-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); font-size: 13px; font-weight: 600; text-decoration: none; }
+.workspace-link:hover { color: var(--navy); text-decoration: underline; }
+.agent-welcome { display: grid; gap: 40px; margin-block: auto; padding-block: 64px; }
+.agent-heading .intro { max-width: 35ch; }
+.agent-join { display: grid; align-content: start; gap: 20px; padding: 24px; border: 1px solid var(--border); border-radius: 24px; background: #f7f9fc; }
+.agent-join input { background: #fff; }
+.agent-join-button { min-height: 52px; border: 0; border-radius: 12px; padding: 12px 20px; color: #fff; background: var(--navy); font-size: 15px; font-weight: 600; }
+.agent-media-note { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+@media (min-width: 900px) {
+  .app-agent { max-width: 1080px; padding: 32px 40px 40px; }
+  .app-agent .agent-welcome { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 64px; }
+  .app-agent .agent-heading h1 { font-size: 56px; }
+  .app-agent .agent-join { padding: 32px; }
+  .app-agent .call-screen { grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr); align-items: start; gap: 28px; }
+  .app-agent .call-heading { grid-column: 1 / -1; }
+  .app-agent .video-stage { grid-column: 1; grid-row: 2 / span 3; min-height: 440px; }
+  .app-agent .remote-video { min-height: 440px; max-height: 64dvh; }
+  .app-agent .invite-panel, .app-agent .controls, .app-agent .call-screen > .feedback { grid-column: 2; }
+}

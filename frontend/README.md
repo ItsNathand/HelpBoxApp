@@ -1,6 +1,8 @@
 # HelpBox frontend
 
-A mobile interface for HelpBox video calls. Each new call gets a unique `/call/<id>` URL in the address bar. Share or copy that link to invite someone. Opening or refreshing that link shows the join screen for the same room. Existing `?room=` invite links also work. You can also enter a room code through “Join an existing call”. Each person chooses when to enable their microphone or camera and can leave at any time.
+The client interface is at `/`. Clients start a call and send the generated agent invitation to the person helping them. The agent interface is at `/agent`, where an agent can paste either a call link or a room code. An agent invitation opens `/agent/call/<id>` directly. Client links use `/call/<id>`. Both views have video, audio, camera controls, and local video preview. Agents return to their workspace when they leave a call.
+
+Calls are joined through invitation links. Existing `/call/<id>` and `?room=` links continue to work.
 
 ## Run locally
 
