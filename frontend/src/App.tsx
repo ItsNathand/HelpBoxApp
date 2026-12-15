@@ -13,18 +13,16 @@ export default function App() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy) return
-    const form = event.currentTarget
-    const password = String(new FormData(form).get('password') ?? '')
     setBusy(true)
     setMessage('')
     try {
       const response = await fetch('/token', {
         method: 'POST', cache: 'no-store', signal: AbortSignal.timeout(20000),
-        headers: { 'Content-Type': 'application/json', 'X-Test-Password': password },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(code.trim() ? { room_name: code.trim() } : {}),
       })
       if (!response.ok) {
-        setMessage(response.status === 401 ? t.denied : response.status === 400 ? t.invalid : t.failed)
+        setMessage(response.status === 400 ? t.invalid : t.failed)
         return
       }
       const result = await response.json()
@@ -44,7 +42,6 @@ export default function App() {
       }} />
     </Suspense> : <>
       <form onSubmit={submit}>
-        <label>{t.password}<input type="password" autoComplete="current-password" name="password" required /></label>
         <label>{t.room} ({t.optional})<input autoCapitalize="none" spellCheck={false} autoComplete="off"
           value={code} onChange={(event) => setCode(event.target.value)} /></label>
         <button disabled={busy}>{busy ? t.connecting : code.trim() ? t.join : t.start}</button>

@@ -12,7 +12,6 @@ export default defineConfig({
       LIVEKIT_URL: bindings.secret(),
       LIVEKIT_API_KEY: bindings.secret(),
       LIVEKIT_API_SECRET: bindings.secret(),
-      TEST_PASSWORD: bindings.secret(),
     }
   }
 })

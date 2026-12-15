@@ -1,6 +1,6 @@
 # HelpBox frontend
 
-A plain-text interface for HelpBox test calls. Enter the test password and start a call. Give the room code to the other person so they can enter it with their test password and join. Each person can enable their microphone or camera and leave at any time.
+A plain-text interface for HelpBox test calls. Start a call. Give the room code to the other person so they can enter it and join. Each person can enable their microphone or camera and leave at any time.
 
 ## Run locally
 
@@ -8,6 +8,6 @@ Use Node.js 24 or later and run `npm ci`. Start the HelpBox backend locally, the
 
 ## Deploy to Cloudflare Workers
 
-Deploy the HelpBox token Worker named `backend` in the same Cloudflare account with its LiveKit settings and test password. If its name differs, update the service binding in `wrangler.jsonc`. From the `frontend` directory run `npm ci`, authenticate with `npx wrangler login`, and run `npm run deploy`. For Workers Builds connect `ItsNathand/HelpBox`, set the root directory to `frontend`, and use `npm run build` as the build command and `npx wrangler deploy` as the deploy command.
+Deploy the HelpBox token Worker named `backend` in the same Cloudflare account with its LiveKit settings. If its name differs, update the service binding in `wrangler.jsonc`. From the `frontend` directory run `npm ci`, authenticate with `npx wrangler login`, and run `npm run deploy`. For Workers Builds connect `ItsNathand/HelpBox`, set the root directory to `frontend`, and use `npm run build` as the build command and `npx wrangler deploy` as the deploy command.
 
-Run `npm run check` to lint, type-check, build, and dry-run the deployment. The browser requests tokens from the same origin. Credentials stay in memory for the call. English, French, and Polish labels follow the browser language.
+Run `npm run check` to lint, type-check, build, and dry-run the deployment. The browser requests tokens from the same origin. Call tokens stay in memory. English, French, and Polish labels follow the browser language.

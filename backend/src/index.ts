@@ -1,7 +1,6 @@
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { cors } from 'hono/cors'
-import { timingSafeEqual } from 'hono/utils/buffer'
 import { AccessToken } from 'livekit-server-sdk'
 
 const app = new Hono<{ Bindings: Env }>()
@@ -11,18 +10,14 @@ app.get('/', (c) => c.json({ status: 'Backend online' }))
 
 app.use('/token', cors({
   allowMethods: ['POST'],
-  allowHeaders: ['Content-Type', 'X-Test-Password'],
+  allowHeaders: ['Content-Type'],
 }))
 
 app.post('/token', async (c, next) => {
   c.header('Cache-Control', 'no-store')
-  const { TEST_PASSWORD, LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET } = c.env
-  if (!TEST_PASSWORD || !LIVEKIT_URL || !LIVEKIT_API_KEY || !LIVEKIT_API_SECRET) {
+  const { LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET } = c.env
+  if (!LIVEKIT_URL || !LIVEKIT_API_KEY || !LIVEKIT_API_SECRET) {
     return c.json({ error: 'Token service is not configured' }, 503)
-  }
-  const password = c.req.header('X-Test-Password')
-  if (!password || !await timingSafeEqual(password, TEST_PASSWORD)) {
-    return c.json({ error: 'Invalid test credentials' }, 401)
   }
   return next()
 }, bodyLimit({
