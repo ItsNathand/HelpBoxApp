@@ -2,9 +2,10 @@ import { lazy, Suspense, useState } from 'react'
 import type { FormEvent } from 'react'
 import Phone from './Phone'
 import { t } from './labels'
+import { callUrl, roomFromUrl } from './callUrl'
 const Call = lazy(() => import('./Call'))
 export interface Session { server_url: string; participant_token: string; room_name: string }
-const invitedRoom = new URLSearchParams(location.search).get('room') || ''
+const invitedRoom = roomFromUrl(new URL(location.href))
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null)
@@ -30,6 +31,7 @@ export default function App() {
       }
       const result = await response.json()
       if (!result.room_name || !result.server_url || !result.participant_token) throw new Error()
+      history.replaceState(null, '', callUrl(result.room_name))
       setSession(result)
     } catch { setMessage(t.failed) }
     finally { setBusy(false) }
@@ -43,7 +45,7 @@ export default function App() {
         setCode(status === t.failed ? session.room_name : '')
         setMode(status === t.failed ? 'join' : 'start')
         setMessage(status)
-        history.replaceState(null, '', location.pathname)
+        history.replaceState(null, '', '/')
       }} />
     </Suspense> : <form className="welcome" onSubmit={submit}>
       <section className="welcome-heading">
@@ -65,6 +67,7 @@ export default function App() {
         </button>
         <button type="button" className="text-button" disabled={busy} onClick={() => {
           setMode(mode === 'start' ? 'join' : 'start')
+          if (mode === 'join') history.replaceState(null, '', '/')
           setMessage('')
         }}>{mode === 'start' ? t.joinExisting : t.startInstead}</button>
       </div>

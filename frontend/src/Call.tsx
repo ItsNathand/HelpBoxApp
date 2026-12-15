@@ -4,6 +4,7 @@ import { ConnectionState, Track } from 'livekit-client'
 import type { Session } from './App'
 import Phone from './Phone'
 import { t } from './labels'
+import { callUrl } from './callUrl'
 
 function Controls({ code, leave }: { code: string; leave: () => void }) {
   const state = useConnectionState()
@@ -16,8 +17,7 @@ function Controls({ code, leave }: { code: string; leave: () => void }) {
     : state === ConnectionState.Reconnecting || state === ConnectionState.SignalReconnecting ? t.reconnecting : t.connecting
   const remoteVideo = tracks.filter(track => !track.participant.isLocal && !track.publication.isMuted)
   const localVideo = tracks.find(track => track.participant.isLocal && !track.publication.isMuted)
-  const invite = new URL(location.pathname, location.origin)
-  invite.searchParams.set('room', code)
+  const invite = callUrl(code)
 
   async function copy() {
     try { await navigator.clipboard.writeText(invite.href); setNotice(t.copied) }
