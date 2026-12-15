@@ -29,7 +29,7 @@ function Controls({ code, leave }: { code: string; leave: () => void }) {
       <TrackToggle source={Track.Source.Camera} showIcon={false} disabled={!ready}
         onDeviceError={() => setNotice(t.device)}>{isCameraEnabled ? t.camOff : t.camOn}</TrackToggle>
       <StartAudio label={t.audio} />
-      <button onClick={leave}>{t.leave}</button>
+      <button className="leave-call" onClick={leave}>{t.leave}</button>
     </div>
     <p role="status">{notice}</p>
     <RoomAudioRenderer />
