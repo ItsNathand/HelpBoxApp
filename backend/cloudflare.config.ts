@@ -4,7 +4,9 @@ import * as entrypoint from './src/index.ts' with { type: 'cf-worker' }
 export default defineConfig({
   worker: {
     name: 'backend',
-    compatibilityDate: '2026-12-08',
+    compatibilityDate: '2026-12-15',
+    workersDev: false,
+    previewUrls: false,
     entrypoint,
     env: {
       LIVEKIT_URL: bindings.secret(),
