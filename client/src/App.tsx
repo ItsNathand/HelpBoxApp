@@ -61,16 +61,12 @@ export default function App({ role }: { role: CallRole }) {
         setMessage(status)
         history.replaceState(null, '', '/')
       }} />
-    </Suspense> : isAgent ? <Agent code={code} busy={busy} message={message} onCodeChange={setCode} onSubmit={submit} /> : <form className="welcome" onSubmit={submit}>
+    </Suspense> : isAgent ? <Agent code={code} busy={busy} message={message} onCodeChange={setCode} onSubmit={submit} /> : <form className={mode === 'start' ? 'welcome welcome-home' : 'welcome'} onSubmit={submit}>
       <section className="welcome-heading">
-        <p className="eyebrow">{t.videoHelp}</p>
+        <p className="eyebrow">{mode === 'start' ? t.homeEyebrow : t.videoHelp}</p>
         <h1>{mode === 'join' ? t.joinTitle : t.helpTitle}</h1>
         <p className="intro">{mode === 'join' ? t.joinIntro : t.helpIntro}</p>
       </section>
-      {mode === 'start' && <aside className="promo-banner">
-        <span className="promo-spark" aria-hidden="true">✦</span>
-        <div><strong>{t.promoTitle}</strong><span>{t.promoNote}</span></div>
-      </aside>}
       <div className="welcome-actions">
         {mode === 'join' && <label className="field-label">{t.callInput}
           <input autoCapitalize="none" spellCheck={false} autoComplete="off" required
@@ -82,13 +78,18 @@ export default function App({ role }: { role: CallRole }) {
           <span className="assistance-copy"><span className="assistance-title">{t.generalAssistance}</span><span className="assistance-note">{t.generalAssistanceNote}</span></span>
           <span className="assistance-arrow" aria-hidden="true">↗</span>
         </a>}
-        <button className="call-action" disabled={busy}>
+        {mode === 'join' && <button className="call-action" disabled={busy}>
           <span className="call-action-art"><Phone /></span>
-          <span className="call-action-copy"><span className="call-action-title">{busy ? t.connecting : mode === 'join' ? t.join : t.callAgent}</span>
-            <span className="call-action-note">{mode === 'join' ? t.mediaChoice : t.callAgentNote}</span></span>
+          <span className="call-action-copy"><span className="call-action-title">{busy ? t.connecting : t.join}</span>
+            <span className="call-action-note">{t.mediaChoice}</span></span>
           <span className="action-arrow" aria-hidden="true">↗</span>
-        </button>
+        </button>}
       </div>
+      {mode === 'start' && <button className="call-action home-call-action" disabled={busy}>
+        <span className="call-action-art"><img src="/assets/phone-handset.svg" width="56" height="56" alt="" /></span>
+        <span className="call-action-title">{busy ? t.connecting : t.callAgent}</span>
+        <span className="action-arrow" aria-hidden="true">↗</span>
+      </button>}
     </form>}
   </main>
 }
