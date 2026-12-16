@@ -1,4 +1,4 @@
-import type { AppConfig } from '../../../shared/frontend/schema.ts'
+import type { AppConfig } from '../../../client/src/schema.ts'
 import { branding } from '../config.ts'
 import labels from './labels.ts'
 

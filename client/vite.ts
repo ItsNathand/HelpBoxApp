@@ -4,9 +4,9 @@ import type { Plugin } from 'vite'
 import { fileURLToPath } from 'node:url'
 import { readFile, readdir } from 'node:fs/promises'
 import { resolve, extname, sep } from 'node:path'
-import type { AppConfig, AppUrls } from './schema.ts'
+import type { AppConfig, AppUrls } from './src/schema.ts'
 
-const repository = fileURLToPath(new URL('../../', import.meta.url))
+const repository = fileURLToPath(new URL('../', import.meta.url))
 const publicDir = fileURLToPath(new URL('./public/', import.meta.url))
 const contentTypes: Record<string, string> = {
   '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.txt': 'text/plain', '.png': 'image/png', '.webp': 'image/webp',

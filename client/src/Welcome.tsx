@@ -1,7 +1,7 @@
-import { config, localizedUrl } from '../../shared/frontend/config.ts'
-import Phone from '../../shared/frontend/Phone.tsx'
-import { t } from '../../shared/frontend/labels.ts'
-import type { SessionController } from '../../shared/frontend/use-session.ts'
+import { config, localizedUrl } from './config.ts'
+import Phone from './Phone.tsx'
+import { t } from './labels.ts'
+import type { SessionController } from './use-session.ts'
 
 export default function Welcome({ controller }: { controller: SessionController }) {
   const { mode, code, busy, message, setCode, submit, toggleMode } = controller

@@ -1,4 +1,4 @@
-import { createTokenApp } from '../../shared/backend/app.ts'
-import { defaultRoomPrefix } from '../../shared/protocol/rooms.ts'
+import { createTokenApp } from './app.ts'
+import { defaultRoomPrefix } from '../../client/src/rooms.ts'
 
 export default createTokenApp(defaultRoomPrefix)

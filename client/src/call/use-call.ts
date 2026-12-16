@@ -4,7 +4,7 @@ import { ConnectionState, Track } from 'livekit-client'
 import { callUrl } from '../call-url.ts'
 import { config } from '../config.ts'
 import { t } from '../labels.ts'
-import type { CallRole } from '../../protocol/rooms.ts'
+import type { CallRole } from '../rooms.ts'
 
 export function useCall(room: string, role: CallRole) {
   const state = useConnectionState()

@@ -2,7 +2,7 @@ import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { cors } from 'hono/cors'
 import { AccessToken } from 'livekit-server-sdk'
-import { createRoomCodec } from '../protocol/rooms.ts'
+import { createRoomCodec } from '../../client/src/rooms.ts'
 
 export function createTokenApp(roomPrefix: string) {
   const app = new Hono<{ Bindings: Env }>()

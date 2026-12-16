@@ -1,8 +1,8 @@
 import { useRef } from 'react'
 import type { ComponentType } from 'react'
 import { LiveKitRoom, RoomAudioRenderer } from '@livekit/components-react'
-import type { Session, CallResult } from '../../protocol/session.ts'
-import type { CallRole } from '../../protocol/rooms.ts'
+import type { Session, CallResult } from '../session.ts'
+import type { CallRole } from '../rooms.ts'
 
 export interface CallProps {
   session: Session

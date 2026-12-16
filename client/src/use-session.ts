@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { callUrl, rooms } from './call-url.ts'
 import { t } from './labels.ts'
-import { parseSession } from '../protocol/session.ts'
-import type { CallResult, Session } from '../protocol/session.ts'
-import type { CallRole } from '../protocol/rooms.ts'
+import { parseSession } from './session.ts'
+import type { CallResult, Session } from './session.ts'
+import type { CallRole } from './rooms.ts'
 
 export function useSession(role: CallRole) {
   const isAgent = role === 'agent'

@@ -1,5 +1,5 @@
 import type { AppConfig, LocalizedUrl } from './schema.ts'
-import { defaultRoomPrefix } from '../protocol/rooms.ts'
+import { defaultRoomPrefix } from './rooms.ts'
 
 declare const __HELPBOX_CONFIG__: Partial<AppConfig>
 

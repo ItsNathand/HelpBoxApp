@@ -1,6 +1,6 @@
 import { config } from './config.ts'
-import { createRoomCodec } from '../protocol/rooms.ts'
-import type { CallRole } from '../protocol/rooms.ts'
+import { createRoomCodec } from './rooms.ts'
+import type { CallRole } from './rooms.ts'
 
 export const rooms = createRoomCodec(config.roomPrefix)
 

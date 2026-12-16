@@ -1,4 +1,4 @@
-import type { AppConfig, AppUrls } from '../../shared/frontend/schema.ts'
+import type { AppConfig, AppUrls } from '../../client/src/schema.ts'
 
 export const roomPrefix = 'helpbox-test-'
 

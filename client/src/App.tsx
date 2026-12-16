@@ -1,5 +1,5 @@
 import { lazy } from 'react'
-import SharedApp from '../../shared/frontend/App.tsx'
+import SharedApp from './AppShell.tsx'
 import Welcome from './Welcome.tsx'
 
 const Call = lazy(() => import('./Call.tsx'))

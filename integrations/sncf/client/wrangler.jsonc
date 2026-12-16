@@ -1,7 +1,7 @@
 {
   "$schema": "../../../node_modules/wrangler/config-schema.json",
   "name": "sncf-client",
-  "main": "../../../shared/frontend/worker.js",
+  "main": "../../../client/worker.js",
   "compatibility_date": "2026-07-01",
   "assets": {
     "directory": "dist",

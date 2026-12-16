@@ -1,5 +1,5 @@
-import { t } from '../../shared/frontend/labels.ts'
-import type { SessionController } from '../../shared/frontend/use-session.ts'
+import { t } from '../../client/src/labels.ts'
+import type { SessionController } from '../../client/src/use-session.ts'
 
 export default function Welcome({ controller }: { controller: SessionController }) {
   const { code, busy, message, setCode, submit } = controller

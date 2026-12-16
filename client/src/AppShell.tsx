@@ -4,7 +4,7 @@ import { config } from './config.ts'
 import { t } from './labels.ts'
 import { useSession } from './use-session.ts'
 import type { SessionController } from './use-session.ts'
-import type { CallRole } from '../protocol/rooms.ts'
+import type { CallRole } from './rooms.ts'
 import type { CallProps } from './call/CallRoom.tsx'
 
 interface AppProps {

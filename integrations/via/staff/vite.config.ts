@@ -1,4 +1,4 @@
-import { frontendConfig } from '../../../shared/frontend/vite.ts'
+import { frontendConfig } from '../../../client/vite.ts'
 import { config } from './config.ts'
 import { urls } from '../config.ts'
 
