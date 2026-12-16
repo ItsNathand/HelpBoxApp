@@ -1,0 +1,32 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "via-client",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-07-01",
+  "assets": {
+    "directory": "dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": [
+      "/token",
+      "/agent",
+      "/agent/*"
+    ]
+  },
+  "services": [
+    {
+      "binding": "BACKEND",
+      "service": "via-backend"
+    }
+  ],
+  "vars": {
+    "AGENT_URL": "https://staff.via.helpbox.live"
+  },
+  "routes": [
+    {
+      "pattern": "via.helpbox.live",
+      "custom_domain": true
+    }
+  ],
+  "workers_dev": true,
+  "preview_urls": true
+}
