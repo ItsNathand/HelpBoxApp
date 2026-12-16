@@ -86,9 +86,8 @@ export default function App({ role }: { role: CallRole }) {
         </button>}
       </div>
       {mode === 'start' && <button className="call-action home-call-action" disabled={busy}>
-        <span className="call-action-art"><img src="/assets/phone-handset.svg" width="56" height="56" alt="" /></span>
+        <img className="home-handset" src="/assets/phone-handset.svg" width="48" height="48" alt="" />
         <span className="call-action-title">{busy ? t.connecting : t.callAgent}</span>
-        <span className="action-arrow" aria-hidden="true">↗</span>
       </button>}
     </form>}
   </main>

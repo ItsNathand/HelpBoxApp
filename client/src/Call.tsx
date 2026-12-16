@@ -51,24 +51,25 @@ function Controls({ code, role, leave }: { code: string; role: CallRole; leave: 
     <div className="call-heading">
       {isAgent && <p className="eyebrow">{t.agentWorkspace}</p>}
       <h1>{isAgent ? t.clientCall : t.videoCall}</h1>
+      {waiting && <WaitTimer />}
       {isAgent && <p className="connection-state" role="status"><span className={ready ? 'status-dot ready' : 'status-dot'} />{status}</p>}
     </div>
     <div className="video-stage">
       {remoteVideo.length ? remoteVideo.map(track => <VideoTrack className="remote-video" key={track.publication.trackSid} trackRef={track} playsInline />)
         : isAgent
           ? <div className="video-placeholder"><Phone /><h2>{peers.length ? t.cameraHidden : t.waitingClient}</h2><p>{peers.length ? t.cameraHiddenNote : t.waitingClientNote}</p></div>
-          : <div className="video-placeholder">
-            <svg className={waiting ? 'waiting-camera is-waiting' : 'waiting-camera'} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M10 6h3a3 3 0 0 1 3 3v2l5-3v8l-1.5-.9M16 16a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a3 3 0 0 1 1-2.3M3 3l18 18" />
-            </svg>
-            {ready && !waiting && <p>{t.agentCameraOff}</p>}
-          </div>}
+          : waiting ? <img className="waiting-ad" src="/assets/sncf-waiting.webp" alt={t.waitingAd} />
+          : <div className="video-placeholder">{ready && <p>{t.agentCameraOff}</p>}</div>}
       {localVideo && <VideoTrack className="self-video" trackRef={localVideo} playsInline muted />}
     </div>
     {!isAgent && <div className="client-call-status">
+      {waiting && <span className="waiting-camera-tile"><svg className="waiting-camera is-waiting" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M10 6h3a3 3 0 0 1 3 3v2l5-3v8l-1.5-.9M16 16a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a3 3 0 0 1 1-2.3M3 3l18 18" />
+      </svg></span>}
       <div role="status"><strong>{status}</strong>{waiting && <p>{t.waitingVideoNote}</p>}</div>
-      {waiting && <WaitTimer />}
     </div>}
+    {!isAgent && <TrackToggle className="document-camera" source={Track.Source.Camera} showIcon={false} disabled={!ready}
+      onDeviceError={() => setNotice(t.device)}>{isCameraEnabled ? t.camOff : t.showDocument}</TrackToggle>}
     {isAgent ? <section className="invite-panel" aria-label={inviteTitle}>
       <div className="invite-panel-heading"><span>{inviteTitle}</span><button type="button" className="small-button" onClick={share}>{t.share}</button></div>
       <div className="invite-link"><input aria-label={t.inviteLink} readOnly value={invite.href} onFocus={(event) => event.target.select()} /><button type="button" onClick={copy}>{t.copy}</button></div>
@@ -82,17 +83,12 @@ function Controls({ code, role, leave }: { code: string; role: CallRole; leave: 
     <div className="controls">
       <TrackToggle source={Track.Source.Microphone} showIcon={true} disabled={!ready}
         onDeviceError={() => setNotice(t.device)}>{isMicrophoneEnabled ? t.micOff : t.micOn}</TrackToggle>
-      <TrackToggle source={Track.Source.Camera} showIcon={true} disabled={!ready}
-        onDeviceError={() => setNotice(t.device)}>{isCameraEnabled ? t.camOff : t.camOn}</TrackToggle>
+      {isAgent && <TrackToggle source={Track.Source.Camera} showIcon={true} disabled={!ready}
+        onDeviceError={() => setNotice(t.device)}>{isCameraEnabled ? t.camOff : t.camOn}</TrackToggle>}
       <StartAudio className="start-audio" label={t.audio} />
       <button className="leave-call" onClick={leave}>{t.leave}</button>
     </div>
     <p className="feedback" role="status">{notice}</p>
-    {waiting && <a className="call-promo" href="https://www.sncf-connect.com/" target="_blank" rel="noopener noreferrer">
-      <img src="/assets/sncf-logo.svg" width="57" height="28" alt="SNCF Connect" />
-      <span><small>{t.advertisement}</small><strong>{t.planTrip}</strong></span>
-      <span aria-hidden="true">↗</span>
-    </a>}
     <RoomAudioRenderer />
   </div>
 }

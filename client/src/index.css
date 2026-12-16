@@ -85,19 +85,13 @@ h1 { margin: 0; font-size: clamp(42px, 12vw, 56px); font-weight: 700; line-heigh
   bottom: max(20px, env(safe-area-inset-bottom));
   flex: none;
   justify-content: space-between;
-  min-height: 286px;
-  padding: 30px;
+  min-height: 180px;
+  justify-content: flex-end;
+  gap: 16px;
+  padding: 22px 30px;
 }
 .home-call-action .call-action-title { font-size: clamp(24px, 9.2vw, 36px); }
-.home-call-action .action-arrow { top: 30px; right: 30px; }
-.home-call-action .call-action-art {
-  background: linear-gradient(135deg, #345c91, #204779 55%, #112d57);
-  border-color: #5377a980;
-  border-radius: 25px;
-  box-shadow: -4px -4px 12px #5983b966, 6px 8px 15px #00102ba6,
-    inset 2px 2px 4px #8baed954, inset -2px -2px 5px #00143173;
-}
-.home-call-action .call-action-art img { display: block; }
+.home-handset { display: block; flex-shrink: 0; }
 @media (max-height: 760px) {
   .welcome-home { gap: 16px; }
   .welcome-home .welcome-heading { padding-block: 30px; }
@@ -110,10 +104,8 @@ h1 { margin: 0; font-size: clamp(42px, 12vw, 56px); font-weight: 700; line-heigh
     padding: 16px 50px 16px 18px;
     border-radius: 24px;
   }
-  .home-call-action .call-action-art { flex: 0 0 48px; width: 48px; height: 48px; border-radius: 14px; }
-  .home-call-action .call-action-art img { width: 32px; height: 32px; }
+  .home-handset { width: 32px; height: 32px; }
   .home-call-action .call-action-title { font-size: 22px; }
-  .home-call-action .action-arrow { top: 18px; right: 18px; font-size: 23px; }
 }
 .text-button { min-height: 48px; padding: 12px; border: 0; background: transparent; color: var(--navy); font-size: 14px; font-weight: 600; transition: color .15s ease; }
 .text-button:hover:not(:disabled) { color: #2764ad; text-decoration: underline; text-underline-offset: 3px; }
@@ -196,22 +188,20 @@ input:focus { border-color: #426fa9; background: #fff; box-shadow: 0 0 0 3px #42
 .client-invite { display: flex; flex-wrap: wrap; gap: 8px; }
 .client-invite > button:first-child { flex: 1; }
 .client-call-screen .controls .leave-call { margin-top: 4px; }
-.call-promo {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 14px;
-  min-height: 68px;
-  padding: 12px 16px;
-  border: 1px solid #dfe8f4;
-  border-radius: 17px;
-  background: #f3f7fc;
-  color: var(--navy);
-  text-decoration: none;
+.client-call-screen .call-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.client-call-screen .wait-timer { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; }
+.client-call-screen .video-stage:has(.waiting-ad) { min-height: 0; border-radius: 0; background: transparent; }
+.waiting-ad { display: block; width: 100%; height: auto; }
+.client-call-status { justify-content: flex-start; align-items: center; gap: 14px; }
+.waiting-camera-tile { flex: 0 0 42px; height: 42px; display: grid; place-items: center; border-radius: 13px; background: #e7f0fa; }
+.waiting-camera-tile .waiting-camera { width: 24px; height: 24px; color: #28598a; }
+.document-camera {
+  min-height: 120px; padding: 16px; border: 1px solid #f5d4da; border-radius: 17px;
+  background: #fff0f2; color: #9f2140; font-weight: 700;
 }
-.call-promo:hover { border-color: #9eacc0; }
-.call-promo small { display: block; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .075em; text-transform: uppercase; }
-.call-promo strong { display: block; font-size: 14px; }
+.document-camera[data-lk-enabled='true'] { background: #9f2140; color: #fff; }
+.client-call-screen .controls { grid-template-columns: 1fr; }
+.client-call-screen .controls button { min-height: 52px; }
 @media (min-width: 600px) { .app { margin-block: 32px; min-height: min(874px, calc(100svh - 64px)); border: 1px solid #ffffff; border-radius: 32px; box-shadow: 0 24px 70px #172e4b14, 0 2px 8px #172e4b08; } }
 @media (max-width: 350px) { .app { padding-inline: 20px; } .welcome-heading { padding-block: 36px; } .call-action:not(.home-call-action) { padding: 22px; } .call-action-title { font-size: 23px; } }
 @media (prefers-reduced-motion: reduce) { .phone-shine > span, .waiting-camera.is-waiting { animation: none; } }
