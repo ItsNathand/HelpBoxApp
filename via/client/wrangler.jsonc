@@ -19,7 +19,7 @@
     }
   ],
   "vars": {
-    "AGENT_URL": "https://staff.via.helpbox.live"
+    "AGENT_URL": "https://staff-via.helpbox.live"
   },
   "routes": [
     {

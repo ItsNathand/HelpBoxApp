@@ -18,7 +18,7 @@
   ],
   "routes": [
     {
-      "pattern": "staff.via.helpbox.live",
+      "pattern": "staff-via.helpbox.live",
       "custom_domain": true
     }
   ],
