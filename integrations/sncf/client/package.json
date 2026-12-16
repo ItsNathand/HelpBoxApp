@@ -1,0 +1,19 @@
+{
+  "name": "sncf-client",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "deploy": "npm run build && wrangler deploy --config wrangler.jsonc",
+    "check": "npm run build && wrangler deploy --dry-run --config wrangler.jsonc"
+  },
+  "dependencies": {
+    "@livekit/components-react": "2.9.26",
+    "livekit-client": "2.26.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

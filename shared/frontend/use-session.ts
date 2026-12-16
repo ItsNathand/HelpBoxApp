@@ -1,0 +1,76 @@
+import { useEffect, useRef, useState } from 'react'
+import type { FormEvent } from 'react'
+import { callUrl, rooms } from './call-url.ts'
+import { t } from './labels.ts'
+import { parseSession } from '../protocol/session.ts'
+import type { CallResult, Session } from '../protocol/session.ts'
+import type { CallRole } from '../protocol/rooms.ts'
+
+export function useSession(role: CallRole) {
+  const isAgent = role === 'agent'
+  const [invitedRoom] = useState(() => rooms.fromUrl(new URL(location.href)))
+  const [session, setSession] = useState<Session | null>(null)
+  const [mode, setMode] = useState<'start' | 'join'>(isAgent || invitedRoom ? 'join' : 'start')
+  const [code, setCode] = useState(invitedRoom)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const pending = useRef<AbortController | null>(null)
+
+  useEffect(() => () => pending.current?.abort(), [])
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (pending.current) return
+    const room = rooms.fromInput(code, location.origin)
+    if ((isAgent || mode === 'join') && !room) {
+      setMessage(t.invalid)
+      return
+    }
+    const controller = new AbortController()
+    pending.current = controller
+    setBusy(true)
+    setMessage('')
+    try {
+      const response = await fetch('/token', {
+        method: 'POST', cache: 'no-store',
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...(isAgent || mode === 'join' ? { room_name: room } : {}),
+          participant_name: isAgent ? t.agentName : t.clientName,
+        }),
+      })
+      if (!response.ok) {
+        setMessage(response.status === 400 ? t.invalid : t.failed)
+        return
+      }
+      const result = parseSession(await response.json(), rooms.isRoom)
+      if (controller.signal.aborted) return
+      history.replaceState(null, '', callUrl(result.room_name, role).pathname)
+      setSession(result)
+    } catch {
+      if (!controller.signal.aborted) setMessage(t.failed)
+    } finally {
+      if (pending.current === controller) pending.current = null
+      if (!controller.signal.aborted) setBusy(false)
+    }
+  }
+
+  function finish(result: CallResult) {
+    setSession(null)
+    setCode(result === 'failed' ? session?.room_name || '' : '')
+    setMode(isAgent || result === 'failed' ? 'join' : 'start')
+    setMessage(t[result])
+    history.replaceState(null, '', '/')
+  }
+
+  function toggleMode() {
+    setMode(mode === 'start' ? 'join' : 'start')
+    if (mode === 'join') history.replaceState(null, '', '/')
+    setMessage('')
+  }
+
+  return { session, mode, code, busy, message, setCode, submit, finish, toggleMode }
+}
+
+export type SessionController = ReturnType<typeof useSession>

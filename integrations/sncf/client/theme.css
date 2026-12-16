@@ -1,0 +1,135 @@
+:root { color: #161b48; --navy: #161b48; --muted: #606b89; --border: #dce3f7; }
+.app { padding: 28px 28px 32px; }
+.app-header { min-height: 40px; }
+.brand {
+  display: block; width: 40px; height: 40px; overflow: hidden;
+  font-size: 0; background: url('/assets/helpbox-logo.png') center / cover;
+  border-radius: 0;
+}
+.brand-lockup { gap: 14px; }
+.welcome-home { gap: 20px; }
+.welcome-home .eyebrow { display: none; }
+.welcome-home .intro { font-size: 17px; color: var(--muted); }
+.assistance-action, .client-call-screen .controls button {
+  border-color: var(--border); background: linear-gradient(135deg, #fff, #eef2ff);
+}
+.assistance-icon { color: #344fbd; background: linear-gradient(135deg, #eff3ff, #e0e7ff); }
+.home-call-action, .client-call-screen .video-stage, .client-call-screen .document-camera {
+  background: linear-gradient(135deg, #0808c4, #244be3); color: #fff;
+  border: 1px solid #242bd7; border-radius: 20px;
+}
+.home-call-action { box-shadow: 0 8px 20px #151f661a; }
+.client-call-screen {
+  gap: 20px; padding-top: 40px;
+  grid-template-areas: 'heading' 'video' 'status' 'document' 'invite' 'controls' 'feedback';
+}
+.client-call-screen .call-heading { grid-area: heading; }
+.client-call-screen .video-stage { grid-area: video; min-height: 253px; border-radius: 20px; }
+.client-call-screen .video-stage:has(.waiting-ad) { border-radius: 18px; border: 0; }
+.waiting-ad { width: 100%; aspect-ratio: 337 / 253; object-fit: contain; }
+.client-call-status { grid-area: status; min-height: 68px; align-items: flex-start; position: relative; }
+.client-call-status > div { flex: 1; }
+.client-call-status p { max-width: 195px; font-size: 12px; line-height: 1.4; }
+.client-call-screen .waiting-camera-tile { display: none; }
+.client-call-actions { grid-area: document; }
+.client-call-screen .document-camera, .document-ready-note {
+  min-height: 180px; padding: 24px; border-radius: 20px;
+  background: linear-gradient(135deg, #0808c4, #244be3); color: #fff;
+  border: 1px solid #242bd7; box-shadow: 0 8px 20px #151f661a;
+  font-size: 23px; line-height: 1.35;
+}
+.client-call-screen .document-camera::before { display: none; }
+.client-invite { grid-area: invite; }
+.client-call-screen .controls { grid-area: controls; gap: 16px; }
+.client-call-screen .controls .leave-call { min-height: 54px; margin-top: 4px; background: linear-gradient(135deg, #fff8fa, #fdecf1); color: #a52243; border: 1px solid #efcfd8; }
+.client-call-screen > .feedback { grid-area: feedback; }
+.client-call-screen .wait-timer { background: linear-gradient(110deg, #e8edfc 20%, #fff 45%, #e8edfc 70%); background-size: 240% 100%; animation: wait-shimmer 2.4s ease-in-out infinite; }
+@keyframes wait-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (max-height: 760px) { .home-call-action { min-height: 88px; } .client-call-screen .document-camera, .document-ready-note { min-height: 100px; font-size: 20px; } }
+@media (prefers-reduced-motion: reduce) { .client-call-screen .wait-timer { animation: none; } }
+/* Shared Penpot dimensions are relative to the 393 × 852 mobile frame. */
+@media (min-height: 761px) {
+  .welcome-home .welcome-heading { padding-top: 0; padding-bottom: 0; margin-top: 176px; margin-bottom: auto; }
+}
+.welcome-home h1 { font-size: clamp(40px, 12vw, 47px); letter-spacing: -.066em; }
+.home-call-action { padding: 22px 24px; }
+.home-handset { width: 48px; height: 48px; }
+.client-call-screen {
+  grid-template-areas: 'heading' 'video' 'status' 'document' 'invite' 'controls' 'feedback';
+  gap: 20px; padding-top: 48px;
+}
+.client-call-screen .call-heading { min-height: 47px; margin-bottom: 0; }
+.client-call-screen .call-heading h1 { font-size: 34px; letter-spacing: -1.2px; }
+.call-badge { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border: 1px solid #cbd6f5; border-radius: 11px; background: #eaf0ff; color: #53658b; font-size: 12px; font-weight: 700; }
+.call-badge::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #3154c4; }
+.call-badge.connected { background: #e7f5ef; border-color: #cbe7db; color: #22634f; }
+.call-badge.connected::before { background: #25816a; }
+.client-call-screen .video-stage, .client-call-screen .video-stage:has(.waiting-ad) { height: 253px; min-height: 253px; }
+.client-call-screen .remote-video { height: 253px; min-height: 253px; }
+.client-call-status { min-height: 74px; }
+.client-call-status strong { font-size: 16px; }
+.client-call-screen .wait-timer { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; width: 110px; min-height: 63px; padding: 10px 11px; font-size: 21px; line-height: 1.2; border-radius: 12px; }
+.client-call-screen .wait-timer > span { font-size: 9px; text-transform: uppercase; }
+.client-call-screen .document-camera { align-items: center; }
+.document-copy { display: grid; gap: 16px; }
+.document-copy strong { font-size: 25px; font-weight: 700; }
+.document-copy small { color: #dfe7ff; font-size: 13px; font-weight: 400; line-height: 1.4; }
+.client-call-screen .client-invite { display: block; font-size: 12px; color: #606b89; }
+.client-invite summary { cursor: pointer; min-height: 28px; padding: 5px 0; }
+.client-invite .small-button { margin: 6px 6px 0 0; }
+.call-waiting .controls > button[data-lk-source] { display: none; }
+.call-connected {
+  grid-template-areas: 'heading' 'video' 'controls' 'document' 'invite' 'feedback';
+}
+.call-connected .client-call-status { display: none; }
+.client-call-screen .controls { display: contents; }
+.client-call-screen .controls > button, .client-call-screen .controls .start-audio { grid-area: controls; }
+.client-call-screen .controls .leave-call { grid-area: auto; }
+.call-waiting .controls > button:not(.leave-call):not(.start-audio) { display: none; }
+.call-connected .controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.call-connected .controls > button { grid-area: auto; min-height: 82px; }
+.call-connected .controls .leave-call { grid-column: 1 / -1; min-height: 54px; }
+.agent-avatar { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; border: 1px solid #6776f5; background: linear-gradient(135deg,#424fec,#2935bc); color: #dfe7ff; font-size: 19px; font-weight: 700; }
+@media (max-width: 370px) { .call-badge { font-size: 11px; padding: 8px; } .client-call-screen .call-heading h1 { font-size: 30px; } }
+.client-call-screen { grid-template-areas: 'heading' 'video' 'status' 'document' 'invite' 'leave' 'feedback'; }
+.call-connected { grid-template-areas: 'heading' 'video' 'controls' 'document' 'invite' 'leave' 'feedback'; }
+.standalone-leave { grid-area: leave; min-height: 54px; padding: 14px; border: 1px solid #efcfd8; border-radius: 20px; color: #a52243; background: linear-gradient(135deg,#fff8fa,#fdecf1); font-size: 15px; font-weight: 700; }
+.call-waiting .client-call-status { min-height: 94px; margin-top: -10px; padding: 14px 12px; border: 1px solid #dce3f7; border-radius: 20px; background: linear-gradient(135deg,#fff,#eef2ff); }
+.call-waiting .client-call-status > div { min-width: 0; }
+.call-waiting .client-call-status p { max-width: 175px; }
+.call-waiting .document-camera { margin-top: -10px; }
+.client-call-screen .document-camera .document-copy { padding-top: 15px; }
+@media (min-height: 761px) {
+  .client-call-screen { position: relative; min-height: 752px; }
+  .client-call-screen .standalone-leave { margin-top: auto; }
+}
+.client-call-screen .client-invite { margin-top: -20px; min-height: 16px; }
+.client-call-screen .client-invite summary { min-height: 16px; padding: 0; line-height: 16px; }
+/* Latest Penpot composition: status in header, media controls below video. */
+.home-call-action { flex-direction: row; align-items: center; justify-content: flex-start; gap: 20px; }
+.home-call-action .call-action-title { font-size: clamp(24px, 8.6vw, 36px); }
+.app-in-call { position: relative; }
+.client-call-screen { padding-top: 52px; }
+.client-call-screen .call-heading { display: contents; }
+.client-call-screen .call-heading h1 { display: none; }
+.client-call-screen .call-badge { position: absolute; top: 30px; right: 28px; }
+.call-waiting {
+  grid-template-areas: 'video' 'controls' 'status' 'document' 'invite' 'leave' 'feedback';
+  gap: 14px;
+}
+.call-waiting .video-stage, .call-waiting .video-stage:has(.waiting-ad) { height: 225px; min-height: 225px; }
+.call-waiting .waiting-ad { aspect-ratio: 337 / 225; }
+.client-call-screen .controls { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; }
+.client-call-screen .controls > button:not(.start-audio) { display: flex; grid-area: auto; min-height: 82px; }
+.call-waiting .client-call-status { margin-top: 0; min-height: 94px; }
+.call-waiting .document-camera { margin-top: 78px; min-height: 116px; padding: 22px 24px; }
+.client-call-screen .document-camera .document-copy { padding-top: 0; gap: 8px; }
+.call-connected {
+  grid-template-areas: 'video' 'controls' 'document' 'invite' 'leave' 'feedback';
+  gap: 20px; padding-top: 36px;
+}
+.call-connected .document-camera { margin-top: 100px; }
+@media (max-height: 760px) {
+  .call-waiting .document-camera, .call-connected .document-camera { margin-top: 0; }
+}
+@media (max-width: 370px) { .home-call-action { gap: 14px; } .home-handset { width: 40px; height: 40px; } }

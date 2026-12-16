@@ -1,7 +1,7 @@
 # Integrations
 
-Customer integrations live in `client-integrations/`; staff integrations live in `staff-integrations/`. Each app imports the corresponding unbranded core app from the repository root and supplies configuration, translations, assets, and optional styles.
+Every integration has the same layout: `config.ts`, optional shared `public/` assets, and `client/`, `staff/`, and `backend/` apps.
 
-Deployable apps own their Cloudflare configuration. Shared logic stays in `client/` and `staff/`. See the [project README](../README.md) for development, deployment roots, and adding an integration.
+Branding, paired URLs, and room prefix belong in the integration's `config.ts`. Customer and staff apps import their respective unbranded core entry points. Backend apps instantiate the shared token API. Per-app configuration, themes, and assets contain only that app's differences.
 
-VIA’s existing independent token service lives in `backend-integrations/via-backend/`.
+Keep shared behavior in `shared/` and customer/staff screen behavior in the core apps. See the [project README](../README.md) for development, validation, deployment roots, and adding an integration.

@@ -1,59 +1,82 @@
 # HelpBox
 
-`client/` and `staff/` are the unbranded core apps. They own the call flow, LiveKit connection, camera/microphone controls, invitations, translations, and base styles. Integrations import their entry points instead of copying their implementations.
+HelpBox has three unbranded core apps and a matching set of apps for each integration. All apps share one npm workspace and lockfile.
 
 ```text
-client/                         Core customer app
-staff/                          Core staff app
-frontend/                       Shared integration contract and Vite configuration
-backend/                        Existing shared SNCF token API (sncf-backend)
+client/                         Core customer screens
+staff/                          Core staff screens
+backend/                        Core token API entry point
+shared/
+  frontend/                     App/session lifecycle, media, invites, translations,
+                                base styles, public assets, Vite config, Worker proxy
+  backend/                      Token API implementation and Vite config
+  protocol/                     Room names, invitation parsing, session validation
 integrations/
-  client-integrations/
-    sncf-client/                SNCF customer app
-    via-client/                 VIA customer app
-  staff-integrations/
-    sncf-staff/                 SNCF staff app
-    via-staff/                  VIA staff app
-  backend-integrations/
-    via-backend/                Existing VIA token API
+  sncf/
+    config.ts                   Branding, paired URLs, room prefix
+    public/                     Assets shared by SNCF apps
+    client/                     Customer app configuration and theme
+    staff/                      Staff app configuration
+    backend/                    sncf-backend deployment
+  via/                          Same layout as SNCF
+    config.ts
+    public/
+    client/
+    staff/
+    backend/
+tests/                          Protocol, API, translations, proxy, browser tests
 ```
 
-## Develop and verify
+React components use PascalCase filenames; hooks and utilities use kebab-case. Each deployable app owns its package manifest, entry point, and Cloudflare configuration. Integration package and Worker names use `<integration>-<role>` consistently. The core customer and staff apps own their respective screens; the shared layer owns behavior used by both.
 
-From the repository root:
+## Install and develop
+
+Use Node 22.18 or newer. From the repository root:
 
 ```sh
 npm ci
+npm run dev --workspace backend
+# Separate terminals:
 npm run dev --workspace client
-# In another terminal:
 npm run dev --workspace staff
 ```
 
-The client listens on `http://127.0.0.1:4182`; staff listens on `http://127.0.0.1:4183`. Start the existing token API separately from `backend/` using its README. Both frontend development servers proxy `/token` to `http://127.0.0.1:8787`; set `HELPBOX_BACKEND_URL` to use another backend address. Backend dependencies remain separate from the frontend workspace.
+Set `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` in `backend/.dev.vars` for local calls. Core customer/staff apps run at `http://127.0.0.1:4182` and `http://127.0.0.1:4183`. They proxy `/token` to `http://127.0.0.1:8787`; use `HELPBOX_BACKEND_URL` if the backend listens elsewhere.
 
-Run an integration with `npm run dev --workspace sncf-client` and `npm run dev --workspace sncf-staff` (or `via-client` and `via-staff`). Run one client/staff pair at a time because they use the same local ports. VIA must use the VIA backend: its room prefix is deliberately different from SNCF's.
+Run an integration with the corresponding workspace commands, e.g. `sncf-backend`, `sncf-client`, and `sncf-staff`. Its local backend secrets belong in `integrations/sncf/backend/.dev.vars`. Run one customer/staff pair at a time because they share local ports. Production invitation URLs come from the integration's `config.ts`; development uses local URLs. `VITE_CLIENT_URL` and `VITE_AGENT_URL` can override either origin.
 
-`npm run build` builds and typechecks all six frontends. `npm run check` also performs Wrangler deployment dry runs for the four integrations. The root `package-lock.json` is the authoritative frontend lockfile. `npm ci` also works from an integration directory through npm workspaces.
+## Verify
 
-## Integration ownership
+```sh
+npm run check                   # Tests, all nine builds/typechecks, frontend deploy dry runs
+npx playwright install chromium # Once, for browser tests
+npm run test:browser            # Layout, assets, translations, invalid inputs, API failure recovery
+HELPBOX_LIVE_TESTS=1 npm run test:browser
+```
 
-Each integration owns `config.ts`, optional translation overrides in `labels.ts`, `public/` assets, optional `theme.css`, its HTML metadata, and `wrangler.jsonc`. Its `main.tsx` imports the appropriate core app. There are no integration copies of `App`, `Call`, URL handling, or Worker proxy logic.
+The last command makes temporary calls through the existing SNCF and VIA token APIs and verifies customer/staff room joining, real video, microphone controls, invite links, and leaving calls. It requires network access. The ordinary browser suite runs locally without a LiveKit service.
 
-The configuration supports branding, room prefixes, localized assistance links, waiting images/links, and document reminders. Translation overrides inherit all missing keys from the core locale. `VITE_CLIENT_URL` and `VITE_AGENT_URL` override invitation origins when needed; development defaults to the local app pair. Production URLs come from each integration's configuration.
+## Shared code and integration customization
 
-To add an integration, copy a matching integration folder, give its package and Worker unique names, and set its branding, paired URLs, room prefix, backend service, and domains. Its backend must accept the same room prefix. Run `npm install --package-lock-only` at the repository root after changing workspace packages. Keep call behavior in the core apps so every integration receives fixes.
+The shared app shell and session controller handle call requests, validation, cancellation, retry, and navigation. Shared call components handle the LiveKit lifecycle, media controls, video tracks, invitation copying/sharing, and audio playback. Core apps only compose their welcome and call screens. Both backends instantiate the same token API factory, using the same room codec as their frontends.
 
-The core apps run locally and build independently; deployments belong to integrations.
+An integration's `config.ts` defines branding, paired URLs, and room prefix once. Its customer app can add assistance links, waiting content, document prompts, layout options, and typed translation overrides. Staff inherits the shared branding directly. Missing translations come from the shared English/French/Polish catalog. Integration themes only contain differences from the core styles.
+
+Assets are assembled in order: common `shared/frontend/public/`, integration `public/`, then app `public/`. Later files override earlier files at the same path. Development and production use the same order. Fonts and icons are stored once; SNCF and VIA logos are stored once per integration.
+
+To add an integration, copy an existing integration directory, update its package and Worker names, domains, branding, URLs, and room prefix, and add its three app paths to the root `workspaces` list. Keep that list explicit: Cloudflare's workspace detection does not reliably recognize nested wildcard entries. Run `npm install --package-lock-only`, configure backend secrets, and run the checks above. Keep reusable behavior in `shared/` and customer/staff screen behavior in the respective core app.
 
 ## Cloudflare
 
-| Worker | Repository build root | Domain | Backend binding |
-| --- | --- | --- | --- |
-| `sncf-client` | `/integrations/client-integrations/sncf-client` | `sncf.helpbox.live` | `sncf-backend` |
-| `sncf-staff` | `/integrations/staff-integrations/sncf-staff` | `staff.sncf.helpbox.live` | `sncf-backend` |
-| `via-client` | `/integrations/client-integrations/via-client` | `via.helpbox.live` | `via-backend` |
-| `via-staff` | `/integrations/staff-integrations/via-staff` | `staff-via.helpbox.live` | `via-backend` |
+| Worker | Repository build root | Domain |
+| --- | --- | --- |
+| `sncf-client` | `/integrations/sncf/client` | `sncf.helpbox.live` |
+| `sncf-staff` | `/integrations/sncf/staff` | `staff.sncf.helpbox.live` |
+| `sncf-backend` | `/integrations/sncf/backend` | Private service binding |
+| `via-client` | `/integrations/via/client` | `via.helpbox.live` |
+| `via-staff` | `/integrations/via/staff` | `staff-via.helpbox.live` |
+| `via-backend` | `/integrations/via/backend` | Private service binding |
 
-SNCF Workers Builds use `npm ci --prefix ../../.. && npm run build`, then `npx wrangler deploy --config wrangler.jsonc`. Their watch paths include the integration folder, its core app, `frontend/**`, and the root package manifests. Cloudflare's saved build roots/watch paths are dashboard/API settings, not Wrangler settings.
+SNCF Workers Builds install/build with `npm ci --prefix ../../.. && npm run build`. Frontends deploy with `npx wrangler deploy --config wrangler.jsonc`; backends use `npm run deploy` through the Cloudflare CLI. Build watch paths include the integration, relevant core app, shared code, TypeScript settings, and root package manifests. Build roots and watch paths are Cloudflare dashboard/API settings, separate from the source deployment configuration.
 
-VIA currently deploys directly: `npm run deploy --workspace via-client` and `npm run deploy --workspace via-staff`. Its table entries are the roots to use if enabling Workers Builds. Deploy SNCF directly with the corresponding workspace commands. Existing Worker names, custom domains, API service bindings, and room prefixes are preserved.
+Deploy any integration directly with `npm run deploy --workspace <integration>-<role>`. Existing public Worker names, domains, service bindings, and room prefixes are preserved. The core backend builds as `helpbox-backend` for independent use; it is not deployed by the integration deployment commands.

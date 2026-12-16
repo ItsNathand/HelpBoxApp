@@ -1,0 +1,18 @@
+:root {
+  color: #24231f;
+  background: #faf7e9;
+  --navy: #24231f;
+}
+.brand { color: #24231f; }
+.call-action {
+  background: linear-gradient(140deg, #24231f 0%, #423b20 100%);
+  box-shadow: 0 14px 30px #24231f24;
+}
+.call-action:hover:not(:disabled) { box-shadow: 0 18px 34px #24231f30; }
+.phone-shine > span {
+  background: linear-gradient(90deg, #24231f00, #24231f80, #24231f00);
+}
+.controls button[data-lk-enabled='true']:hover:not(:disabled) { background: #423b20; }
+.agent-join { box-shadow: 0 14px 36px #24231f0d; }
+
+.integration-logo { height: 32px; }

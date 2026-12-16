@@ -1,6 +1,5 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
+import { mount } from '../shared/frontend/mount.tsx'
 import './src/index.css'
-import App from './src/App'
+import App from './src/App.tsx'
 
-createRoot(document.getElementById('root')!).render(<StrictMode><App role="client" /></StrictMode>)
+mount(App)

@@ -1,111 +1,79 @@
-import { config, localizedUrl } from '../../frontend/config'
-import { useEffect, useState } from 'react'
-import { LiveKitRoom, RoomAudioRenderer, StartAudio, TrackToggle, VideoTrack, useConnectionState, useLocalParticipant, useRemoteParticipants, useTracks } from '@livekit/components-react'
-import { ConnectionState, Track } from 'livekit-client'
-import type { Session } from './App'
-import Phone from './Phone'
-import { t } from './labels'
-import { callUrl } from './callUrl'
-import type { CallRole } from './callUrl'
+import { TrackToggle } from '@livekit/components-react'
+import { Track } from 'livekit-client'
+import { config, localizedUrl } from '../../shared/frontend/config.ts'
+import { t } from '../../shared/frontend/labels.ts'
+import Phone from '../../shared/frontend/Phone.tsx'
+import CallRoom from '../../shared/frontend/call/CallRoom.tsx'
+import type { CallProps, CallScreenProps } from '../../shared/frontend/call/CallRoom.tsx'
+import { useCall } from '../../shared/frontend/call/use-call.ts'
+import type { CallController } from '../../shared/frontend/call/use-call.ts'
+import MediaControls from '../../shared/frontend/call/MediaControls.tsx'
+import VideoStage from '../../shared/frontend/call/VideoStage.tsx'
+import WaitTimer from '../../shared/frontend/call/WaitTimer.tsx'
 
-function WaitTimer() {
-  const [seconds, setSeconds] = useState(0)
-  useEffect(() => {
-    const started = Date.now()
-    const interval = window.setInterval(() => {
-      setSeconds(Math.floor((Date.now() - started) / 1000))
-    }, 1000)
-    return () => window.clearInterval(interval)
-  }, [])
-  const minutes = String(Math.floor(seconds / 60)).padStart(2, '0')
-  const remainder = String(seconds % 60).padStart(2, '0')
-  return <span className="wait-timer" role="timer"><span>{t.waitTime}</span> {config.documentReminder ? `${Math.floor(seconds / 60)} min` : `${minutes}:${remainder}`}</span>
+function WaitingContent() {
+  if (config.waitingImage) return <img className="waiting-ad" src={config.waitingImage} alt={t.waitingAd} />
+  if (config.waitingLink) return <div className="integration-waiting">
+    {config.logo && <img src={config.logo.src} alt={config.logo.alt} />}
+    <a href={localizedUrl(config.waitingLink)} target="_blank" rel="noopener noreferrer">{t.waitingAd} ↗</a>
+  </div>
+  return <div className="video-placeholder"><Phone /><h2>{t.waitingAgent}</h2><p>{t.waitingVideoNote}</p></div>
 }
 
-function Controls({ code, role, leave }: { code: string; role: CallRole; leave: () => void }) {
-  const state = useConnectionState()
-  const peers = useRemoteParticipants()
-  const tracks = useTracks([Track.Source.Camera], { onlySubscribed: true })
-  const { isMicrophoneEnabled, isCameraEnabled } = useLocalParticipant()
-  const [notice, setNotice] = useState('')
-  const isAgent = role === 'agent'
-  const inviteTitle = isAgent ? t.clientCallLink : t.inviteAgent
-  const ready = state === ConnectionState.Connected
-  const waiting = !isAgent && ready && peers.length === 0
-  const status = ready ? (peers.length ? t.connected : isAgent ? t.waitingClient : t.waitingAgent)
-    : state === ConnectionState.Reconnecting || state === ConnectionState.SignalReconnecting ? t.reconnecting : t.connecting
-  const remoteVideo = tracks.filter(track => !track.participant.isLocal && !track.publication.isMuted)
-  const localVideo = tracks.find(track => track.participant.isLocal && !track.publication.isMuted)
-  const invite = callUrl(code, isAgent ? 'client' : 'agent')
+function ClientInvite({ call }: { call: CallController }) {
+  const actions = <>
+    <button type="button" className="small-button" onClick={call.share}>{call.inviteTitle}</button>
+    <button type="button" className="small-button" onClick={call.copy}>{t.copyInvite}</button>
+  </>
+  return <>
+    {config.collapsibleInvite
+      ? <details className="client-invite"><summary>{call.inviteTitle}</summary>{actions}</details>
+      : <div className="client-invite">{actions}</div>}
+    {call.notice === t.copyError && <input aria-label={t.inviteLink} readOnly value={call.invite.href} onFocus={event => event.target.select()} />}
+  </>
+}
 
-  async function copy() {
-    try { await navigator.clipboard.writeText(invite.href); setNotice(t.copied) }
-    catch { setNotice(t.copyError) }
-  }
-  async function share() {
-    if (!navigator.share) return copy()
-    try { await navigator.share({ title: 'HelpBox', url: invite.href }) }
-    catch (error) { if (!(error instanceof DOMException && error.name === 'AbortError')) await copy() }
-  }
-
-  return <div className={`call-screen ${isAgent ? '' : 'client-call-screen'}`}>
+function ClientCall({ room, role, leave }: CallScreenProps) {
+  const call = useCall(room, role)
+  const { ready, waiting, status, isCameraEnabled } = call
+  const documentLayout = config.callLayout === 'document'
+  return <div className={`call-screen client-call-screen ${waiting ? 'call-waiting' : 'call-connected'}`}>
     <div className="call-heading">
-      {isAgent && <p className="eyebrow">{t.agentWorkspace}</p>}
-      <h1>{isAgent ? t.clientCall : t.videoCall}</h1>
-
-      {isAgent && <p className="connection-state" role="status"><span className={ready ? 'status-dot ready' : 'status-dot'} />{status}</p>}
+      <h1>{t.videoCall}</h1>
+      {documentLayout && <span className={ready && !waiting ? 'call-badge connected' : 'call-badge'}>
+        {ready && !waiting ? t.connected : t.connecting}
+      </span>}
     </div>
-    <div className="video-stage">
-      {remoteVideo.length ? remoteVideo.map(track => <VideoTrack className="remote-video" key={track.publication.trackSid} trackRef={track} playsInline />)
-        : isAgent
-          ? <div className="video-placeholder"><Phone /><h2>{peers.length ? t.cameraHidden : t.waitingClient}</h2><p>{peers.length ? t.cameraHiddenNote : t.waitingClientNote}</p></div>
-          : waiting ? config.waitingImage ? <img className="waiting-ad" src={config.waitingImage} alt={t.waitingAd} />
-          : config.waitingLink ? <div className="integration-waiting">{config.logo && <img src={config.logo.src} alt={config.logo.alt} />}<a href={localizedUrl(config.waitingLink)} target="_blank" rel="noopener noreferrer">{t.waitingAd} ↗</a></div>
-          : <div className="video-placeholder"><Phone /><h2>{t.waitingAgent}</h2><p>{t.waitingVideoNote}</p></div>
-          : <div className="video-placeholder">{ready && <p>{t.agentCameraOff}</p>}</div>}
-      {localVideo && <VideoTrack className="self-video" trackRef={localVideo} playsInline muted />}
-    </div>
-    {!isAgent && <div className="client-call-status">
-      {waiting && <span className="waiting-camera-tile"><svg className="waiting-camera is-waiting" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M10 6h3a3 3 0 0 1 3 3v2l5-3v8l-1.5-.9M16 16a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a3 3 0 0 1 1-2.3M3 3l18 18" />
-      </svg></span>}
+    <VideoStage call={call}>
+      {waiting ? <WaitingContent /> : <div className="video-placeholder">
+        {ready && config.avatarText && <span className="agent-avatar" aria-hidden="true">{config.avatarText}</span>}
+        {ready && <p>{t.agentCameraOff}</p>}
+      </div>}
+    </VideoStage>
+    <div className="client-call-status">
+      {waiting && <span className="waiting-camera-tile">
+        <svg className="waiting-camera is-waiting" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M10 6h3a3 3 0 0 1 3 3v2l5-3v8l-1.5-.9M16 16a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a3 3 0 0 1 1-2.3M3 3l18 18" />
+        </svg>
+      </span>}
       <div role="status"><strong>{status}</strong>{waiting && <p>{t.waitingVideoNote}</p>}</div>
       {waiting && <WaitTimer />}
-    </div>}
-    {!isAgent && <section className="client-call-actions">
-      {waiting && config.documentReminder
-        ? <p className="document-ready-note">{t.documentReady}</p>
-        : <TrackToggle className="document-camera" source={Track.Source.Camera} showIcon={false} disabled={!ready}
-          onDeviceError={() => setNotice(t.device)}>{isCameraEnabled ? t.camOff : t.showDocument}</TrackToggle>}
-    </section>}
-    {isAgent ? <section className="invite-panel" aria-label={inviteTitle}>
-      <div className="invite-panel-heading"><span>{inviteTitle}</span><button type="button" className="small-button" onClick={share}>{t.share}</button></div>
-      <div className="invite-link"><input aria-label={t.inviteLink} readOnly value={invite.href} onFocus={(event) => event.target.select()} /><button type="button" onClick={copy}>{t.copy}</button></div>
-    </section> : waiting && <>
-      <div className="client-invite">
-        <button type="button" className="small-button" onClick={share}>{inviteTitle}</button>
-        <button type="button" className="small-button" onClick={copy}>{t.copyInvite}</button>
-      </div>
-      {notice === t.copyError && <input aria-label={t.inviteLink} readOnly value={invite.href} onFocus={(event) => event.target.select()} />}
-    </>}
-    <div className="controls">
-      <TrackToggle source={Track.Source.Microphone} showIcon={true} disabled={!ready}
-        onDeviceError={() => setNotice(t.device)}>{isMicrophoneEnabled ? t.micOff : t.micOn}</TrackToggle>
-      {isAgent && <TrackToggle source={Track.Source.Camera} showIcon={true} disabled={!ready}
-        onDeviceError={() => setNotice(t.device)}>{isCameraEnabled ? t.camOff : t.camOn}</TrackToggle>}
-      {!isAgent && ready && <TrackToggle source={Track.Source.Camera} showIcon={true}
-        onDeviceError={() => setNotice(t.device)}>{isCameraEnabled ? t.camOff : t.camOn}</TrackToggle>}
-      <StartAudio className="start-audio" label={t.audio} />
-      <button className="leave-call" onClick={leave}>{t.leave}</button>
     </div>
-    <p className="feedback" role="status">{notice}</p>
-    <RoomAudioRenderer />
+    <section className="client-call-actions">
+      {waiting && config.documentReminder && !documentLayout
+        ? <p className="document-ready-note">{t.documentReady}</p>
+        : <TrackToggle className="document-camera" source={Track.Source.Camera} showIcon={false} disabled={!ready} onDeviceError={call.onDeviceError}>
+            <span className="document-copy"><strong>{isCameraEnabled ? t.camOff : t.showDocument}</strong>
+              {documentLayout && <small>{t.documentReady}</small>}
+            </span>
+          </TrackToggle>}
+    </section>
+    {waiting && <ClientInvite call={call} />}
+    <MediaControls call={call} leave={leave} camera={ready} standaloneLeave={documentLayout} />
+    <p className="feedback" role="status">{call.notice}</p>
   </div>
 }
 
-export default function Call({ session, role, onFinish }: { session: Session; role: CallRole; onFinish: (message: string) => void }) {
-  return <LiveKitRoom serverUrl={session.server_url} token={session.participant_token}
-    onError={() => onFinish(t.failed)} onDisconnected={() => onFinish(t.failed)}>
-    <Controls code={session.room_name} role={role} leave={() => onFinish(t.ended)} />
-  </LiveKitRoom>
+export default function Call(props: CallProps) {
+  return <CallRoom {...props} Screen={ClientCall} />
 }

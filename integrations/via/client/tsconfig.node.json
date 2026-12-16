@@ -1,0 +1,11 @@
+{
+  "extends": "../../../tsconfig.tools.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo"
+  },
+  "include": [
+    "vite.config.ts",
+    "config.ts",
+    "labels.ts"
+  ]
+}

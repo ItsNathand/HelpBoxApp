@@ -1,0 +1,143 @@
+import { chromium } from 'playwright'
+import assert from 'node:assert/strict'
+import { createServer } from 'node:http'
+import { readFile } from 'node:fs/promises'
+import { extname, resolve, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const root = fileURLToPath(new URL('../', import.meta.url))
+const live = process.env.HELPBOX_LIVE_TESTS === '1'
+const pairs = [
+  { name: 'core', client: 'client', staff: 'staff', backend: 'https://sncf.helpbox.live', prefix: 'helpbox-test-', clientOrigin: 'http://127.0.0.1:4182' },
+  { name: 'sncf', client: 'integrations/sncf/client', staff: 'integrations/sncf/staff', backend: 'https://sncf.helpbox.live', prefix: 'helpbox-test-', clientOrigin: 'https://sncf.helpbox.live' },
+  { name: 'via', client: 'integrations/via/client', staff: 'integrations/via/staff', backend: 'https://via.helpbox.live', prefix: 'helpbox-via-', clientOrigin: 'https://via.helpbox.live' },
+]
+const contentTypes = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.ttf': 'font/ttf', '.txt': 'text/plain' }
+const servers = []
+
+async function serve(directory, backend) {
+  const dist = resolve(root, directory, 'dist')
+  const server = createServer(async (request, response) => {
+    try {
+      if (request.url === '/token') {
+        if (!live) {
+          response.writeHead(503, { 'Content-Type': 'application/json' })
+          response.end('{"error":"Offline test backend"}')
+          return
+        }
+        let body = ''
+        for await (const chunk of request) body += chunk
+        const upstream = await fetch(backend + '/token', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body,
+          signal: AbortSignal.timeout(20000),
+        })
+        response.writeHead(upstream.status, { 'Content-Type': 'application/json' })
+        response.end(await upstream.text())
+        return
+      }
+      const pathname = new URL(request.url, 'http://localhost').pathname
+      let filename = resolve(dist, '.' + decodeURIComponent(pathname))
+      if (!filename.startsWith(dist + sep)) filename = resolve(dist, 'index.html')
+      let bytes
+      try { bytes = await readFile(filename) }
+      catch {
+        if (extname(filename)) { response.writeHead(404); response.end(); return }
+        filename = resolve(dist, 'index.html')
+        bytes = await readFile(filename)
+      }
+      response.writeHead(200, { 'Content-Type': contentTypes[extname(filename)] || 'application/octet-stream' })
+      response.end(bytes)
+    } catch (error) {
+      response.writeHead(500)
+      response.end(error.message)
+    }
+  })
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+  servers.push(server)
+  return `http://127.0.0.1:${server.address().port}`
+}
+
+const browser = await chromium.launch({ args: [
+  '--no-sandbox', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required',
+] })
+
+try {
+  for (const pair of pairs) {
+    const clientBase = await serve(pair.client, pair.backend)
+    const staffBase = await serve(pair.staff, pair.backend)
+    const context = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 }, permissions: ['camera', 'microphone'] })
+    const client = await context.newPage(), staff = await context.newPage()
+    const errors = [], assetErrors = []
+    for (const page of [client, staff]) {
+      page.on('pageerror', error => errors.push(error.message))
+      page.on('response', response => {
+        if (response.status() >= 400 && new URL(response.url()).pathname !== '/token') assetErrors.push(response.url())
+      })
+    }
+    await client.goto(clientBase)
+    await staff.goto(staffBase)
+    await staff.getByRole('heading', { name: 'Ready to help.' }).waitFor()
+    assert.ok(await staff.getByRole('button', { name: 'Join client call' }).isDisabled())
+    if (pair.name === 'core') {
+      assert.equal(await client.locator('.integration-logo').count(), 0)
+      assert.equal(await client.locator('.assistance-action').count(), 0)
+    } else {
+      await client.getByAltText(pair.name === 'sncf' ? 'SNCF' : 'VIA Rail Canada', { exact: true }).waitFor()
+    }
+    for (const page of [client, staff]) {
+      for (const width of [320, 390, 1280]) {
+        await page.setViewportSize({ width, height: 844 })
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${pair.name}: overflow at ${width}px`)
+      }
+      await page.setViewportSize({ width: 390, height: 844 })
+    }
+    await staff.locator('.agent-join input').fill('invalid')
+    await staff.getByRole('button', { name: 'Join client call' }).click()
+    await staff.getByText('Check the room code and try again.', { exact: true }).waitFor()
+    await client.getByRole('button', { name: 'Call an agent', exact: true }).click()
+
+    if (live) {
+      await client.getByText('Waiting for your agent', { exact: true }).first().waitFor({ timeout: 30000 })
+      const callPath = new URL(client.url()).pathname
+      assert.match(callPath, /^\/call\//)
+      if (pair.name === 'sncf') await client.locator('.waiting-ad').waitFor()
+      if (pair.name === 'via') await client.locator('.integration-waiting a').waitFor()
+      if (await client.locator('.client-invite summary').count()) await client.locator('.client-invite summary').click()
+      await client.getByRole('button', { name: 'Copy link', exact: true }).click()
+      await staff.goto(staffBase + callPath)
+      assert.ok((await staff.locator('.agent-join input').inputValue()).startsWith(pair.prefix))
+      await staff.getByRole('button', { name: 'Join client call' }).click()
+      await client.getByText('You’re connected.', { exact: true }).first().waitFor({ timeout: 30000 })
+      await staff.getByText('You’re connected.', { exact: true }).waitFor({ timeout: 30000 })
+      assert.equal(await staff.locator('.invite-link input').inputValue(), pair.clientOrigin + callPath)
+      await staff.getByRole('button', { name: 'Turn camera on', exact: true }).click()
+      await client.waitForFunction(() => document.querySelector('.remote-video')?.videoWidth > 0, { timeout: 30000 })
+      await staff.getByRole('button', { name: 'Turn mic on', exact: true }).click()
+      await staff.getByRole('button', { name: 'Mute mic', exact: true }).waitFor()
+      await staff.getByRole('button', { name: 'Leave call', exact: true }).click()
+      await staff.getByRole('heading', { name: 'Ready to help.' }).waitFor()
+      await client.getByRole('button', { name: 'Leave call', exact: true }).click()
+      await client.getByText('Call ended. We’re here when you need us.', { exact: true }).waitFor()
+      assert.equal(new URL(client.url()).pathname, '/')
+    } else {
+      await client.getByText('Could not connect. Please try again.', { exact: true }).waitFor()
+      assert.ok(await client.getByRole('button', { name: 'Call an agent', exact: true }).isEnabled())
+    }
+    assert.deepEqual(errors, [], pair.name + ': page errors')
+    assert.deepEqual(assetErrors, [], pair.name + ': missing assets')
+    await context.close()
+
+    for (const locale of ['fr-FR', 'pl-PL']) {
+      const localized = await browser.newContext({ locale })
+      const page = await localized.newPage()
+      await page.goto(clientBase)
+      await page.locator('.home-call-action').waitFor()
+      assert.equal(await page.locator('html').getAttribute('lang'), locale.slice(0, 2))
+      await localized.close()
+    }
+    console.log(`PASS ${pair.name}: layout, assets, translations, validation${live ? ', real LiveKit video/audio controls, invitations, leave' : ', backend error recovery'}`)
+  }
+} finally {
+  await browser.close()
+  for (const server of servers) { server.closeAllConnections(); server.close() }
+}

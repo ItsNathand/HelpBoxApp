@@ -5,12 +5,20 @@
   "workspaces": [
     "client",
     "staff",
-    "integrations/client-integrations/*",
-    "integrations/staff-integrations/*"
+    "backend",
+    "integrations/sncf/client",
+    "integrations/sncf/staff",
+    "integrations/sncf/backend",
+    "integrations/via/client",
+    "integrations/via/staff",
+    "integrations/via/backend"
   ],
   "scripts": {
     "build": "npm run build --workspaces",
-    "check": "npm run check --workspaces"
+    "check": "npm run lint && npm test && npm run check --workspaces",
+    "test": "node --test tests/*.test.ts",
+    "test:browser": "node tests/browser.mjs",
+    "lint": "oxlint shared client/src staff/src backend/src integrations tests"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
@@ -20,6 +28,13 @@
     "oxlint": "^1.97.0",
     "typescript": "~7.0.2",
     "vite": "^8.4.3",
-    "wrangler": "4.173.1"
+    "wrangler": "4.173.1",
+    "@cloudflare/vite-plugin": "^2.0.0-rc.10",
+    "@hono/cli": "^1.0.0",
+    "cf": "^1.0.0-rc.9",
+    "playwright": "1.66.0"
+  },
+  "engines": {
+    "node": ">=22.18.0"
   }
 }
