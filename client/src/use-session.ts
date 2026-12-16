@@ -1,12 +1,26 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { callUrl, rooms } from './call-url.ts'
 import { t } from './labels.ts'
 import { parseSession } from './session.ts'
 import type { CallResult, Session } from './session.ts'
 import type { CallRole } from './rooms.ts'
 
-export function useSession(role: CallRole) {
+type ViewTransitionDocument = Document & {
+  startViewTransition?: (update: () => void) => unknown
+}
+
+function updateScreen(update: () => void) {
+  const startViewTransition = (document as ViewTransitionDocument).startViewTransition
+  if (!startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    update()
+    return
+  }
+  startViewTransition.call(document, () => flushSync(update))
+}
+
+export function useSession(role: CallRole, accessToken?: string) {
   const isAgent = role === 'agent'
   const [invitedRoom] = useState(() => rooms.fromUrl(new URL(location.href)))
   const [session, setSession] = useState<Session | null>(null)
@@ -34,20 +48,26 @@ export function useSession(role: CallRole) {
       const response = await fetch('/token', {
         method: 'POST', cache: 'no-store',
         signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(isAgent && accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+        },
         body: JSON.stringify({
           ...(isAgent || mode === 'join' ? { room_name: room } : {}),
           participant_name: isAgent ? t.agentName : t.clientName,
+          role,
         }),
       })
       if (!response.ok) {
-        setMessage(response.status === 400 ? t.invalid : t.failed)
+        setMessage(response.status === 400 ? t.invalid : response.status === 401 && isAgent
+          ? (document.documentElement.lang === 'fr' ? 'Session expirée. Reconnectez-vous.' : 'Your session expired. Please sign in again.')
+          : t.failed)
         return
       }
       const result = parseSession(await response.json(), rooms.isRoom)
       if (controller.signal.aborted) return
       history.replaceState(null, '', callUrl(result.room_name, role).pathname)
-      setSession(result)
+      updateScreen(() => setSession(result))
     } catch {
       if (!controller.signal.aborted) setMessage(t.failed)
     } finally {
@@ -57,17 +77,21 @@ export function useSession(role: CallRole) {
   }
 
   function finish(result: CallResult) {
-    setSession(null)
-    setCode(result === 'failed' ? session?.room_name || '' : '')
-    setMode(isAgent || result === 'failed' ? 'join' : 'start')
-    setMessage(t[result])
-    history.replaceState(null, '', '/')
+    updateScreen(() => {
+      setSession(null)
+      setCode(result === 'failed' ? session?.room_name || '' : '')
+      setMode(isAgent || result === 'failed' ? 'join' : 'start')
+      setMessage(t[result])
+      history.replaceState(null, '', '/')
+    })
   }
 
   function toggleMode() {
-    setMode(mode === 'start' ? 'join' : 'start')
-    if (mode === 'join') history.replaceState(null, '', '/')
-    setMessage('')
+    updateScreen(() => {
+      setMode(mode === 'start' ? 'join' : 'start')
+      if (mode === 'join') history.replaceState(null, '', '/')
+      setMessage('')
+    })
   }
 
   return { session, mode, code, busy, message, setCode, submit, finish, toggleMode }

@@ -1,39 +1,16 @@
 :root {
-  color: #24231f;
-  background: radial-gradient(ellipse at 50% 0%, #f8edc3 0%, #faf7e9 52%, #f3efdf 100%);
   --navy: #24231f;
+  --accent: #62521a;
+  --muted: #625a42;
+  --border: #e6dbad;
+  --panel: linear-gradient(110deg, white, #fffbec);
+  --primary: linear-gradient(140deg, #ffdb42, #f8bd16);
+  --tile: #fff2c2;
 }
-.brand { color: #24231f; }
-.assistance-action:hover { box-shadow: 0 10px 24px #24231f0d; }
-.assistance-icon { color: #6c5200; background: #fff2c2; }
-.call-action {
-  background: linear-gradient(140deg, #24231f 0%, #423b20 100%);
-  box-shadow: 0 14px 30px #24231f24;
-}
-.call-action:hover:not(:disabled) { box-shadow: 0 18px 34px #24231f30; }
-.home-call-action {
-  justify-content: space-between;
-}
-.phone-shine > span {
-  background: linear-gradient(90deg, #24231f00, #24231f80, #24231f00);
-}
-.controls button[data-lk-enabled='true']:hover:not(:disabled) { background: #423b20; }
-.client-call-screen .video-stage {
-  background: linear-gradient(140deg, #24231f, #163d73);
-}
-.client-call-status {
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-.client-call-screen .controls { grid-template-columns: 1fr; }
-.client-call-screen .controls button { min-height: 52px; }
-.agent-join { box-shadow: 0 14px 36px #24231f0d; }
-
 .integration-logo { height: 32px; }
-
-.home-call-action { background: linear-gradient(140deg, #ffdb42, #f8bd16); color: #24231f; }
+.home-call-action { color: var(--navy); }
 .home-handset { filter: brightness(0); }
-.integration-waiting { min-height: 200px; display: grid; align-content: center; justify-items: center; gap: 20px; padding: 24px; background: #fff3bb; color: #24231f; }
-.integration-waiting img { width: min(60%, 150px); height: auto; }
+.call-badge { background: #fffbec; border-color: var(--border); }
+.integration-waiting { aspect-ratio: 16/9; align-items: center; justify-content: center; flex-direction: column; gap: 12px; background: #fff3bb; }
+.integration-waiting img { width: 50%; }
 .integration-waiting a { color: inherit; font-weight: 700; }

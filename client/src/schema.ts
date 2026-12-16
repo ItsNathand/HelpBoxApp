@@ -5,6 +5,7 @@ export interface AppUrls { client: string; staff: string }
 
 export interface AppConfig {
   brand: string
+  showBrandName?: boolean
   logo?: { src: string; alt: string }
   roomPrefix: string
   assistanceUrl?: LocalizedUrl

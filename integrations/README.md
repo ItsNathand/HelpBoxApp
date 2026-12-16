@@ -1,5 +1,5 @@
 # Integrations
 
-Each integration owns `config.ts`, optional shared assets in `public/`, and its `client/` and `staff/` apps.
+Each integration contains one config, its logo, and thin client/staff launchers with Cloudflare settings.
 
-Apps reuse the core customer/staff entry points. Common frontend logic and assets live in `client/`; token API logic lives in `backend/`. Keep only integration-specific configuration, assets, and styles here.
+The launchers import the regular apps from the root `client/` and `staff/` folders. Integration behavior stays in those core apps. A small backend wrapper sets the integration room prefix when it needs its own Worker.

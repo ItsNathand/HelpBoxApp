@@ -1,5 +1,4 @@
 import { frontendConfig } from '../../../client/vite.ts'
-import { config } from './config.ts'
-import { urls } from '../config.ts'
+import { branding, urls } from '../config.ts'
 
-export default frontendConfig('staff', config, urls)
+export default frontendConfig('staff', branding, urls)

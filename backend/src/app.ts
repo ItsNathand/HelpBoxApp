@@ -3,6 +3,7 @@ import { bodyLimit } from 'hono/body-limit'
 import { cors } from 'hono/cors'
 import { AccessToken } from 'livekit-server-sdk'
 import { createRoomCodec } from '../../client/src/rooms.ts'
+import { checkSupabaseConnection, verifySupabaseAccessToken } from './supabase.ts'
 
 export function createTokenApp(roomPrefix: string) {
   const app = new Hono<{ Bindings: Env }>()
@@ -10,9 +11,14 @@ export function createTokenApp(roomPrefix: string) {
 
   app.get('/', (c) => c.json({ status: 'Backend online' }))
 
+  app.get('/health/supabase', async (c) => {
+    const connected = await checkSupabaseConnection(c.env)
+    return c.json({ status: connected ? 'connected' : 'unavailable' }, connected ? 200 : 503)
+  })
+
   app.use('/token', cors({
     allowMethods: ['POST'],
-    allowHeaders: ['Content-Type'],
+    allowHeaders: ['Content-Type', 'Authorization'],
   }))
 
   app.post('/token', async (c, next) => {
@@ -32,6 +38,15 @@ export function createTokenApp(roomPrefix: string) {
     const body: unknown = await c.req.json().catch(() => null)
     if (typeof body !== 'object' || body === null || Array.isArray(body)) {
       return c.json({ error: 'Expected a JSON object' }, 400)
+    }
+
+    const role = 'role' in body ? body.role : 'client'
+    if (role !== 'client' && role !== 'agent') return c.json({ error: 'Invalid participant role' }, 400)
+    if (role === 'agent') {
+      const accessToken = c.req.header('Authorization')?.match(/^Bearer\s+(.+)$/i)?.[1]
+      if (!accessToken || !await verifySupabaseAccessToken(c.env, accessToken)) {
+        return c.json({ error: 'A valid staff session is required' }, 401)
+      }
     }
 
     // A new call gets a fresh room; invitations join an existing room in this integration.

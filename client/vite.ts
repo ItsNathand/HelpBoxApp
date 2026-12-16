@@ -61,6 +61,10 @@ export function frontendConfig(role: 'client' | 'staff', config: Partial<AppConf
     resolve: { dedupe: ['react', 'react-dom', 'livekit-client', '@livekit/components-react'] },
     define: {
       __HELPBOX_CONFIG__: JSON.stringify(config),
+      __HELPBOX_SUPABASE__: JSON.stringify({
+        url: process.env.VITE_SUPABASE_URL || 'https://yhhvevnliwftpodmcdft.supabase.co',
+        publishableKey: process.env.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_Z0l0P1D0H7iSwTK9P7KwcA_66_GzX1e',
+      }),
       'import.meta.env.VITE_CLIENT_URL': JSON.stringify(process.env.VITE_CLIENT_URL || (!development && urls ? urls.client : 'http://127.0.0.1:4182')),
       'import.meta.env.VITE_AGENT_URL': JSON.stringify(process.env.VITE_AGENT_URL || (!development && urls ? urls.staff : 'http://127.0.0.1:4183')),
     },

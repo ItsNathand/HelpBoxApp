@@ -6,6 +6,12 @@ import type { SessionController } from './use-session.ts'
 export default function Welcome({ controller }: { controller: SessionController }) {
   const { mode, code, busy, message, setCode, submit, toggleMode } = controller
   const generalAssistanceUrl = config.assistanceUrl ? localizedUrl(config.assistanceUrl) : undefined
+  if (message === t.ended) return <section className="welcome call-ended">
+    <div className="welcome-heading" role="status">
+      <h1>{t.callEndedTitle}</h1>
+      <p className="intro">{t.callEndedNote}</p>
+    </div>
+  </section>
   return <form className={mode === 'start' ? 'welcome welcome-home' : 'welcome'} onSubmit={submit}>
       <section className="welcome-heading">
         <p className="eyebrow">{mode === 'start' ? t.homeEyebrow : t.videoHelp}</p>
@@ -34,6 +40,6 @@ export default function Welcome({ controller }: { controller: SessionController 
         <img className="home-handset" src="/assets/phone-handset.svg" width="48" height="48" alt="" />
         <span className="call-action-title">{busy ? t.connecting : t.callAgent}</span>
       </button>}
-      {!config.assistanceUrl && <button type="button" className="text-button" disabled={busy} onClick={toggleMode}>{mode === 'start' ? t.joinExisting : t.startInstead}</button>}
+      {(mode === 'join' || !config.assistanceUrl) && <button type="button" className="text-button" disabled={busy} onClick={toggleMode}>{mode === 'start' ? t.joinExisting : t.startInstead}</button>}
     </form>
 }

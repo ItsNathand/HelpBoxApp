@@ -23,7 +23,9 @@ button:active:not(:disabled) { transform: translateY(1px); }
   background: #fff;
 }
 .app-header { display: flex; align-items: center; min-height: 40px; }
+.app-screen { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .brand-lockup { display: flex; align-items: center; gap: 12px; min-height: 36px; }
+.helpbox-logo { display: block; width: 40px; height: 40px; flex: 0 0 40px; object-fit: contain; }
 .integration-logo { display: block; width: auto; height: 28px; }
 .brand-divider { width: 1px; height: 22px; background: var(--border); }
 .brand { color: #002157; font-size: 18px; font-weight: 700; letter-spacing: -.7px; }
@@ -83,6 +85,13 @@ input:focus { border-color: #426fa9; background: #fff; box-shadow: 0 0 0 3px #42
 .video-placeholder h2 { margin: 18px 0 8px; font-size: 21px; letter-spacing: -.5px; }
 .video-placeholder p { max-width: 25ch; margin: 0; color: var(--muted); font-size: 14px; }
 .remote-video { display: block; width: 100%; max-height: 44dvh; min-height: 260px; background: var(--navy); object-fit: contain; }
+.remote-screen { display: block; width: 100%; height: 100%; min-height: 260px; background: #101725; object-fit: contain; }
+.remote-camera-preview { position: absolute; right: 16px; bottom: 16px; z-index: 1; width: clamp(88px, 20%, 180px); aspect-ratio: 4 / 3; border: 2px solid #fff; border-radius: 14px; background: var(--navy); object-fit: cover; box-shadow: 0 8px 24px #0004; }
+.screen-share-label, .video-participant { position: absolute; z-index: 2; left: 14px; bottom: 14px; padding: 8px 11px; border-radius: 10px; background: #101725cc; color: #fff; font-size: 12px; font-weight: 600; }
+.screen-share-label { top: 14px; bottom: auto; }
+.video-fullscreen { position: absolute; z-index: 3; top: 12px; right: 12px; display: grid; width: 40px; height: 40px; place-items: center; border: 1px solid #ffffff50; border-radius: 12px; background: #101725aa; color: #fff; }
+.video-stage:fullscreen { width: 100vw; height: 100vh; min-height: 100vh; border: 0; border-radius: 0; background: #101725; }
+.video-stage:fullscreen .remote-video, .video-stage:fullscreen .remote-screen { width: 100%; height: 100%; max-height: 100vh; }
 .self-video { position: absolute; bottom: 12px; right: 12px; width: 84px; height: 112px; border: 2px solid #fff; border-radius: 12px; background: var(--navy); object-fit: cover; transform: scaleX(-1); }
 .invite-panel { display: grid; gap: 12px; }
 .invite-panel-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 15px; font-weight: 600; }

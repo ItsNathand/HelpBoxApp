@@ -1,0 +1,164 @@
+:root {
+  color: #161b48;
+  --navy: #161b48;
+  --muted: #606b89;
+  --border: #d7dfff;
+  --sncf-blue: linear-gradient(120deg, #1009c2, #2244df);
+  --sncf-panel: linear-gradient(120deg, #fdfdff, #eef1ff);
+}
+.app { position: relative; padding-block: max(28px, env(safe-area-inset-top)) max(32px, env(safe-area-inset-bottom)); }
+.brand-lockup { gap: 13px; }
+.welcome-home { gap: 20px; }
+.welcome-home .eyebrow { display: none; }
+.welcome-home h1, .call-ended h1 { font-size: clamp(36px, 12vw, 47px); letter-spacing: -.055em; }
+.welcome-home .intro, .call-ended .intro { margin-top: 18px; color: var(--navy); }
+.assistance-action { background: var(--sncf-panel); border-color: var(--border); }
+.assistance-icon { color: var(--navy); background: #e6ebff; }
+.assistance-arrow { color: var(--navy); }
+.assistance-note { max-width: 24ch; }
+.home-call-action {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: clamp(12px, 5vw, 20px);
+  padding: 22px clamp(16px, 6vw, 24px);
+  border: 1px solid #3948eb;
+  border-radius: 20px;
+  background: var(--sncf-blue);
+  box-shadow: 0 8px 24px #151f661a;
+}
+.home-call-action .call-action-title { font-size: clamp(22px, 9.2vw, 36px); font-weight: 700; }
+.home-handset { width: clamp(32px, 12vw, 48px); height: auto; }
+
+.screen-call > div:has(> .client-call-screen) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.client-call-screen {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 30px;
+}
+.client-call-screen.call-connected { gap: 16px; padding-top: 36px; }
+.client-call-screen .call-heading { display: contents; }
+.client-call-screen .call-heading h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.client-call-screen .call-badge {
+  position: absolute;
+  top: max(30px, env(safe-area-inset-top));
+  right: clamp(20px, 7vw, 28px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 35px;
+  color: #112be1;
+  background: #e6effc;
+  border-color: #9ab5ea;
+}
+.call-badge::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.client-call-screen.call-connected .video-stage:not(:fullscreen) {
+  height: clamp(210px, 64vw, 290px);
+  min-height: 0;
+  border: 1px solid #3948eb;
+  border-radius: 20px;
+  background: var(--sncf-blue);
+}
+.client-call-screen .video-stage:not(:fullscreen) .remote-video { min-height: 0; max-height: 100%; object-fit: contain; }
+.client-call-screen .video-stage:not(:fullscreen) .remote-screen { min-height: 0; }
+.client-call-screen .video-placeholder p { color: #fff; }
+.agent-avatar {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border: 1px solid #ffffff30;
+  border-radius: 50%;
+  background: #ffffff22;
+  color: #fff;
+  font-size: 19px;
+  font-weight: 700;
+}
+.video-participant { background: #202b8e; }
+.waiting-promo { margin: 0; }
+.waiting-promo figcaption { margin: 0 0 4px 5px; color: #242424; font-size: 13px; }
+.client-call-screen .waiting-camera-tile { display: none; }
+.client-call-screen .controls { gap: 16px; }
+.client-call-screen .controls > button:not(.start-audio) {
+  min-height: 82px;
+  border-color: var(--border);
+  background: var(--sncf-panel);
+  font-weight: 500;
+}
+.client-call-screen .controls > button[data-lk-enabled='true'] { background: #e0e8ff; color: #1638bd; }
+.client-call-screen .controls svg { color: #2445ce; }
+.client-call-screen .controls .start-audio:not([hidden]) { display: flex; }
+.client-call-screen .client-call-status {
+  min-height: 94px;
+  padding: 14px clamp(12px, 6vw, 24px);
+  border-color: var(--border);
+  border-radius: 20px;
+  background: var(--sncf-panel);
+}
+.client-call-screen .client-call-status strong { font-size: 16px; }
+.client-call-screen .wait-timer {
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--navy);
+  font-size: 20px;
+}
+.client-call-screen .wait-timer > span { color: var(--muted); font-size: 9px; text-transform: uppercase; }
+.client-call-screen .wait-timer.is-skeleton > span {
+  width: 55px;
+  height: 9px;
+  border-radius: 6px;
+  background: linear-gradient(100deg, #e1e7fa 20%, #fff 50%, #e1e7fa 80%);
+  background-size: 220% 100%;
+  animation: wait-shimmer 1.8s linear infinite;
+}
+@keyframes wait-shimmer { to { background-position: -220% center; } }
+.client-call-screen .client-call-actions { order: 2; margin-top: auto; }
+.client-call-screen.call-connected .client-call-actions { margin-top: auto; }
+.client-call-screen .document-ready-note {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 7px;
+  min-height: 116px;
+  padding: 20px 23px;
+  border: 1px solid #3948eb;
+  border-radius: 20px;
+  background: var(--sncf-blue);
+  color: #edf1ff;
+  box-shadow: 0 8px 24px #151f661a;
+}
+.client-call-screen .document-ready-note strong { color: #fff; font-size: 24px; line-height: 1.15; }
+.client-call-screen.call-connected .document-ready-note { min-height: clamp(116px, 21svh, 180px); }
+.client-call-screen .standalone-leave {
+  order: 3;
+  min-height: 54px;
+  border-radius: 20px;
+  background: linear-gradient(120deg, #fff8fa, #fcebf0);
+}
+.call-ended .back-home { color: var(--navy); align-self: flex-start; }
+@media (min-height: 761px) {
+  .welcome-home .welcome-heading, .call-ended .welcome-heading {
+    margin-top: clamp(140px, 21svh, 180px);
+    margin-bottom: auto;
+    padding: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .client-call-screen .wait-timer.is-skeleton > span { animation: none; }
+}

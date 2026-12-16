@@ -5,10 +5,10 @@ Simple layout:
 - `client/`: core customer app, reusable frontend logic, common assets, Vite helper, and Worker proxy.
 - `staff/`: staff screens using the reusable client modules.
 - `backend/`: token API implementation and deployment configuration.
-- `integrations/sncf/` and `integrations/via/`: branding/configuration plus customer and staff apps.
+- `integrations/sncf/`, `integrations/via/`, and `integrations/demo/`: one brand config and logo with thin launchers for the shared apps.
 - `tests/`: API, room, translation, proxy, and browser checks.
 
-There is no separate shared folder. Common frontend modules live in `client/src/`; room and session utilities there are also reused by the backend. Common assets live in `client/public/`. Integration assets and styles override the core defaults.
+There is no separate shared folder. Common frontend modules live in `client/src/`; room and session utilities there are also reused by the backend. Common assets live in `client/public/`; each integration supplies only its logo.
 
 From the repository root:
 
@@ -19,10 +19,10 @@ npm run dev --workspace client
 npm run dev --workspace staff
 ```
 
-Run those dev commands in separate terminals. Customer/staff ports are 4182/4183; `/token` proxies to port 8787 or `HELPBOX_BACKEND_URL`. Put local LiveKit credentials in `backend/.dev.vars`.
+Run those dev commands in separate terminals. Customer/staff ports are 4182/4183; `/token` proxies to port 8787 or `HELPBOX_BACKEND_URL`. Put `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `SUPABASE_URL`, and `SUPABASE_SECRET_KEY` in `backend/.dev.vars`. The backend exposes `/health/supabase` to check the Supabase REST API connection. Keep the Supabase key server-side.
 
-Use workspace names `sncf-client`, `sncf-staff`, `via-client`, and `via-staff` for integrations. Their existing backend service bindings and production domains are preserved. Integration backend folders are not required by the frontend builds.
+Use the `backend` workspace to deploy `sncf-backend`. Other integration workspaces are `sncf-client`, `sncf-staff`, `via-client`, `via-staff`, `via-backend`, `demo-client`, `demo-staff`, and `demo-backend`. Staff sign-in uses Supabase email/password authentication; create staff accounts in Supabase Auth. Demo runs at `demo.helpbox.live` with staff at `staff.demo.helpbox.live`.
 
-`npm run check` runs lint, 15 automated tests, all seven builds/typechecks, and frontend deployment dry runs. `npm run test:browser` checks layout, assets, translations, and error recovery. Use `HELPBOX_LIVE_TESTS=1 npm run test:browser` for real LiveKit calls.
+`npm run check` runs lint, 15 automated tests, workspace builds and typechecks, and frontend deployment dry runs. `npm run test:browser` checks layout, assets, translations, and error recovery. Use `HELPBOX_LIVE_TESTS=1 npm run test:browser` for real LiveKit calls.
 
-Deploy frontends with `npm run deploy --workspace <integration>-<role>`. Cloudflare frontend build roots remain `/integrations/<integration>/<role>`.
+Deploy `backend` for SNCF and each integration backend before its frontends. Frontend Cloudflare build roots are `/integrations/<integration>/<role>`; backend roots are `/integrations/<integration>/backend`.
