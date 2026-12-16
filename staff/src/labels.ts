@@ -1,3 +1,4 @@
+import { config } from '../../frontend/config'
 const en = {
   agentWorkspace: 'Agent workspace', agentTitle: 'Ready to help.',
   agentIntro: 'Open your client’s invite link, or paste their call link or room code here.',
@@ -7,9 +8,9 @@ const en = {
   waitingClientNote: 'Your client can join using the call link below.',
   inviteAgent: 'Invite your agent', inviteAgentNote: 'Send this link to your agent so they can join you.',
   videoHelp: 'A little help, face to face', helpTitle: 'Need help?',
-  helpIntro: 'Choose general assistance or speak with an agent.',
-  promoTitle: 'Here for every journey.', promoNote: 'Travel answers and a real person when you need one.',
-  generalAssistance: 'General assistance', generalAssistanceNote: 'Find answers and support from SNCF Connect.',
+  helpIntro: 'Speak with an agent.',
+  promoTitle: 'Here to help.', promoNote: 'A real person when you need one.',
+  generalAssistance: 'General assistance', generalAssistanceNote: 'Find answers and support.',
   callAgent: 'Call an agent', callAgentNote: 'Start a private video call with our team.',
   joinTitle: 'Let’s connect.', joinIntro: 'Paste the call link or room code you received to join the conversation.',
   start: 'Start a call', join: 'Join the call',
@@ -33,9 +34,9 @@ const fr: typeof en = {
   waitingClientNote: 'Votre client peut rejoindre l’appel avec le lien ci-dessous.',
   inviteAgent: 'Inviter votre agent', inviteAgentNote: 'Envoyez ce lien à votre agent pour qu’il vous rejoigne.',
   videoHelp: 'Un coup de main, face à face', helpTitle: 'Besoin d’aide ?',
-  helpIntro: 'Choisissez l’assistance générale ou échangez avec un conseiller.',
-  promoTitle: 'À vos côtés à chaque voyage.', promoNote: 'Des réponses et un conseiller quand vous en avez besoin.',
-  generalAssistance: 'Assistance générale', generalAssistanceNote: 'Consultez l’aide et les réponses de SNCF Connect.',
+  helpIntro: 'Échangez avec un conseiller.',
+  promoTitle: 'À vos côtés.', promoNote: 'Un conseiller quand vous en avez besoin.',
+  generalAssistance: 'Assistance générale', generalAssistanceNote: 'Consultez l’aide et les réponses.',
   callAgent: 'Appeler un conseiller', callAgentNote: 'Lancez un appel vidéo privé avec notre équipe.',
   joinTitle: 'On se retrouve.', joinIntro: 'Collez le lien ou le code reçu pour rejoindre la conversation.',
   start: 'Démarrer un appel', join: 'Rejoindre l’appel',
@@ -59,9 +60,9 @@ const pl: typeof en = {
   waitingClientNote: 'Klient może dołączyć, korzystając z poniższego linku.',
   inviteAgent: 'Zaproś konsultanta', inviteAgentNote: 'Wyślij ten link konsultantowi, aby mógł dołączyć.',
   videoHelp: 'Trochę pomocy, twarzą w twarz', helpTitle: 'Potrzebujesz pomocy?',
-  helpIntro: 'Wybierz ogólną pomoc lub porozmawiaj z konsultantem.',
-  promoTitle: 'Jesteśmy z Tobą w podróży.', promoNote: 'Odpowiedzi i pomoc konsultanta, gdy ich potrzebujesz.',
-  generalAssistance: 'Ogólna pomoc', generalAssistanceNote: 'Znajdź odpowiedzi i wsparcie SNCF Connect.',
+  helpIntro: 'Porozmawiaj z konsultantem.',
+  promoTitle: 'Jesteśmy z Tobą.', promoNote: 'Odpowiedzi i pomoc konsultanta, gdy ich potrzebujesz.',
+  generalAssistance: 'Ogólna pomoc', generalAssistanceNote: 'Znajdź odpowiedzi i pomoc.',
   callAgent: 'Zadzwoń do konsultanta', callAgentNote: 'Rozpocznij prywatną rozmowę wideo z naszym zespołem.',
   joinTitle: 'Połączmy się.', joinIntro: 'Wklej otrzymany link lub kod pokoju, aby dołączyć do rozmowy.',
   start: 'Rozpocznij rozmowę', join: 'Dołącz do rozmowy',
@@ -78,4 +79,5 @@ const pl: typeof en = {
 }
 const locale = navigator.language.split('-')[0]
 document.documentElement.lang = locale === 'pl' || locale === 'fr' ? locale : 'en'
-export const t = locale === 'pl' ? pl : locale === 'fr' ? fr : en
+const base = locale === 'pl' ? pl : locale === 'fr' ? fr : en
+export const t: typeof en = { ...base, ...config.labels?.en, ...config.labels?.[document.documentElement.lang] }

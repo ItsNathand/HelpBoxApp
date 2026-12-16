@@ -1,3 +1,4 @@
+import { config, localizedUrl } from '../../frontend/config'
 import { lazy, Suspense, useState } from 'react'
 import type { FormEvent } from 'react'
 import Phone from './Phone'
@@ -8,9 +9,7 @@ import { callUrl, roomFromUrl, roomFromInput } from './callUrl'
 const Call = lazy(() => import('./Call'))
 export interface Session { server_url: string; participant_token: string; room_name: string }
 const invitedRoom = roomFromUrl(new URL(location.href))
-const generalAssistanceUrl = navigator.language.toLowerCase().startsWith('fr')
-  ? 'https://www.sncf-connect.com/aide/aide-en-ligne'
-  : 'https://www.sncf-connect.com/en-en/help/contact'
+const generalAssistanceUrl = config.assistanceUrl ? localizedUrl(config.assistanceUrl) : undefined
 
 export default function App({ role }: { role: CallRole }) {
   const isAgent = role === 'agent'
@@ -52,7 +51,7 @@ export default function App({ role }: { role: CallRole }) {
   }
 
   return <main className={`app ${isAgent ? 'app-agent' : ''} ${session ? 'app-in-call' : ''}`}>
-    <header className="app-header"><div className="brand-lockup"><img className="sncf-logo" src="/assets/sncf-logo.svg" alt="SNCF" /><span className="brand-divider" aria-hidden="true" /><span className="brand">HelpBox</span></div></header>
+    <header className="app-header"><div className="brand-lockup"><>{config.logo && <><img className="integration-logo" src={config.logo.src} alt={config.logo.alt} /><span className="brand-divider" aria-hidden="true" /></>}<span className="brand">{config.brand}</span></></div></header>
     {session ? <Suspense fallback={<p className="feedback" role="status">{t.connecting}</p>}>
       <Call session={session} role={role} onFinish={(status) => {
         setSession(null)
@@ -73,7 +72,7 @@ export default function App({ role }: { role: CallRole }) {
             autoFocus value={code} onChange={(event) => setCode(event.target.value)} />
         </label>}
         <p className="feedback" role="status">{message}</p>
-        {mode === 'start' && <a className="assistance-action" href={generalAssistanceUrl}>
+        {mode === 'start' && generalAssistanceUrl && <a className="assistance-action" href={generalAssistanceUrl}>
           <span className="assistance-icon" aria-hidden="true">?</span>
           <span className="assistance-copy"><span className="assistance-title">{t.generalAssistance}</span><span className="assistance-note">{t.generalAssistanceNote}</span></span>
           <span className="assistance-arrow" aria-hidden="true">↗</span>
@@ -89,6 +88,11 @@ export default function App({ role }: { role: CallRole }) {
         <img className="home-handset" src="/assets/phone-handset.svg" width="48" height="48" alt="" />
         <span className="call-action-title">{busy ? t.connecting : t.callAgent}</span>
       </button>}
+      {!config.assistanceUrl && <button type="button" className="text-button" disabled={busy} onClick={() => {
+        setMode(mode === 'start' ? 'join' : 'start')
+        if (mode === 'join') history.replaceState(null, '', '/')
+        setMessage('')
+      }}>{mode === 'start' ? t.joinExisting : t.startInstead}</button>}
     </form>}
   </main>
 }

@@ -1,5 +1,6 @@
+import { config } from '../../frontend/config'
 export type CallRole = 'client' | 'agent'
-const roomPrefix = 'helpbox-test-'
+const roomPrefix = config.roomPrefix
 const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}'
 const roomId = new RegExp('^' + uuid + '$', 'i')
 const callPath = new RegExp('^/(?:agent/)?call/(' + uuid + ')/?$', 'i')
@@ -11,7 +12,7 @@ export function roomFromUrl(url: URL): string {
 
 export function roomFromInput(value: string): string {
   const input = value.trim()
-  const id = input.replace(/^helpbox-test-/i, '')
+  const id = input.toLowerCase().startsWith(roomPrefix.toLowerCase()) ? input.slice(roomPrefix.length) : input
   if (roomId.test(id)) return roomPrefix + id.toLowerCase()
   try { return roomFromUrl(new URL(input, location.origin)) }
   catch { return '' }

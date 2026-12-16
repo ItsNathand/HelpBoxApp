@@ -1,3 +1,4 @@
+import { config } from '../../frontend/config'
 const en = {
   agentWorkspace: 'Agent workspace', agentTitle: 'Ready to help.',
   agentIntro: 'Open your client’s invite link, or paste their call link or room code here.',
@@ -6,15 +7,15 @@ const en = {
   waitingClient: 'Waiting for the client', waitingAgent: 'Waiting for your agent',
   videoCall: 'Video call', agentCameraOff: 'Agent camera is off',
   waitingVideoNote: 'Your agent will appear here when they join.',
-  waitTime: 'Wait', copyInvite: 'Copy link', waitingAd: 'SNCF TGV INOUI advertisement',
-  documentReady: 'Keep your ticket or booking reference handy for the call.',
+  waitTime: 'Wait', copyInvite: 'Copy link', waitingAd: 'Waiting for your agent',
+  documentReady: 'Have any useful documents ready for the call.',
   showDocument: 'Show a document',
   waitingClientNote: 'Your client can join using the call link below.',
   inviteAgent: 'Invite your agent', inviteAgentNote: 'Send this link to your agent so they can join you.',
   videoHelp: 'A little help, face to face', helpTitle: 'Need help?',
   homeEyebrow: 'Face to face, right now',
   helpIntro: 'Get in touch with our agents.',
-  generalAssistance: 'General assistance', generalAssistanceNote: 'Find answers and support from SNCF Connect.',
+  generalAssistance: 'General assistance', generalAssistanceNote: 'Find answers and support.',
   callAgent: 'Call an agent',
   joinTitle: 'Let’s connect.', joinIntro: 'Paste the call link or room code you received to join the conversation.',
   start: 'Start a call', join: 'Join the call',
@@ -37,15 +38,15 @@ const fr: typeof en = {
   waitingClient: 'En attente du client', waitingAgent: 'En attente de votre agent',
   videoCall: 'Appel vidéo', agentCameraOff: 'La caméra du conseiller est désactivée',
   waitingVideoNote: 'Votre conseiller apparaîtra ici en rejoignant l’appel.',
-  waitTime: 'Attente', copyInvite: 'Copier le lien', waitingAd: 'Publicité SNCF TGV INOUI',
-  documentReady: 'Gardez votre billet ou votre référence de réservation à portée de main.',
+  waitTime: 'Attente', copyInvite: 'Copier le lien', waitingAd: 'En attente de votre conseiller',
+  documentReady: 'Gardez vos documents utiles à portée de main.',
   showDocument: 'Présenter un document',
   waitingClientNote: 'Votre client peut rejoindre l’appel avec le lien ci-dessous.',
   inviteAgent: 'Inviter votre agent', inviteAgentNote: 'Envoyez ce lien à votre agent pour qu’il vous rejoigne.',
   videoHelp: 'Un coup de main, face à face', helpTitle: 'Besoin d’aide ?',
   homeEyebrow: 'Face à face, dès maintenant',
   helpIntro: 'Échangez avec nos conseillers.',
-  generalAssistance: 'Assistance générale', generalAssistanceNote: 'Consultez l’aide et les réponses de SNCF Connect.',
+  generalAssistance: 'Assistance générale', generalAssistanceNote: 'Consultez l’aide et les réponses.',
   callAgent: 'Appeler un conseiller',
   joinTitle: 'On se retrouve.', joinIntro: 'Collez le lien ou le code reçu pour rejoindre la conversation.',
   start: 'Démarrer un appel', join: 'Rejoindre l’appel',
@@ -68,15 +69,15 @@ const pl: typeof en = {
   waitingClient: 'Oczekiwanie na klienta', waitingAgent: 'Oczekiwanie na konsultanta',
   videoCall: 'Rozmowa wideo', agentCameraOff: 'Kamera konsultanta jest wyłączona',
   waitingVideoNote: 'Konsultant pojawi się tutaj po dołączeniu do rozmowy.',
-  waitTime: 'Czas oczekiwania', copyInvite: 'Kopiuj link', waitingAd: 'Reklama SNCF TGV INOUI',
-  documentReady: 'Przygotuj bilet lub numer rezerwacji do rozmowy.',
+  waitTime: 'Czas oczekiwania', copyInvite: 'Kopiuj link', waitingAd: 'Oczekiwanie na konsultanta',
+  documentReady: 'Przygotuj dokumenty potrzebne do rozmowy.',
   showDocument: 'Pokaż dokument',
   waitingClientNote: 'Klient może dołączyć, korzystając z poniższego linku.',
   inviteAgent: 'Zaproś konsultanta', inviteAgentNote: 'Wyślij ten link konsultantowi, aby mógł dołączyć.',
   videoHelp: 'Trochę pomocy, twarzą w twarz', helpTitle: 'Potrzebujesz pomocy?',
   homeEyebrow: 'Twarzą w twarz, od razu',
   helpIntro: 'Skontaktuj się z naszymi konsultantami.',
-  generalAssistance: 'Ogólna pomoc', generalAssistanceNote: 'Znajdź odpowiedzi i wsparcie SNCF Connect.',
+  generalAssistance: 'Ogólna pomoc', generalAssistanceNote: 'Znajdź odpowiedzi i pomoc.',
   callAgent: 'Zadzwoń do konsultanta',
   joinTitle: 'Połączmy się.', joinIntro: 'Wklej otrzymany link lub kod pokoju, aby dołączyć do rozmowy.',
   start: 'Rozpocznij rozmowę', join: 'Dołącz do rozmowy',
@@ -93,4 +94,5 @@ const pl: typeof en = {
 }
 const locale = navigator.language.split('-')[0]
 document.documentElement.lang = locale === 'pl' || locale === 'fr' ? locale : 'en'
-export const t = locale === 'pl' ? pl : locale === 'fr' ? fr : en
+const base = locale === 'pl' ? pl : locale === 'fr' ? fr : en
+export const t: typeof en = { ...base, ...config.labels?.en, ...config.labels?.[document.documentElement.lang] }
