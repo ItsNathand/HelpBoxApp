@@ -31,7 +31,7 @@ React components use PascalCase filenames; hooks and utilities use kebab-case. E
 
 ## Install and develop
 
-Use Node 22.18 or newer. From the repository root:
+Use Node 26.12 or a supported Node 22/24 version listed in `package.json`. From the repository root:
 
 ```sh
 npm ci
