@@ -68,8 +68,12 @@ function Controls({ code, role, leave }: { code: string; role: CallRole; leave: 
       </svg></span>}
       <div role="status"><strong>{status}</strong>{waiting && <p>{t.waitingVideoNote}</p>}</div>
     </div>}
-    {!isAgent && <TrackToggle className="document-camera" source={Track.Source.Camera} showIcon={false} disabled={!ready}
-      onDeviceError={() => setNotice(t.device)}>{isCameraEnabled ? t.camOff : t.showDocument}</TrackToggle>}
+    {!isAgent && <section className="client-call-actions">
+      {waiting
+        ? <p className="document-ready-note">{t.documentReady}</p>
+        : <TrackToggle className="document-camera" source={Track.Source.Camera} showIcon={false} disabled={!ready}
+          onDeviceError={() => setNotice(t.device)}>{isCameraEnabled ? t.camOff : t.showDocument}</TrackToggle>}
+    </section>}
     {isAgent ? <section className="invite-panel" aria-label={inviteTitle}>
       <div className="invite-panel-heading"><span>{inviteTitle}</span><button type="button" className="small-button" onClick={share}>{t.share}</button></div>
       <div className="invite-link"><input aria-label={t.inviteLink} readOnly value={invite.href} onFocus={(event) => event.target.select()} /><button type="button" onClick={copy}>{t.copy}</button></div>
@@ -84,6 +88,8 @@ function Controls({ code, role, leave }: { code: string; role: CallRole; leave: 
       <TrackToggle source={Track.Source.Microphone} showIcon={true} disabled={!ready}
         onDeviceError={() => setNotice(t.device)}>{isMicrophoneEnabled ? t.micOff : t.micOn}</TrackToggle>
       {isAgent && <TrackToggle source={Track.Source.Camera} showIcon={true} disabled={!ready}
+        onDeviceError={() => setNotice(t.device)}>{isCameraEnabled ? t.camOff : t.camOn}</TrackToggle>}
+      {!isAgent && ready && <TrackToggle source={Track.Source.Camera} showIcon={true}
         onDeviceError={() => setNotice(t.device)}>{isCameraEnabled ? t.camOff : t.camOn}</TrackToggle>}
       <StartAudio className="start-audio" label={t.audio} />
       <button className="leave-call" onClick={leave}>{t.leave}</button>
