@@ -3,7 +3,7 @@
 The physical box needs to make only one request:
 
 ```bash
-curl -X POST https://helpbox.live/calls
+curl -X POST https://demo.helpbox.live/calls
 ```
 
 On success it returns:
