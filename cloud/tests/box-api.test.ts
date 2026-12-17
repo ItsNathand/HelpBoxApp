@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 test('box API redirects browsers and creates sessions in the demo worker', async () => {
-  const { default: demo } = await import('../cloud/integrations/demo/worker.ts')
+  const { default: demo } = await import('../integrations/demo/worker.ts')
   const env = {
     LIVEKIT_URL: 'wss://calls.example',
     LIVEKIT_API_KEY: 'test',

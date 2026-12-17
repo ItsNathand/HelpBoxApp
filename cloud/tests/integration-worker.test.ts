@@ -1,7 +1,7 @@
 import { RoomServiceClient } from 'livekit-server-sdk'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createIntegrationWorker } from '../cloud/integrations/worker.ts'
+import { createIntegrationWorker } from '../integrations/worker.ts'
 
 test('one integration worker serves client and staff apps on their configured hosts', async () => {
   const assetPaths: string[] = []
@@ -36,7 +36,7 @@ test('one integration worker serves client and staff apps on their configured ho
 })
 
 test('demo client only accepts the homepage and valid call invitations as pages', async context => {
-  const { default: demo } = await import('../cloud/integrations/demo/worker.ts')
+  const { default: demo } = await import('../integrations/demo/worker.ts')
   const home = 'https://demo.helpbox.live/'
   const env = {
     AGENT_URL: 'https://staff.demo.helpbox.live',
@@ -84,7 +84,7 @@ test('demo client only accepts the homepage and valid call invitations as pages'
 })
 
 test('box API browser visits redirect to the demo homepage', async () => {
-  const { default: demo } = await import('../cloud/integrations/demo/worker.ts')
+  const { default: demo } = await import('../integrations/demo/worker.ts')
   const response = await demo.fetch(new Request('https://box.demo.helpbox.live/'), {
     AGENT_URL: 'https://staff.demo.helpbox.live',
     ASSETS: { fetch: async () => { throw Error('unexpected asset') } },

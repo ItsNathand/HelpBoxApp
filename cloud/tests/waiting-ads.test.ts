@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { scheduleWaitingAdRotation } from '../cloud/clients/webclient/src/call/waiting-ads.ts'
+import { scheduleWaitingAdRotation } from '../clients/webclient/src/call/waiting-ads.ts'
 
 test('waiting ads rotate every ten seconds and stop after cleanup', t => {
   t.mock.timers.enable({ apis: ['setInterval'] })
