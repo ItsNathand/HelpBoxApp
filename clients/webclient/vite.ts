@@ -124,7 +124,7 @@ export function integrationViteConfig(input: {
       input[role],
       input.urls,
       {
-        root: resolve(repository, role === 'client' ? 'webclient' : role),
+        root: resolve(repository, role === 'client' ? 'webclient' : 'staffclient'),
         outDir: resolve(input.root, 'dist', role),
         publicDirectories: [resolve(input.root, 'public')],
         theme: role === 'client' ? input.clientTheme : input.staffTheme,

@@ -1,11 +1,13 @@
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { cors } from 'hono/cors'
-import { AccessToken } from 'livekit-server-sdk'
-import { createRoomCodec } from '../../webclient/src/rooms.ts'
+import { activeCall, roomService, waitingCalls, waitingClient } from './queue.ts'
+import { AccessToken, RoomConfiguration } from 'livekit-server-sdk'
+import { createRoomCodec } from '../../clients/webclient/src/rooms.ts'
 import { checkSupabaseConnection, verifySupabaseAccessToken } from './supabase.ts'
 
-export function createTokenApp(roomPrefix: string | string[]) {
+export function createTokenApp(roomPrefix: string | string[], existingStaff?: string[]) {
+  const queueEnabled = existingStaff !== undefined
   const app = new Hono<{ Bindings: Env }>()
   const roomPrefixes = Array.isArray(roomPrefix) ? roomPrefix : [roomPrefix]
   if (roomPrefixes.length === 0) throw new Error('At least one room prefix is required')
@@ -18,6 +20,23 @@ export function createTokenApp(roomPrefix: string | string[]) {
     const connected = await checkSupabaseConnection(c.env)
     return c.json({ status: connected ? 'connected' : 'unavailable' }, connected ? 200 : 503)
   })
+
+  if (queueEnabled) {
+    const { isRoom } = createRoomCodec(defaultRoomPrefix)
+    app.on('GET', ['/staff-session', '/calls'], async c => {
+      c.header('Cache-Control', 'private, no-store')
+      const token = c.req.header('Authorization')?.match(/^Bearer\s+(.+)$/i)?.[1]
+      if (!token || !await verifySupabaseAccessToken(c.env, token, existingStaff)) {
+        return c.json({ error: 'A valid staff session is required' }, 401)
+      }
+      if (c.req.path === '/staff-session') return c.body(null, 204)
+      try {
+        return c.json({ calls: await waitingCalls(c.env, isRoom) })
+      } catch {
+        return c.json({ error: 'Queue unavailable' }, 503)
+      }
+    })
+  }
 
   app.use('/token', cors({
     allowMethods: ['POST'],
@@ -47,7 +66,7 @@ export function createTokenApp(roomPrefix: string | string[]) {
     if (role !== 'client' && role !== 'agent') return c.json({ error: 'Invalid participant role' }, 400)
     if (role === 'agent') {
       const accessToken = c.req.header('Authorization')?.match(/^Bearer\s+(.+)$/i)?.[1]
-      if (!accessToken || !await verifySupabaseAccessToken(c.env, accessToken)) {
+      if (!accessToken || !await verifySupabaseAccessToken(c.env, accessToken, existingStaff)) {
         return c.json({ error: 'A valid staff session is required' }, 401)
       }
     }
@@ -66,12 +85,32 @@ export function createTokenApp(roomPrefix: string | string[]) {
       return c.json({ error: 'participant_name must contain 1 to 80 characters' }, 400)
     }
 
+    if (queueEnabled && role === 'client' && 'room_name' in body) {
+      try {
+        if (!await activeCall(c.env, room)) return c.json({ error: 'Call ended' }, 410)
+      } catch {
+        return c.json({ error: 'Call status unavailable' }, 503)
+      }
+    }
+
+    if (queueEnabled && role === 'agent' && 'answer' in body && body.answer === true) {
+      try {
+        if (!await waitingClient(roomService(c.env), room)) {
+          return c.json({ error: 'Call no longer available' }, 409)
+        }
+      } catch {
+        return c.json({ error: 'Queue unavailable' }, 503)
+      }
+    }
+
     const token = new AccessToken(c.env.LIVEKIT_API_KEY, c.env.LIVEKIT_API_SECRET, {
       identity: crypto.randomUUID(),
+      attributes: queueEnabled ? { role } : undefined,
       name: name?.trim(),
       ttl: '10m',
     })
-    token.addGrant({ roomJoin: true, room, canPublish: true, canSubscribe: true, canPublishData: false })
+    if (queueEnabled) token.roomConfig = new RoomConfiguration({ maxParticipants: 2 })
+    token.addGrant({ roomJoin: true, room, canPublish: true, canSubscribe: true, canPublishData: queueEnabled })
     return c.json({
       server_url: c.env.LIVEKIT_URL,
       participant_token: await token.toJwt(),

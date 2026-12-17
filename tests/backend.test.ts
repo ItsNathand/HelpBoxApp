@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createTokenApp } from '../backend/src/app.ts'
-import { createRoomCodec } from '../webclient/src/rooms.ts'
+import { createRoomCodec } from '../clients/webclient/src/rooms.ts'
 
 const credentials = { LIVEKIT_URL: 'wss://calls.example', LIVEKIT_API_KEY: 'test-key', LIVEKIT_API_SECRET: 'test-secret-at-least-32-characters-long' }
 const id = 'a0f35bcd-1234-4a56-8b90-123456789abc'
@@ -60,4 +60,33 @@ test('one backend app creates rooms for each configured integration prefix', asy
     body: JSON.stringify({ room_prefix: 'helpbox-other-' }),
   }, credentials)
   assert.equal(invalid.status, 400)
+})
+
+test('demo checks staff approval for queue access and agent tokens', async context => {
+  const hash = Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id))).toString('hex')
+  const app = createTokenApp('helpbox-demo-', [hash])
+  const env = { ...credentials, SUPABASE_URL: 'https://auth.example', SUPABASE_SECRET_KEY: 'test' }
+  const headers = { Authorization: 'Bearer session', 'Content-Type': 'application/json' }
+  const agent = () => app.request('/token', { method: 'POST', headers, body: JSON.stringify({ role: 'agent' }) }, env)
+  let user = { id: 'new', user_metadata: { staff: true }, app_metadata: {} }
+  context.mock.method(globalThis, 'fetch', async () => Response.json(user))
+  assert.equal((await app.request('/calls', { headers }, env)).status, 401)
+  assert.equal((await agent()).status, 401)
+  user.app_metadata = { staff: true }
+  assert.equal((await agent()).status, 201)
+  user = { ...user, id, app_metadata: {} }
+  assert.equal((await agent()).status, 201)
+  user.app_metadata = { staff: false }
+  assert.equal((await agent()).status, 401)
+})
+
+test('demo clients receive a client role and permission to send files', async () => {
+  const app = createTokenApp('helpbox-demo-', [])
+  const response = await app.request('/token', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
+  }, credentials)
+  const { participant_token } = await response.json()
+  const claims = JSON.parse(Buffer.from(participant_token.split('.')[1], 'base64url').toString())
+  assert.equal(claims.attributes.role, 'client')
+  assert.equal(claims.video.canPublishData, true)
 })

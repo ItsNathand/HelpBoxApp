@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 const root = fileURLToPath(new URL('../', import.meta.url))
 const live = process.env.HELPBOX_LIVE_TESTS === '1'
 const pairs = [
-  { name: 'core', client: 'webclient/dist', staff: 'staff/dist', backend: 'https://sncf.helpbox.live', prefix: 'helpbox-test-', clientOrigin: 'http://127.0.0.1:4182' },
+  { name: 'core', client: 'clients/webclient/dist', staff: 'clients/staffclient/dist', backend: 'https://sncf.helpbox.live', prefix: 'helpbox-test-', clientOrigin: 'http://127.0.0.1:4182' },
   { name: 'demo', client: 'integrations/demo/dist/client', staff: 'integrations/demo/dist/staff', backend: 'https://demo.helpbox.live', prefix: 'helpbox-demo-', clientOrigin: 'https://demo.helpbox.live' },
   { name: 'sncf', client: 'integrations/sncf/dist/client', staff: 'integrations/sncf/dist/staff', backend: 'https://sncf.helpbox.live', prefix: 'helpbox-test-', clientOrigin: 'https://sncf.helpbox.live', clientAlt: 'SNCF' },
   { name: 'via', client: 'integrations/via/dist/client', staff: 'integrations/via/dist/staff', backend: 'https://via.helpbox.live', prefix: 'helpbox-via-', clientOrigin: 'https://via.helpbox.live', clientAlt: 'VIA Rail Canada' },
@@ -115,14 +115,32 @@ try {
       else assert.deepEqual(homeLayout, demoHomeLayout, `${pair.name}: home layout should match Demo`)
     }
     if (!live) {
+      if (pair.name === 'demo') {
+        await staff.route('**/staff-session', route => route.fulfill({ status: 204 }))
+        await staff.route('**/calls', route => route.fulfill({ json: {
+          calls: [{ room: pair.prefix + crypto.randomUUID(), joinedAt: Date.now() - 15000 }],
+        } }))
+        await staff.getByRole('button', { name: 'Staff Login' }).click()
+      }
       await staff.getByLabel('Email address').fill('root@example.test')
       await staff.getByLabel('Password').fill('root')
       await staff.getByRole('button', { name: 'Sign in' }).click()
     }
-    await staff.getByRole('heading', { name: 'Ready to help.' }).waitFor()
-    await staff.getByRole('heading', { name: 'Join a client call' }).waitFor()
-    assert.equal(await staff.locator('.agent-space-nav a').count(), 3)
-    assert.ok(await staff.getByRole('button', { name: 'Join client call' }).isDisabled())
+    if (pair.name === 'demo') {
+      await staff.getByRole('heading', { name: 'Call queue' }).waitFor()
+      if (!live) {
+        await staff.locator('.waiting-calls button').waitFor()
+        await staff.getByRole('switch').click()
+        await staff.getByRole('button', { name: 'Set available' }).click()
+        await staff.getByRole('button', { name: 'Join by code' }).click()
+        assert.ok(await staff.locator('.desk-join button').isDisabled())
+      }
+    } else {
+      await staff.getByRole('heading', { name: 'Ready to help.' }).waitFor()
+      await staff.getByRole('heading', { name: 'Join a client call' }).waitFor()
+      assert.equal(await staff.locator('.agent-space-nav a').count(), 3)
+      assert.ok(await staff.getByRole('button', { name: 'Join client call' }).isDisabled())
+    }
     if (pair.name === 'core') {
       assert.equal(await client.locator('.integration-logo').count(), 0)
       assert.equal(await client.locator('.assistance-action').count(), 0)
@@ -136,8 +154,10 @@ try {
       }
       await page.setViewportSize({ width: 390, height: 844 })
     }
-    await staff.locator('.agent-join input').fill('invalid')
-    await staff.getByRole('button', { name: 'Join client call' }).click()
+    const joinForm = pair.name === 'demo' ? '.desk-join' : '.agent-join'
+    if (live && pair.name === 'demo') await staff.getByRole('button', { name: 'Join by code' }).click()
+    await staff.locator(joinForm + ' input').fill('invalid')
+    await staff.locator(joinForm + ' button[type=submit], ' + joinForm + ' button:not([type])').first().click()
     await staff.getByText('Check the room code and try again.', { exact: true }).waitFor()
     await client.getByRole('button', { name: 'Call an agent', exact: true }).click()
 
