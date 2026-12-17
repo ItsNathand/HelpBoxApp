@@ -27,6 +27,8 @@ Use the `backend` workspace for the shared backend used by the core apps. Each i
 
 `npm run check` runs lint, automated tests, workspace builds and typechecks, and frontend deployment dry runs. `npm run test:browser` checks layout, assets, translations, demo invitations, and error recovery. Use `HELPBOX_LIVE_TESTS=1 npm run test:browser` for real LiveKit calls.
 
+For focused testing, run `npm run test:cloud` for cloud unit and browser checks, `npm run test:embedded` for the Rust client tests, or `npm run test:all` for both. The embedded tests use a local mock API and do not create real calls.
+
 Run the Rust kiosk client with `cargo run --release --manifest-path embedded/Cargo.toml`. It prints the call response as JSON; the short-lived token is on stdout, so keep it in memory and out of logs.
 
 Deploy an integration from its root with `npm run deploy --workspace <integration>-integration`. Set `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` as Worker secrets for each integration Worker. Frontend source remains shared in `cloud/clients/webclient/` and `cloud/clients/staffclient/`; integration build outputs live under `cloud/integrations/<integration>/dist/`.

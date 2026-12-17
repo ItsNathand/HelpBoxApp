@@ -112,4 +112,37 @@ mod tests {
         assert_eq!(call.token, "short-lived");
         server.join().unwrap();
     }
+
+    #[test]
+    fn reports_non_success_api_responses() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let server = thread::spawn(move || {
+            let (stream, _) = listener.accept().unwrap();
+            let mut reader = BufReader::new(stream);
+            let mut line = String::new();
+            reader.read_line(&mut line).unwrap();
+            loop {
+                line.clear();
+                reader.read_line(&mut line).unwrap();
+                if line == "\r\n" {
+                    break;
+                }
+            }
+
+            let mut stream = reader.into_inner();
+            write!(
+                stream,
+                "HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+            )
+            .unwrap();
+        });
+
+        let client = Client::builder().build().unwrap();
+        let error = create_box_call(&client, &format!("http://{address}"))
+            .err()
+            .unwrap();
+        assert!(error.to_string().contains("HTTP 503 Service Unavailable"));
+        server.join().unwrap();
+    }
 }
