@@ -1,7 +1,7 @@
-import { activeCall } from '../../cloud/backend/src/queue.ts'
+import { activeCall } from '../../backend/src/queue.ts'
 import { boxApi } from './box.ts'
 import { createIntegrationWorker } from '../worker.ts'
-import { createRoomCodec } from '../../cloud/webclient/src/rooms.ts'
+import { createRoomCodec } from '../../webclient/src/rooms.ts'
 import { roomPrefix, urls } from './config.ts'
 
 // SHA-256 of the two Supabase IDs that predate staff roles.

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 
 test('demo invitations skip manual entry and keep the room on retry', async () => {
-  const dist = new URL('../integrations/demo/dist/client/', import.meta.url)
+  const dist = new URL('../cloud/integrations/demo/dist/client/', import.meta.url)
   const id = crypto.randomUUID()
   const origin = 'https://demo.helpbox.live'
   const browser = await chromium.launch()

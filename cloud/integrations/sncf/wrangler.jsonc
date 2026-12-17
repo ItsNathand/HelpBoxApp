@@ -1,6 +1,6 @@
 {
-  "$schema": "../../node_modules/wrangler/config-schema.json",
-  "name": "via-helpbox",
+  "$schema": "../../../node_modules/wrangler/config-schema.json",
+  "name": "sncf-helpbox",
   "main": "worker.ts",
   "compatibility_date": "2026-07-01",
   "assets": {
@@ -9,12 +9,12 @@
     "run_worker_first": ["/*"]
   },
   "vars": {
-    "AGENT_URL": "https://staff-via.helpbox.live",
+    "AGENT_URL": "https://staff.sncf.helpbox.live",
     "SUPABASE_URL": "https://yhhvevnliwftpodmcdft.supabase.co"
   },
   "routes": [
-    { "pattern": "via.helpbox.live", "custom_domain": true },
-    { "pattern": "staff-via.helpbox.live", "custom_domain": true }
+    { "pattern": "sncf.helpbox.live", "custom_domain": true },
+    { "pattern": "staff.sncf.helpbox.live", "custom_domain": true }
   ],
   "workers_dev": true,
   "preview_urls": true

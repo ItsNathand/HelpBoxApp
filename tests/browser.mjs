@@ -9,9 +9,9 @@ const root = fileURLToPath(new URL('../', import.meta.url))
 const live = process.env.HELPBOX_LIVE_TESTS === '1'
 const pairs = [
   { name: 'core', client: 'cloud/webclient/dist', staff: 'cloud/staffclient/dist', backend: 'https://sncf.helpbox.live', prefix: 'helpbox-test-', clientOrigin: 'http://127.0.0.1:4182' },
-  { name: 'demo', client: 'integrations/demo/dist/client', staff: 'integrations/demo/dist/staff', backend: 'https://demo.helpbox.live', prefix: 'helpbox-demo-', clientOrigin: 'https://demo.helpbox.live' },
-  { name: 'sncf', client: 'integrations/sncf/dist/client', staff: 'integrations/sncf/dist/staff', backend: 'https://sncf.helpbox.live', prefix: 'helpbox-test-', clientOrigin: 'https://sncf.helpbox.live', clientAlt: 'SNCF' },
-  { name: 'via', client: 'integrations/via/dist/client', staff: 'integrations/via/dist/staff', backend: 'https://via.helpbox.live', prefix: 'helpbox-via-', clientOrigin: 'https://via.helpbox.live', clientAlt: 'VIA Rail Canada' },
+  { name: 'demo', client: 'cloud/integrations/demo/dist/client', staff: 'cloud/integrations/demo/dist/staff', backend: 'https://demo.helpbox.live', prefix: 'helpbox-demo-', clientOrigin: 'https://demo.helpbox.live' },
+  { name: 'sncf', client: 'cloud/integrations/sncf/dist/client', staff: 'cloud/integrations/sncf/dist/staff', backend: 'https://sncf.helpbox.live', prefix: 'helpbox-test-', clientOrigin: 'https://sncf.helpbox.live', clientAlt: 'SNCF' },
+  { name: 'via', client: 'cloud/integrations/via/dist/client', staff: 'cloud/integrations/via/dist/staff', backend: 'https://via.helpbox.live', prefix: 'helpbox-via-', clientOrigin: 'https://via.helpbox.live', clientAlt: 'VIA Rail Canada' },
 ]
 const contentTypes = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.ttf': 'font/ttf', '.txt': 'text/plain' }
 const servers = []
