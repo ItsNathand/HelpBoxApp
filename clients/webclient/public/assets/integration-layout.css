@@ -29,6 +29,8 @@
   animation: reveal-waiting-ad 500ms ease-in-out 5s both;
 }
 .waiting-promo-rotating { animation: none; }
+.waiting-promo-rotating[data-revealed='false'] { visibility: hidden; }
+.waiting-promo-rotating[data-revealed='true'] { animation: reveal-waiting-ad 500ms ease-in-out both; }
 .waiting-ad-frame {
   position: relative;
   width: 100%;

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Track } from 'livekit-client'
 import { StartAudio, TrackToggle, VideoTrack, useRemoteParticipants } from '@livekit/components-react'
 import Attachments from './call/Attachments.tsx'
@@ -7,6 +7,7 @@ import { locale, t } from './labels.ts'
 import Phone from './Phone.tsx'
 import CallRoom from './call/CallRoom.tsx'
 import type { CallProps, CallScreenProps } from './call/CallRoom.tsx'
+import { playConnectionChime } from './call/connection-chime.ts'
 import { scheduleWaitingAdRotation } from './call/waiting-ads.ts'
 import { useCall } from './call/use-call.ts'
 import VideoStage from './call/VideoStage.tsx'
@@ -17,15 +18,21 @@ const waitDuration = 30_000
 function WaitingAds({ ads }: { ads: NonNullable<typeof config.waitingAds> }) {
   const [activeIndex, setActiveIndex] = useState(0)
   const [paused, setPaused] = useState(false)
+  const [revealed, setRevealed] = useState(false)
 
   useEffect(() => {
-    if (paused) return
+    const timer = window.setTimeout(() => setRevealed(true), 5_000)
+    return () => window.clearTimeout(timer)
+  }, [])
+
+  useEffect(() => {
+    if (!revealed || paused) return
     return scheduleWaitingAdRotation(() => {
       setActiveIndex(index => (index + 1) % ads.length)
     }, ads.length)
-  }, [ads.length, paused])
+  }, [ads.length, paused, revealed])
 
-  return <figure className="waiting-promo waiting-promo-rotating">
+  return <figure className="waiting-promo waiting-promo-rotating" data-revealed={revealed}>
     <figcaption>{t.advertisement}</figcaption>
     <div className="waiting-ad-frame">
       {ads.map((ad, index) => {
@@ -59,13 +66,19 @@ function WaitingContent() {
 function ClientCall({ room, role, leave }: CallScreenProps) {
   const call = useCall(room, role)
   const [agent] = useRemoteParticipants()
-  const connected = call.ready && call.hasPeers
+  const connected = call.ready && call.hasPeers && (!config.demoClient || agent?.attributes.role === 'agent')
   const [started] = useState(Date.now)
   const [timedOut, setTimedOut] = useState(false)
-  const demo = config.demoPreview
+  const demo = config.demoClient
   const showVideo = connected || timedOut
-  const preview = timedOut && call.waiting ? demo : undefined
-  const badge = connected || preview ? t.online : call.status === t.reconnecting ? t.reconnecting : t.dialing
+  const badge = connected ? t.online : call.status === t.reconnecting ? t.reconnecting : t.dialing
+  const chimePlayed = useRef(false)
+
+  useEffect(() => {
+    if (!config.connectionChime || chimePlayed.current || !connected) return
+    chimePlayed.current = true
+    playConnectionChime(connected)
+  }, [connected])
 
   useEffect(() => {
     if (connected || timedOut) return
@@ -76,8 +89,7 @@ function ClientCall({ room, role, leave }: CallScreenProps) {
 
   return <div className={`call-screen client-call-screen ${showVideo ? 'call-live' : 'call-waiting'}`}>
     <div className="call-media" key={showVideo ? 'video' : 'promo'}>
-      {preview ? <img className="demo-agent" src={preview.image} alt={`${config.brand} · ${preview.name}`} /> :
-        showVideo ? <VideoStage call={call} showLocal={false} allowFullscreen={connected}>
+      {showVideo ? <VideoStage call={call} showLocal={false} allowFullscreen={connected}>
         <div className="video-placeholder">
           {!connected && <span className="waiting-dots" aria-hidden="true"><i /><i /><i /></span>}
           <p>{connected ? t.agentCameraOff : t.waitingVideoNote}</p>
@@ -85,16 +97,14 @@ function ClientCall({ room, role, leave }: CallScreenProps) {
       </VideoStage> : <WaitingContent />}
     </div>
     <div className="client-call-status">
-      <div className="status-copy" key={connected ? 'agent' : preview ? 'preview' : 'waiting'}>
-        <strong role="status">{connected ? agent?.name || t.agentName : preview?.name || t.waitingAgent}</strong>
+      <div className="status-copy" key={connected ? 'agent' : 'waiting'}>
+        <strong role="status">{connected ? agent?.name || t.agentName : t.waitingAgent}</strong>
         {connected ? <span>{t.service}</span> :
-          preview ? <span>{t.previewRole}</span> :
-          demo && !showVideo ? <span>{t.previewWait}</span> :
-          <WaitTimer started={started} duration={waitDuration} live={showVideo && !demo} />}
+          <WaitTimer started={started} duration={waitDuration} live={Boolean(demo || showVideo)} />}
       </div>
       {connected ? <span className="call-badge online" role="status">{badge}</span> :
         <details className="client-invite">
-          <summary className={preview ? 'call-badge online' : 'call-badge'} aria-label={call.inviteTitle} title={call.inviteTitle}>{badge}</summary>
+          <summary className="call-badge" aria-label={call.inviteTitle} title={call.inviteTitle}>{badge}</summary>
           <div className="invite-actions">
             <button type="button" className="small-button" onClick={call.share}>{call.inviteTitle}</button>
             <button type="button" className="small-button" onClick={call.copy}>{t.copyInvite}</button>
@@ -104,7 +114,7 @@ function ClientCall({ room, role, leave }: CallScreenProps) {
     </div>
     <div className="camera-panel">
       <div className="call-actions">
-        <Attachments live={showVideo && !demo} combined={Boolean(demo)} />
+        <Attachments live={demo ? connected : showVideo} combined={Boolean(demo)} />
         <button type="button" className="switch-camera" disabled={!call.ready || !call.isCameraEnabled} onClick={call.switchCamera}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 0 1 16-5l2 3 M21 4v5h-5 M21 13a9 9 0 0 1-16 5l-2-3 M3 20v-5h5" /></svg>
           {t.switchCamera}

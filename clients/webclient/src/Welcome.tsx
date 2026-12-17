@@ -5,6 +5,7 @@ import type { SessionController } from './use-session.ts'
 
 export default function Welcome({ controller }: { controller: SessionController }) {
   const { mode, code, busy, message, setCode, submit, toggleMode } = controller
+  const manualJoin = mode === 'join' && !config.demoClient
   const generalAssistanceUrl = config.assistanceUrl ? localizedUrl(config.assistanceUrl) : undefined
   if (message === t.ended) return <section className="welcome call-ended">
     <div className="welcome-heading" role="status">
@@ -16,14 +17,14 @@ export default function Welcome({ controller }: { controller: SessionController 
       <p className="intro">{t.callEndedNote}</p>
     </div>
   </section>
-  return <form className={mode === 'start' ? 'welcome welcome-home' : 'welcome'} onSubmit={submit}>
+  return <form className={manualJoin ? 'welcome' : 'welcome welcome-home'} onSubmit={submit}>
       <section className="welcome-heading">
         <p className="eyebrow">{mode === 'start' ? t.homeEyebrow : t.videoHelp}</p>
         <h1>{mode === 'join' ? t.joinTitle : t.helpTitle}</h1>
         <p className="intro">{mode === 'join' ? t.joinIntro : t.helpIntro}</p>
       </section>
       <div className="welcome-actions">
-        {mode === 'join' && <label className="field-label">{t.callInput}
+        {manualJoin && <label className="field-label">{t.callInput}
           <input autoCapitalize="none" spellCheck={false} autoComplete="off" required
             autoFocus value={code} onChange={(event) => setCode(event.target.value)} />
         </label>}
@@ -33,16 +34,16 @@ export default function Welcome({ controller }: { controller: SessionController 
           <span className="assistance-copy"><span className="assistance-title">{t.generalAssistance}</span><span className="assistance-note">{t.generalAssistanceNote}</span></span>
           <span className="assistance-arrow" aria-hidden="true">↗</span>
         </a>}
-        {mode === 'join' && <button className="call-action" disabled={busy}>
+        {manualJoin && <button className="call-action" disabled={busy}>
           <span className="call-action-art"><Phone /></span>
           <span className="call-action-copy"><span className="call-action-title">{busy ? t.connecting : t.join}</span>
             <span className="call-action-note">{t.mediaChoice}</span></span>
           <span className="action-arrow" aria-hidden="true">↗</span>
         </button>}
       </div>
-      {mode === 'start' && <button className="call-action home-call-action" disabled={busy}>
+      {!manualJoin && <button className="call-action home-call-action" disabled={busy}>
         <img className="home-handset" src="/assets/phone-handset.svg" width="48" height="48" alt="" />
-        <span className="call-action-title">{busy ? t.connecting : t.callAgent}</span>
+        <span className="call-action-title">{busy ? t.connecting : mode === 'join' ? t.join : t.callAgent}</span>
       </button>}
       {(mode === 'join' || !config.assistanceUrl) && <button type="button" className="text-button" disabled={busy} onClick={toggleMode}>{mode === 'start' ? t.joinExisting : t.startInstead}</button>}
     </form>

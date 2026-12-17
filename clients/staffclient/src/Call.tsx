@@ -1,3 +1,5 @@
+import { config } from '../../webclient/src/config.ts'
+import DemoCall from './DemoCall.tsx'
 import CallRoom from '../../webclient/src/call/CallRoom.tsx'
 import type { CallProps, CallScreenProps } from '../../webclient/src/call/CallRoom.tsx'
 import { useCall } from '../../webclient/src/call/use-call.ts'
@@ -29,5 +31,5 @@ function StaffCall({ room, role, leave }: CallScreenProps) {
 }
 
 export default function Call(props: CallProps) {
-  return <CallRoom {...props} Screen={StaffCall} />
+  return <CallRoom {...props} Screen={config.demoStaff ? DemoCall : StaffCall} />
 }

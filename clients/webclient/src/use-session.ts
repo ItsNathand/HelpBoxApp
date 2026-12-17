@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { flushSync } from 'react-dom'
+import { armConnectionChime, releaseConnectionChime } from './call/connection-chime.ts'
 import { callUrl, rooms } from './call-url.ts'
 import { config } from './config.ts'
 import { t } from './labels.ts'
@@ -31,16 +32,24 @@ export function useSession(role: CallRole, accessToken?: string) {
   const [message, setMessage] = useState('')
   const pending = useRef<AbortController | null>(null)
 
-  useEffect(() => () => pending.current?.abort(), [])
+  useEffect(() => () => {
+    pending.current?.abort()
+    releaseConnectionChime()
+  }, [])
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    return connect(code)
+  }
+
+  async function connect(input: string, answer = false) {
     if (pending.current) return
-    const room = rooms.fromInput(code, location.origin)
+    const room = rooms.fromInput(input, location.origin)
     if ((isAgent || mode === 'join') && !room) {
       setMessage(t.invalid)
       return
     }
+    if (!isAgent && config.connectionChime) armConnectionChime()
     const controller = new AbortController()
     pending.current = controller
     setBusy(true)
@@ -55,12 +64,22 @@ export function useSession(role: CallRole, accessToken?: string) {
         },
         body: JSON.stringify({
           ...(isAgent || mode === 'join' ? { room_name: room } : {}),
+          ...(answer ? { answer: true } : {}),
           room_prefix: config.roomPrefix,
           participant_name: isAgent ? t.agentName : t.clientName,
           role,
         }),
       })
       if (!response.ok) {
+        releaseConnectionChime()
+        if (config.demoClient && response.status === 410) {
+          location.replace('/')
+          return
+        }
+        if (response.status === 409) {
+          setMessage(navigator.language.startsWith('fr') ? 'Cet appel n’est plus disponible.' : 'This call is no longer available.')
+          return
+        }
         setMessage(response.status === 400 ? t.invalid : response.status === 401 && isAgent
           ? (document.documentElement.lang === 'fr' ? 'Session expirée. Reconnectez-vous.' : 'Your session expired. Please sign in again.')
           : t.failed)
@@ -69,9 +88,15 @@ export function useSession(role: CallRole, accessToken?: string) {
       const result = parseSession(await response.json(), rooms.isRoom)
       if (controller.signal.aborted) return
       history.replaceState(null, '', callUrl(result.room_name, role).pathname)
-      updateScreen(() => setSession(result))
+      // Keep the demo loader on screen while the lazy call bundle loads.
+      // A deferred view transition would clear busy before mounting the fallback.
+      if (config.demoClient && !isAgent) setSession(result)
+      else updateScreen(() => setSession(result))
     } catch {
-      if (!controller.signal.aborted) setMessage(t.failed)
+      if (!controller.signal.aborted) {
+        releaseConnectionChime()
+        setMessage(t.failed)
+      }
     } finally {
       if (pending.current === controller) pending.current = null
       if (!controller.signal.aborted) setBusy(false)
@@ -79,12 +104,14 @@ export function useSession(role: CallRole, accessToken?: string) {
   }
 
   function finish(result: CallResult) {
+    releaseConnectionChime()
     updateScreen(() => {
       setSession(null)
       setCode(result === 'failed' ? session?.room_name || '' : '')
       setMode(isAgent || result === 'failed' ? 'join' : 'start')
-      setMessage(t[result])
-      history.replaceState(null, '', '/')
+      setMessage(config.demoClient && result === 'ended' ? '' : t[result])
+      // A retry uses the same room, so refreshing must keep its invitation.
+      if (!(config.demoClient && result === 'failed')) history.replaceState(null, '', '/')
     })
   }
 
@@ -96,7 +123,7 @@ export function useSession(role: CallRole, accessToken?: string) {
     })
   }
 
-  return { session, mode, code, busy, message, setCode, submit, finish, toggleMode }
+  return { session, mode, code, busy, message, setCode, submit, answer: (room: string) => connect(room, true), finish, toggleMode }
 }
 
 export type SessionController = ReturnType<typeof useSession>

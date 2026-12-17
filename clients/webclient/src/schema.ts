@@ -9,8 +9,10 @@ export interface AppConfig {
   logo?: { src: string; alt: string }
   roomPrefix: string
   assistanceUrl?: LocalizedUrl
+  connectionChime?: boolean
   requestMediaOnEntry?: boolean
-  demoPreview?: { image: string; name: string }
+  demoStaff?: boolean
+  demoClient?: boolean
   waitingImage?: string
   waitingAds?: { src: string; alt: Record<Locale, string> }[]
   waitingLink?: LocalizedUrl

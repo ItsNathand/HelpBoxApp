@@ -1,5 +1,4 @@
 export const en = {
-  previewWait: '', previewRole: '',
   addFileOrPhoto: 'Add file or photo',
   addDocument: 'Add document',
   takePhoto: 'Take photo',
@@ -61,7 +60,6 @@ export const en = {
   share: 'Share link', copy: 'Copy', copied: 'Invite link copied.', copyError: 'Select the invite link above to copy it.',
 }
 const fr: typeof en = {
-  previewWait: '', previewRole: '',
   addFileOrPhoto: 'Ajouter un fichier ou une photo',
   addDocument: 'Ajouter un document',
   takePhoto: 'Prendre une photo',
@@ -123,7 +121,6 @@ const fr: typeof en = {
   share: 'Partager', copy: 'Copier', copied: 'Lien d’invitation copié.', copyError: 'Sélectionnez le lien ci-dessus pour le copier.',
 }
 const pl: typeof en = {
-  previewWait: '', previewRole: '',
   addFileOrPhoto: 'Dodaj plik lub zdjęcie',
   addDocument: 'Dodaj dokument',
   takePhoto: 'Zrób zdjęcie',

@@ -1,3 +1,4 @@
+import { config } from './config.ts'
 declare const __HELPBOX_SUPABASE__: { url: string; publishableKey: string }
 
 const baseUrl = __HELPBOX_SUPABASE__.url.replace(/\/$/, '')
@@ -23,6 +24,13 @@ export async function signInWithPassword(email: string, password: string): Promi
 
 export async function isValidSession(accessToken: string): Promise<boolean> {
   try {
+    if (config.demoStaff) {
+      const session = await fetch('/staff-session', {
+        headers: { Authorization: 'Bearer ' + accessToken },
+        cache: 'no-store', signal: AbortSignal.timeout(10000),
+      })
+      return session.status === 204
+    }
     const response = await fetch(`${baseUrl}/auth/v1/user`, {
       headers: { ...headers, Authorization: `Bearer ${accessToken}` },
       cache: 'no-store',
@@ -32,4 +40,11 @@ export async function isValidSession(accessToken: string): Promise<boolean> {
   } catch {
     return false
   }
+}
+
+export function endStaffSession(token: string) {
+  void fetch(`${baseUrl}/auth/v1/logout?scope=local`, {
+    method: 'POST', headers: { ...headers, Authorization: 'Bearer ' + token },
+    keepalive: true, signal: AbortSignal.timeout(10000),
+  }).catch(() => {})
 }

@@ -18,6 +18,8 @@ interface AppProps {
 export default function App({ role, Welcome, Call, accessToken, onSignOut }: AppProps) {
   const controller = useSession(role, accessToken)
   const { session, finish } = controller
+  const demoClient = config.demoClient && role === 'client'
+  const connecting = <p className={demoClient ? 'demo-connecting' : 'feedback'} role="status">{t.connecting}</p>
   return <main className={`app ${role === 'agent' ? 'app-agent' : ''} ${session ? 'app-in-call' : ''}`}>
     <header className="app-header">
       <div className="brand-lockup">
@@ -26,7 +28,7 @@ export default function App({ role, Welcome, Call, accessToken, onSignOut }: App
           <span className="brand-divider" aria-hidden="true" />
         </>}
         {config.showBrandName && <>
-          {role === 'client' && !session && controller.message !== t.ended
+          {role === 'client' && !demoClient && !session && controller.message !== t.ended
             ? <button className="brand brand-action" type="button" onClick={controller.toggleMode}
                 aria-label={controller.mode === 'join' ? t.startInstead : t.joinExisting}
                 title={controller.mode === 'join' ? t.startInstead : t.joinExisting}>{config.brand}</button>
@@ -43,10 +45,10 @@ export default function App({ role, Welcome, Call, accessToken, onSignOut }: App
     </header>
     <div key={session ? 'call' : `${role}-${controller.mode}`} className={`app-screen ${session ? 'screen-call' : `screen-${controller.mode}`}`}>
       {session
-        ? <Suspense fallback={<p className="feedback" role="status">{t.connecting}</p>}>
+        ? <Suspense fallback={connecting}>
             <Call session={session} role={role} onFinish={finish} />
           </Suspense>
-        : <Welcome controller={controller} />}
+        : demoClient && controller.busy ? connecting : <Welcome controller={controller} />}
     </div>
   </main>
 }
