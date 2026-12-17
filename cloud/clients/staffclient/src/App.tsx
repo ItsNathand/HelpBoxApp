@@ -1,5 +1,7 @@
 import { config } from '../../webclient/src/config.ts'
-import { StaffEntry, StaffDesk } from './DemoStaff.tsx'
+import { t } from '../../webclient/src/labels.ts'
+import StaffEntry from '../../webclient/src/StaffEntry.tsx'
+import { StaffDesk } from './DemoStaff.tsx'
 import { lazy, useEffect, useState } from 'react'
 import SharedApp from '../../webclient/src/AppShell.tsx'
 import { endStaffSession, isValidSession } from '../../webclient/src/supabase-auth.ts'
@@ -41,8 +43,8 @@ export default function App() {
     setAccessToken(null)
   }
 
-  if (checking) return <main className="staff-auth-page" aria-busy="true"><p role="status">{navigator.language.startsWith('fr') ? 'Vérification de la session…' : 'Checking your session…'}</p></main>
-  if (config.demoStaff) return accessToken ? <StaffDesk token={accessToken} signOut={signOut} /> : <StaffEntry signIn={signIn} />
-  if (!accessToken) return <StaffAuth onSuccess={signIn} />
+  if (checking) return <main className="staff-auth-page" aria-busy="true"><p role="status">{t.staffCheckingSession}</p></main>
+  if (config.demoStaff && accessToken) return <StaffDesk token={accessToken} signOut={signOut} />
+  if (!accessToken) return <StaffEntry renderLogin={onBack => <StaffAuth onSuccess={signIn} onBack={onBack} />} />
   return <SharedApp role="agent" Welcome={Welcome} Call={Call} accessToken={accessToken} onSignOut={signOut} />
 }

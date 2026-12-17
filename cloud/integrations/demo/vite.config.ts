@@ -9,6 +9,5 @@ export default integrationViteConfig({
   client: clientConfig,
   staff: staffConfig,
   urls,
-  staffTheme: fileURLToPath(new URL('../../clients/webclient/public/assets/integration-layout.css', import.meta.url)),
   clientTheme: fileURLToPath(new URL('./theme-client.css', import.meta.url)),
 })

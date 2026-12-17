@@ -21,6 +21,161 @@
   background: var(--integration-online-dot, #11781d);
   animation: none;
 }
+/* Shared staff entry and sign-in layout. */
+:root {
+  --staff-page-bg: #f5f7fb;
+  --staff-card-bg: #fff;
+  --staff-primary: #244fc9;
+  --staff-primary-hover: #193da7;
+  --staff-action-bg: var(--staff-primary);
+  --staff-action-hover: var(--staff-primary-hover);
+  --staff-primary-text: #fff;
+}
+.desk-login {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: 84px auto;
+  align-content: start;
+  row-gap: 32px;
+  padding-bottom: 40px;
+  background: var(--staff-page-bg);
+  color: var(--navy, #17263e);
+}
+.desk-login header {
+  display: flex;
+  align-items: center;
+  padding-inline: max(16px, (100% - 1112px)/2);
+  border-bottom: 1px solid var(--border, #dce4ef);
+}
+.desk-login header button { padding: 0; border: 0; background: none; color: inherit; }
+.staff-entry { grid-template-rows: 84px 1fr; row-gap: 0; padding-bottom: 0; }
+.staff-entry section {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 320px;
+  gap: 40px;
+  align-items: center;
+  place-self: center;
+  width: min(968px,100% - 48px);
+  min-height: 240px;
+  padding: 40px 55px;
+  margin-block: 32px;
+  border: 1px solid var(--border, #dce4ef);
+  border-radius: 24px;
+  background: var(--staff-card-bg);
+  box-shadow: 0 6px 26px #1d335f18;
+}
+.staff-entry h1 { color: var(--navy, #17263e); font-size: clamp(30px,4vw,40px); line-height: 1.2; letter-spacing: -.026em; }
+.staff-entry p { margin: 16px 0 0; color: var(--muted, #52647a); font-size: 17px; }
+.staff-entry button {
+  width: 100%;
+  min-height: 52px;
+  border: none;
+  border-radius: 14px;
+  color: var(--staff-primary-text);
+  background: var(--staff-action-bg);
+  box-shadow: 0 6px 20px -5px #1d335f1c;
+  font-size: 17px;
+  font-weight: 700;
+}
+.staff-entry button:hover:not(:disabled) { background: var(--staff-action-hover); }
+.desk-support {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  margin-top: 16px;
+  color: var(--muted, #52647a);
+  text-decoration: none;
+  font-weight: 600;
+}
+.desk-support span { font-size: 20px; }
+.desk-support:hover { color: var(--staff-primary-hover); }
+.desk-login-card {
+  width: min(calc(100% - 32px),504px);
+  min-height: min(677px,80.6dvh);
+  justify-self: center;
+  padding: 41px clamp(22px,6vw,43px) 37px;
+  border: 1px solid var(--border, #dce4ef);
+  border-radius: 24px;
+  background: var(--staff-card-bg);
+  box-shadow: 0 6px 26px #1d335f18;
+}
+.desk-login-card h1 { font-size: 34px; line-height: 41px; letter-spacing: normal; }
+.desk-login-card > p { margin: 10px 0 clamp(32px,10.6dvh,89px); line-height: 20px; color: var(--muted, #52647a); }
+.desk-login-card form { gap: 0; }
+.desk-login-card label { gap: 10px; font-size: 15px; line-height: 19px; color: inherit; }
+.desk-login-card label + label { margin-top: 25px; }
+.desk-login-card input {
+  min-height: 54px;
+  padding-inline: 17px;
+  border: 1px solid var(--border, #dce4ef);
+  border-radius: 12px;
+  background: var(--staff-page-bg);
+  color: inherit;
+  font-size: 16px;
+  font-weight: 400;
+}
+.desk-login-card input::placeholder { color: var(--muted, #5e6f85); }
+.desk-login-card input:focus { background: white; border-color: var(--staff-primary); box-shadow: 0 0 0 1px var(--staff-primary); }
+.desk-login-card input[aria-invalid=true] { border-color: #b42339; }
+.desk-login-card .staff-auth-error { display: block; min-height: 22px; margin: 0; padding: 10px 0; font-size: 14px; }
+.desk-login-card .staff-auth-error:empty { display: block; }
+.desk-login-card .staff-auth-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 54px;
+  margin: 0;
+  padding: 0 17px;
+  border: 0;
+  color: var(--staff-primary-text);
+  background: var(--staff-action-bg);
+  border-radius: 14px;
+  font-size: 17px;
+  font-weight: 700;
+  box-shadow: 0 6px 26px #1d335f18;
+}
+.desk-login-card .staff-auth-submit:hover:not(:disabled) { background: var(--staff-action-hover); }
+.desk-login-card .staff-auth-submit span { margin-left: 8px; font-size: 20px; font-weight: 400; }
+.staff-auth-page {
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  padding: 32px 20px;
+  background: var(--staff-page-bg, #f5f7fb);
+  color: var(--navy, #17263e);
+}
+.staff-auth-page p { margin: 0; color: var(--muted, #52647a); }
+.desk-back {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  margin-top: clamp(24px,8.5dvh,71px);
+  padding: 0 8px 0 0;
+  border: 0;
+  color: var(--muted, #52647a);
+  background: none;
+  font-weight: 600;
+}
+.desk-back:hover { color: var(--staff-primary-hover); }
+.desk-back span { font-size: 20px; }
+.staff-entry-brand { font-size: 20px; font-weight: 700; gap: 19px; }
+.staff-entry-brand .brand { color: var(--navy, #17263e); font-size: inherit; letter-spacing: normal; }
+.staff-entry-brand .brand-divider { background: var(--border, #dce4ef); }
+@media (max-width: 800px) {
+  .staff-entry section {
+    grid-template-columns: minmax(0,1fr);
+    width: min(504px,100% - 32px);
+    padding: 32px clamp(22px,6vw,43px);
+  }
+}
+@media (max-width: 540px) {
+  .desk-login { row-gap: 20px; }
+  .desk-login-card { padding-top: 28px; }
+  .desk-login-card > p { margin-bottom: 30px; }
+}
 .client-call-screen .controls > button[data-lk-enabled='true'] {
   background: var(--integration-active-bg, var(--navy));
   color: var(--integration-active-text, #fff);
@@ -208,30 +363,6 @@
   .desk-inline-status { position: absolute; clip-path: inset(50%); }
 }
 
-/* Staff entry and sign-in share the same header and content margins. */
-.desk-login.staff-entry {
-  grid-template-rows: 84px 1fr;
-  row-gap: 0;
-  padding-bottom: 0;
-}
-.staff-entry section {
-  display: grid;
-  grid-template-columns: minmax(0,1fr) 320px;
-  gap: 40px;
-  align-items: center;
-  place-self: center;
-  width: min(968px,100% - 48px);
-  min-height: 240px;
-  padding: 40px 55px;
-  margin-block: 32px;
-}
-@media (max-width: 800px) {
-  .staff-entry section {
-    grid-template-columns: minmax(0,1fr);
-    width: min(504px,100% - 32px);
-    padding: 32px clamp(22px,6vw,43px);
-  }
-}
 @media (min-width: 801px) and (max-height: 800px) {
   .staff-desk header { margin-bottom: 28px; }
   .staff-desk { padding-bottom: 0; }

@@ -4,6 +4,13 @@
   --navy: #24231f;
   --muted: #625a42;
   --border: #e6dbad;
+  --staff-page-bg: #faf7e9;
+  --staff-card-bg: linear-gradient(145deg, #fffdfa, #faf4db);
+  --staff-primary: #f8bd16;
+  --staff-primary-hover: #423b20;
+  --staff-action-bg: linear-gradient(140deg, #ffdb42, #f8bd16);
+  --staff-action-hover: #f8bd16;
+  --staff-primary-text: #24231f;
 }
 .brand { color: #24231f; }
 .call-action {
@@ -18,8 +25,5 @@
 .agent-join { box-shadow: 0 14px 36px #24231f0d; }
 
 .integration-logo { height: 32px; }
-.staff-auth-page { background: radial-gradient(ellipse at 50% 34%, #fffdf6, #f8edc3 70%, #f3efdf); }
-.staff-auth-card, .agent-join, .video-stage { background: linear-gradient(145deg, #fffdfa, #faf4db); }
-.staff-auth-mark { background: #fff2c2; border-color: var(--border); }
-.staff-auth-submit, .agent-join-button { background: linear-gradient(140deg, #ffdb42, #f8bd16); color: var(--navy); }
-.staff-auth-submit:hover:not(:disabled) { background: #f8bd16; color: var(--navy); }
+.agent-join, .video-stage { background: linear-gradient(145deg, #fffdfa, #faf4db); }
+.agent-join-button { background: linear-gradient(140deg, #ffdb42, #f8bd16); color: var(--navy); }

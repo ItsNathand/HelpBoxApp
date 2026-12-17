@@ -13,7 +13,7 @@ const contentTypes: Record<string, string> = {
 }
 
 // Every app gets common assets, then brand assets, then app-specific overrides.
-function integrationAssets(publicDirectories: string[] = [], theme?: string): Plugin {
+function integrationAssets(publicDirectories: string[] = [], theme?: string, staffLayout = false): Plugin {
   let directories: string[]
   return {
     name: 'helpbox-integration-assets',
@@ -43,8 +43,11 @@ function integrationAssets(publicDirectories: string[] = [], theme?: string): Pl
       })
     },
     transformIndexHtml(html) {
-      if (!theme) return html
-      return html.replace('</head>', '<link rel="stylesheet" href="/assets/integration-theme.css"></head>')
+      const styles = [
+        ...(staffLayout ? ['<link rel="stylesheet" href="/assets/integration-layout.css">'] : []),
+        ...(theme ? ['<link rel="stylesheet" href="/assets/integration-theme.css">'] : []),
+      ]
+      return styles.length ? html.replace('</head>', `${styles.join('')}</head>`) : html
     },
     async generateBundle() {
       const files = new Map<string, string>()
@@ -90,7 +93,7 @@ export function frontendConfig(
       outDir: options.outDir,
       emptyOutDir: options.outDir ? true : undefined,
     },
-    plugins: [react(), integrationAssets(options.publicDirectories, options.theme)],
+    plugins: [react(), integrationAssets(options.publicDirectories, options.theme, role === 'staff')],
     resolve: { dedupe: ['react', 'react-dom', 'livekit-client', '@livekit/components-react'] },
     define: {
       __HELPBOX_CONFIG__: JSON.stringify(config),

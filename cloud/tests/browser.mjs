@@ -64,6 +64,8 @@ const browser = await chromium.launch({ args: [
 
 try {
   let demoHomeLayout
+  let staffEntryLayout
+  let staffLoginLayout
   for (const pair of pairs) {
     const clientBase = await serve(pair.client, pair.backend)
     const staffBase = await serve(pair.staff, pair.backend)
@@ -96,6 +98,32 @@ try {
     }
     await client.goto(clientBase)
     await staff.goto(staffBase)
+    const entryLayout = await staff.locator('.staff-entry').evaluate(entry => {
+      const section = entry.querySelector('section')
+      const style = getComputedStyle(section)
+      const rect = section.getBoundingClientRect()
+      return {
+        width: rect.width,
+        minHeight: style.minHeight,
+        gridTemplateColumns: style.gridTemplateColumns,
+        gap: style.gap,
+        padding: style.padding,
+        borderRadius: style.borderRadius,
+      }
+    })
+    if (pair.name === 'core') staffEntryLayout = entryLayout
+    else assert.deepEqual(entryLayout, staffEntryLayout, `${pair.name}: staff entry layout should match core`)
+    const entryButton = await staff.locator('.staff-entry button').evaluate(button => {
+      const style = getComputedStyle(button)
+      return { backgroundImage: style.backgroundImage, color: style.color }
+    })
+    if (pair.name === 'sncf') {
+      assert.match(entryButton.backgroundImage, /16, 9, 194/, 'SNCF staff entry should retain its blue palette')
+    }
+    if (pair.name === 'via') {
+      assert.match(entryButton.backgroundImage, /255, 219, 66/, 'VIA staff entry should retain its yellow palette')
+      assert.equal(entryButton.color, 'rgb(36, 35, 31)')
+    }
     if (pair.name !== 'core') {
       const homeLayout = await client.locator('.home-call-action').evaluate(button => {
         const action = getComputedStyle(button)
@@ -120,8 +148,27 @@ try {
         await staff.route('**/calls', route => route.fulfill({ json: {
           calls: [{ room: pair.prefix + crypto.randomUUID(), joinedAt: Date.now() - 15000 }],
         } }))
-        await staff.getByRole('button', { name: 'Staff Login' }).click()
       }
+    }
+    await staff.getByRole('button', { name: 'Staff login' }).click()
+    const loginLayout = await staff.locator('.desk-login-card').evaluate(card => {
+      const style = getComputedStyle(card)
+      const rect = card.getBoundingClientRect()
+      const input = card.querySelector('input')
+      return {
+        width: rect.width,
+        minHeight: style.minHeight,
+        padding: style.padding,
+        borderRadius: style.borderRadius,
+        inputHeight: input.getBoundingClientRect().height,
+      }
+    })
+    if (pair.name === 'core') staffLoginLayout = loginLayout
+    else assert.deepEqual(loginLayout, staffLoginLayout, `${pair.name}: staff login layout should match core`)
+    await staff.locator('.desk-login-card .desk-back').click()
+    await staff.locator('.staff-entry').waitFor()
+    await staff.getByRole('button', { name: 'Staff login' }).click()
+    if (!live) {
       await staff.getByLabel('Email address').fill('root@example.test')
       await staff.getByLabel('Password').fill('root')
       await staff.getByRole('button', { name: 'Sign in' }).click()

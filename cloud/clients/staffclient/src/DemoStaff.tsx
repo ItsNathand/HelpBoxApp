@@ -1,7 +1,6 @@
 import { lazy, Suspense, useState } from 'react'
 import { useSession } from '../../webclient/src/use-session.ts'
 import { t } from '../../webclient/src/labels.ts'
-import StaffAuth from './Auth.tsx'
 import CallQueue from './CallQueue.tsx'
 import './demo.css'
 
@@ -19,31 +18,6 @@ const updates = french ? [
 
 function Logo() {
   return <span className="desk-logo">Demo<img src="/assets/helpbox-logo.png" alt="HelpBox" /></span>
-}
-
-function ClientSupport() {
-  return <a className="desk-support" href={import.meta.env.VITE_CLIENT_URL}>{french ? 'Retour au support client' : 'Back to client support'} <span>↗</span></a>
-}
-
-export function StaffEntry({ signIn }: { signIn: (token: string) => void }) {
-  const [login, setLogin] = useState(false)
-  if (login) return <main className="desk-login">
-    <header><button type="button" aria-label={french ? 'Retour' : 'Back'} onClick={() => setLogin(false)}><Logo /></button></header>
-    <StaffAuth onSuccess={signIn} onBack={() => setLogin(false)} />
-  </main>
-  return <main className="desk-login staff-entry">
-    <header><Logo /></header>
-    <section>
-      <div>
-        <h1>{french ? 'Espace agent' : 'Staff workspace'}</h1>
-        <p>{french ? 'Connectez-vous pour gérer la file d’attente.' : 'Sign in to manage your call queue.'}</p>
-      </div>
-      <div>
-        <button onClick={() => setLogin(true)}>{french ? 'Connexion' : 'Staff login'}</button>
-        <ClientSupport />
-      </div>
-    </section>
-  </main>
 }
 
 function initials(token: string) {

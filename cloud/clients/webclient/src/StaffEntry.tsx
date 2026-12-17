@@ -1,0 +1,46 @@
+import { useState } from 'react'
+import type { ReactNode } from 'react'
+import { config } from './config.ts'
+import { t } from './labels.ts'
+
+function Brand() {
+  return <span className="brand-lockup staff-entry-brand">
+    {config.showBrandName && <>
+      <span className="brand">{config.brand}</span>
+      <span className="brand-divider" aria-hidden="true" />
+    </>}
+    {config.logo && <>
+      <img className="integration-logo" src={config.logo.src} alt={config.logo.alt} />
+      <span className="brand-divider" aria-hidden="true" />
+    </>}
+    <img className="helpbox-logo" src="/assets/helpbox-logo.png" alt="HelpBox" />
+  </span>
+}
+
+export default function StaffEntry({ renderLogin }: {
+  renderLogin: (onBack: () => void) => ReactNode
+}) {
+  const [login, setLogin] = useState(false)
+  const back = () => setLogin(false)
+
+  if (login) return <main className="desk-login">
+    <header><button type="button" aria-label={t.backToStaffEntry} onClick={back}><Brand /></button></header>
+    {renderLogin(back)}
+  </main>
+
+  return <main className="desk-login staff-entry">
+    <header><Brand /></header>
+    <section>
+      <div>
+        <h1>{t.staffEntryTitle}</h1>
+        <p>{t.staffEntryIntro}</p>
+      </div>
+      <div>
+        <button type="button" onClick={() => setLogin(true)}>{t.staffLogin}</button>
+        <a className="desk-support" href={import.meta.env.VITE_CLIENT_URL}>
+          {t.clientSupport}<span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </section>
+  </main>
+}
