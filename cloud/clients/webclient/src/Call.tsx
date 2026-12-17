@@ -70,7 +70,7 @@ function ClientCall({ room, role, leave }: CallScreenProps) {
   const [started] = useState(Date.now)
   const [timedOut, setTimedOut] = useState(false)
   const demo = config.demoClient
-  const showVideo = connected || timedOut
+  const waitElapsed = connected || timedOut
   const badge = connected ? t.online : call.status === t.reconnecting ? t.reconnecting : t.dialing
   const chimePlayed = useRef(false)
 
@@ -87,9 +87,9 @@ function ClientCall({ room, role, leave }: CallScreenProps) {
     return () => window.clearTimeout(timer)
   }, [connected, started, timedOut])
 
-  return <div className={`call-screen client-call-screen ${showVideo ? 'call-live' : 'call-waiting'}`}>
-    <div className="call-media" key={showVideo ? 'video' : 'promo'}>
-      {showVideo ? <VideoStage call={call} showLocal={false} allowFullscreen={connected}>
+  return <div className={`call-screen client-call-screen ${connected ? 'call-live' : 'call-waiting'}`}>
+    <div className="call-media" key={connected ? 'video' : 'promo'}>
+      {connected ? <VideoStage call={call} showLocal={false} allowFullscreen>
         <div className="video-placeholder">
           {!connected && <span className="waiting-dots" aria-hidden="true"><i /><i /><i /></span>}
           <p>{connected ? t.agentCameraOff : t.waitingVideoNote}</p>
@@ -100,7 +100,7 @@ function ClientCall({ room, role, leave }: CallScreenProps) {
       <div className="status-copy" key={connected ? 'agent' : 'waiting'}>
         <strong role="status">{connected ? agent?.name || t.agentName : t.waitingAgent}</strong>
         {connected ? <span>{t.service}</span> :
-          <WaitTimer started={started} duration={waitDuration} live={Boolean(demo || showVideo)} />}
+          <WaitTimer started={started} duration={waitDuration} live={Boolean(demo || waitElapsed)} />}
       </div>
       {connected ? <span className="call-badge online" role="status">{badge}</span> :
         <details className="client-invite">
@@ -114,7 +114,7 @@ function ClientCall({ room, role, leave }: CallScreenProps) {
     </div>
     <div className="camera-panel">
       <div className="call-actions">
-        <Attachments live={demo ? connected : showVideo} combined={Boolean(demo)} />
+        <Attachments live={demo ? connected : waitElapsed} combined={Boolean(demo)} />
         <button type="button" className="switch-camera" disabled={!call.ready || !call.isCameraEnabled} onClick={call.switchCamera}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 0 1 16-5l2 3 M21 4v5h-5 M21 13a9 9 0 0 1-16 5l-2-3 M3 20v-5h5" /></svg>
           {t.switchCamera}
