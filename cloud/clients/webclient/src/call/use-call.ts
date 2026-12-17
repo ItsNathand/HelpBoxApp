@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useConnectionState, useLocalParticipant, useRemoteParticipants, useRoomContext, useTracks } from '@livekit/components-react'
-import { ConnectionState, RoomEvent, Track } from 'livekit-client'
+import { ConnectionState, facingModeFromLocalTrack, RoomEvent, Track } from 'livekit-client'
 import type { LocalTrack } from 'livekit-client'
 import { callUrl } from '../call-url.ts'
 import { config } from '../config.ts'
@@ -14,7 +14,6 @@ export function useCall(room: string, role: CallRole) {
   const tracks = useTracks([Track.Source.Camera, Track.Source.ScreenShare], { onlySubscribed: true })
   const { localParticipant, isMicrophoneEnabled, isCameraEnabled, isScreenShareEnabled } = useLocalParticipant()
   const [notice, setNotice] = useState('')
-  const [cameraInputs, setCameraInputs] = useState<MediaDeviceInfo[]>([])
   const isAgent = role === 'agent'
   const requestMedia = !isAgent && Boolean(config.requestMediaOnEntry)
   const [requestingMedia, setRequestingMedia] = useState(requestMedia)
@@ -77,22 +76,6 @@ export function useCall(room: string, role: CallRole) {
     }
   }, [requestMedia, localParticipant, roomContext])
 
-  useEffect(() => {
-    let active = true
-    const refresh = async () => {
-      try {
-        const devices = await navigator.mediaDevices.enumerateDevices()
-        if (active) setCameraInputs(devices.filter(device => device.kind === 'videoinput'))
-      } catch { /* Camera switching remains unavailable until device access succeeds. */ }
-    }
-    void refresh()
-    navigator.mediaDevices?.addEventListener?.('devicechange', refresh)
-    return () => {
-      active = false
-      navigator.mediaDevices?.removeEventListener?.('devicechange', refresh)
-    }
-  }, [ready, isCameraEnabled])
-
   async function copy() {
     try { await navigator.clipboard.writeText(invite.href); setNotice(t.copied) }
     catch { setNotice(t.copyError) }
@@ -109,25 +92,21 @@ export function useCall(room: string, role: CallRole) {
   async function switchCamera() {
     if (!ready || !isCameraEnabled) return
     try {
-      const devices = await navigator.mediaDevices.enumerateDevices()
-      const cameras = devices.filter(device => device.kind === 'videoinput')
-      if (cameras.length < 2) {
+      const cameraTrack = localParticipant.getTrackPublication(Track.Source.Camera)?.track
+      if (!cameraTrack) {
         setNotice(t.noCameraSwitch)
         return
       }
-      const currentDeviceId = localParticipant.getTrackPublication(Track.Source.Camera)
-        ?.track?.mediaStreamTrack.getSettings().deviceId
-      const currentIndex = cameras.findIndex(device => device.deviceId === currentDeviceId)
-      const next = cameras[(currentIndex + 1) % cameras.length]
-      await roomContext.switchActiveDevice('videoinput', next.deviceId, true)
-      setCameraInputs(cameras)
+      const currentFacingMode = facingModeFromLocalTrack(cameraTrack).facingMode
+      const nextFacingMode = currentFacingMode === 'user' ? 'environment' : 'user'
+      await cameraTrack.restartTrack({ facingMode: nextFacingMode })
       setNotice(t.cameraSwitched)
     } catch { setNotice(t.device) }
   }
 
   return {
     ready, requestingMedia, waiting, hasPeers, status, remoteVideo, remoteScreen, localVideo, invite, inviteTitle,
-    isMicrophoneEnabled, isCameraEnabled, isScreenShareEnabled, cameraInputs,
+    isMicrophoneEnabled, isCameraEnabled, isScreenShareEnabled,
     notice, copy, share, switchCamera,
     onDeviceError: () => setNotice(t.device),
   }
