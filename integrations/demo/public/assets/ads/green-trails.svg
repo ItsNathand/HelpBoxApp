@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+  <defs><linearGradient id="forest" x2="0" y2="1"><stop stop-color="#c5e7cc"/><stop offset="1" stop-color="#3d8265"/></linearGradient></defs>
+  <rect width="1600" height="900" fill="url(#forest)"/>
+  <circle cx="1260" cy="230" r="122" fill="#f3d577"/>
+  <path d="m0 660 330-360 285 360 310-430 360 430 170-205 145 205v240H0Z" fill="#527e68"/>
+  <path d="m0 740 390-260 310 280 350-310 360 300 190-160v310H0Z" fill="#275f54"/>
+  <path d="M0 845q260-180 520 0t520 0 560 0" fill="none" stroke="#d3e6ba" stroke-width="18"/>
+  <rect x="90" y="86" width="300" height="58" rx="29" fill="#173f3520"/>
+  <text x="125" y="125" fill="#173f35" font-family="Arial,sans-serif" font-size="25" font-weight="700" letter-spacing="3">DEMO · SAMPLE AD</text>
+  <text x="92" y="365" fill="#fff" font-family="Arial,sans-serif" font-size="82" font-weight="700">TAKE THE</text>
+  <text x="92" y="465" fill="#fff" font-family="Arial,sans-serif" font-size="82" font-weight="700">LONG WAY</text>
+  <text x="98" y="525" fill="#e8f2d9" font-family="Arial,sans-serif" font-size="32">Fresh air. Open paths. Your own pace.</text>
+</svg>

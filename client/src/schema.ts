@@ -1,4 +1,4 @@
-import type { LabelOverrides } from './translations.ts'
+import type { LabelOverrides, Locale } from './translations.ts'
 
 export interface LocalizedUrl { en: string; fr: string }
 export interface AppUrls { client: string; staff: string }
@@ -12,6 +12,7 @@ export interface AppConfig {
   requestMediaOnEntry?: boolean
   demoPreview?: { image: string; name: string }
   waitingImage?: string
+  waitingAds?: { src: string; alt: Record<Locale, string> }[]
   waitingLink?: LocalizedUrl
   callLayout?: 'standard' | 'document'
   avatarText?: string

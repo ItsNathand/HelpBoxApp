@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+  <defs><linearGradient id="night" x2="1" y2="1"><stop stop-color="#202958"/><stop offset="1" stop-color="#655e9e"/></linearGradient></defs>
+  <rect width="1600" height="900" fill="url(#night)"/>
+  <circle cx="1260" cy="280" r="155" fill="#f5e1a3"/><circle cx="1325" cy="230" r="155" fill="#353760"/>
+  <g fill="#fff4ce"><circle cx="1020" cy="200" r="9"/><circle cx="1450" cy="420" r="7"/><circle cx="1160" cy="500" r="8"/><circle cx="1480" cy="160" r="10"/><path d="m940 340 9 23 24 1-19 15 7 23-21-13-20 13 7-23-19-15 24-1z"/></g>
+  <path d="M0 700q230-110 470 0t470 0 660 0v200H0Z" fill="#252c55"/>
+  <path d="M0 790q250-100 500 0t500 0 600 0v110H0Z" fill="#171e42"/>
+  <rect x="90" y="86" width="300" height="58" rx="29" fill="#ffffff20"/>
+  <text x="125" y="125" fill="#fff" font-family="Arial,sans-serif" font-size="25" font-weight="700" letter-spacing="3">DEMO · SAMPLE AD</text>
+  <text x="92" y="360" fill="#fff" font-family="Arial,sans-serif" font-size="80" font-weight="700">YOUR EVENING,</text>
+  <text x="92" y="455" fill="#fff" font-family="Arial,sans-serif" font-size="80" font-weight="700">REIMAGINED</text>
+  <text x="98" y="520" fill="#d9dcfa" font-family="Arial,sans-serif" font-size="31">Make a little room for a brighter night.</text>
+</svg>

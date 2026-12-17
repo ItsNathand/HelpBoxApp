@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+  <defs><linearGradient id="morning" x2="1" y2="1"><stop stop-color="#f8d7a4"/><stop offset="1" stop-color="#df886b"/></linearGradient></defs>
+  <rect width="1600" height="900" fill="url(#morning)"/>
+  <circle cx="1290" cy="255" r="165" fill="#fff0c8"/>
+  <path d="M900 620h370a80 80 0 0 1-80 80H980a80 80 0 0 1-80-80Zm370 18h100a70 70 0 0 1-70 70h-65" fill="#8f4d45"/>
+  <path d="M980 600V450q0-50 50-50h170q50 0 50 50v150" fill="#fff4df"/>
+  <path d="M1030 370q-45-55 0-95m80 95q-45-55 0-95m80 95q-45-55 0-95" fill="none" stroke="#fff4df" stroke-width="18" stroke-linecap="round"/>
+  <rect x="90" y="86" width="300" height="58" rx="29" fill="#753d3920"/>
+  <text x="125" y="125" fill="#753d39" font-family="Arial,sans-serif" font-size="25" font-weight="700" letter-spacing="3">DEMO · SAMPLE AD</text>
+  <text x="92" y="360" fill="#753d39" font-family="Arial,sans-serif" font-size="80" font-weight="700">MAKE TIME</text>
+  <text x="92" y="455" fill="#753d39" font-family="Arial,sans-serif" font-size="80" font-weight="700">FOR YOURSELF</text>
+  <text x="98" y="520" fill="#754f49" font-family="Arial,sans-serif" font-size="31">A slower start can change the whole day.</text>
+</svg>

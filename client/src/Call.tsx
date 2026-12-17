@@ -3,17 +3,48 @@ import { Track } from 'livekit-client'
 import { StartAudio, TrackToggle, VideoTrack, useRemoteParticipants } from '@livekit/components-react'
 import Attachments from './call/Attachments.tsx'
 import { config, localizedUrl } from './config.ts'
-import { t } from './labels.ts'
+import { locale, t } from './labels.ts'
 import Phone from './Phone.tsx'
 import CallRoom from './call/CallRoom.tsx'
 import type { CallProps, CallScreenProps } from './call/CallRoom.tsx'
+import { scheduleWaitingAdRotation } from './call/waiting-ads.ts'
 import { useCall } from './call/use-call.ts'
 import VideoStage from './call/VideoStage.tsx'
 import WaitTimer from './call/WaitTimer.tsx'
 
 const waitDuration = 30_000
 
+function WaitingAds({ ads }: { ads: NonNullable<typeof config.waitingAds> }) {
+  const [activeIndex, setActiveIndex] = useState(0)
+  const [paused, setPaused] = useState(false)
+
+  useEffect(() => {
+    if (paused) return
+    return scheduleWaitingAdRotation(() => {
+      setActiveIndex(index => (index + 1) % ads.length)
+    }, ads.length)
+  }, [ads.length, paused])
+
+  return <figure className="waiting-promo waiting-promo-rotating">
+    <figcaption>{t.advertisement}</figcaption>
+    <div className="waiting-ad-frame">
+      {ads.map((ad, index) => {
+        const active = index === activeIndex
+        return <img key={ad.src} className={`waiting-ad waiting-ad-slide${active ? ' is-active' : ''}`}
+          src={ad.src} alt={active ? ad.alt[locale] : ''} aria-hidden={!active} />
+      })}
+      {ads.length > 1 && <button className="waiting-ad-toggle" type="button" onClick={() => setPaused(!paused)}
+        aria-label={paused ? t.resumeAds : t.pauseAds}>
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          {paused ? <path d="M8 5v14l11-7z" /> : <path d="M7 5h4v14H7zm6 0h4v14h-4z" />}
+        </svg>
+      </button>}
+    </div>
+  </figure>
+}
+
 function WaitingContent() {
+  if (config.waitingAds?.length) return <WaitingAds ads={config.waitingAds} />
   if (config.waitingImage) return <figure className="waiting-promo">
     <figcaption>{t.advertisement}</figcaption>
     <img className="waiting-ad" src={config.waitingImage} alt={t.advertisement} />
