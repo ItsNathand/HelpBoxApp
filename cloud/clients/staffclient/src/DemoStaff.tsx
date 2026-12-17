@@ -31,15 +31,18 @@ export function StaffEntry({ signIn }: { signIn: (token: string) => void }) {
     <header><button type="button" aria-label={french ? 'Retour' : 'Back'} onClick={() => setLogin(false)}><Logo /></button></header>
     <StaffAuth onSuccess={signIn} onBack={() => setLogin(false)} />
   </main>
-  return <main className="staff-entry">
-    <div>
-      <header><Logo /></header>
-      <section>
-        <h1>{french ? 'Espace agent' : 'Staff only'}</h1>
-      </section>
-      <button onClick={() => setLogin(true)}>{french ? 'Connexion' : 'Staff login'}</button>
-      <ClientSupport />
-    </div>
+  return <main className="desk-login staff-entry">
+    <header><Logo /></header>
+    <section>
+      <div>
+        <h1>{french ? 'Espace agent' : 'Staff workspace'}</h1>
+        <p>{french ? 'Connectez-vous pour gérer la file d’attente.' : 'Sign in to manage your call queue.'}</p>
+      </div>
+      <div>
+        <button onClick={() => setLogin(true)}>{french ? 'Connexion' : 'Staff login'}</button>
+        <ClientSupport />
+      </div>
+    </section>
   </main>
 }
 

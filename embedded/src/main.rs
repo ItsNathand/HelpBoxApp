@@ -1,3 +1,5 @@
+mod kiosk;
+
 use reqwest::blocking::Client;
 use reqwest::header::ACCEPT;
 use serde::{Deserialize, Serialize};
@@ -41,6 +43,13 @@ fn run() -> Result<(), Box<dyn Error>> {
         .connect_timeout(Duration::from_secs(5))
         .timeout(Duration::from_secs(15))
         .build()?;
+    match env::args().skip(1).collect::<Vec<_>>().as_slice() {
+        [] => (),
+        [mode] if mode == "--kiosk" || mode == "--serve" => {
+            return kiosk::run(client, api_url, mode == "--kiosk");
+        }
+        _ => return Err("Usage: helpbox-embedded [--kiosk | --serve]".into()),
+    }
     let call = create_box_call(&client, &api_url)?;
 
     let mut stdout = io::stdout().lock();

@@ -29,6 +29,8 @@ Use the `backend` workspace for the shared backend used by the core apps. Each i
 
 For focused testing, run `npm --prefix cloud run test:cloud` for cloud unit and browser checks, `npm --prefix cloud run test:embedded` for the Rust client tests, or `npm --prefix cloud run test:all` for both. The embedded tests use a local mock API and do not create real calls.
 
-Run the Rust kiosk client with `cargo run --release --manifest-path embedded/Cargo.toml`. It prints the call response as JSON; the short-lived token is on stdout, so keep it in memory and out of logs.
+Run the fullscreen Rust kiosk with `cargo run --release --manifest-path embedded/Cargo.toml -- --kiosk` after installing the cloud dependencies and Firefox. See [embedded](embedded/README.md) for browser testing.
+
+Run the command-line client with `cargo run --release --manifest-path embedded/Cargo.toml`. It prints the call response as JSON; the short-lived token is on stdout, so keep it in memory and out of logs.
 
 Deploy an integration from the repository root with `npm --prefix cloud run deploy --workspace <integration>-integration`. Set `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` as Worker secrets for each integration Worker. Frontend source remains shared in `cloud/clients/webclient/` and `cloud/clients/staffclient/`; integration build outputs live under `cloud/integrations/<integration>/dist/`.
