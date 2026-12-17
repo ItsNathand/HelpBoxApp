@@ -9,8 +9,8 @@ test('box client makes one simple call request', async () => {
     return Response.json({ id: '123', url: 'wss://calls.example', token: 'token' }, { status: 201 })
   }) as typeof fetch
 
-  const call = await createBoxCall('https://box.demo.helpbox.live/', fetchImpl)
-  assert.equal(request?.url, 'https://box.demo.helpbox.live/calls')
+  const call = await createBoxCall(undefined, fetchImpl)
+  assert.equal(request?.url, 'https://helpbox.live/calls')
   assert.equal(request?.method, 'POST')
   assert.deepEqual(call, { id: '123', url: 'wss://calls.example', token: 'token' })
 })
@@ -18,7 +18,7 @@ test('box client makes one simple call request', async () => {
 test('box client reports unavailable responses', async () => {
   const fetchImpl = (async () => Response.json({ error: 'unavailable' }, { status: 503 })) as typeof fetch
   await assert.rejects(
-    () => createBoxCall('https://box.demo.helpbox.live', fetchImpl),
+    () => createBoxCall('https://helpbox.live', fetchImpl),
     (error: unknown) => error instanceof BoxApiError
       && error.status === 503
       && error.code === 'unavailable',

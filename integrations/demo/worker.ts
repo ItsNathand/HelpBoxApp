@@ -18,7 +18,7 @@ export default {
   async fetch(...args: Parameters<typeof integration.fetch>) {
     const [request, env, ctx] = args
     const url = new URL(request.url)
-    if (url.hostname === 'box.demo.helpbox.live') {
+    if (url.hostname === 'helpbox.live') {
       return boxApi(request, () => integration.fetch(new Request(new URL('/token', urls.client), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

@@ -3,7 +3,7 @@
 The physical box needs to make only one request:
 
 ```bash
-curl -X POST https://box.demo.helpbox.live/calls
+curl -X POST https://helpbox.live/calls
 ```
 
 On success it returns:
@@ -23,7 +23,7 @@ The TypeScript helper sends the same request:
 ```ts
 import { createBoxCall } from './src/index.ts'
 
-const call = await createBoxCall('https://box.demo.helpbox.live')
+const call = await createBoxCall()
 ```
 
 It throws `BoxApiError` for network failures, HTTP errors, or malformed responses.
