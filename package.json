@@ -3,10 +3,10 @@
   "private": true,
   "type": "module",
   "workspaces": [
-    "cloud/webclient",
-    "cloud/staffclient",
-    "cloud/boxclient",
-    "cloud/backend",
+    "cloud/clients/webclient",
+    "cloud/clients/staffclient",
+    "cloud/clients/boxclient",
+    "cloud/clients/backend",
     "cloud/integrations/sncf",
     "cloud/integrations/via",
     "cloud/integrations/demo"
@@ -16,7 +16,7 @@
     "check": "npm run lint && npm test && npm run check --workspaces",
     "test": "node --test tests/*.test.ts",
     "test:browser": "node tests/browser.mjs && node --test tests/demo-invitation.mjs",
-    "lint": "oxlint cloud/webclient cloud/staffclient cloud/boxclient cloud/backend/src cloud/integrations tests"
+    "lint": "oxlint cloud/clients/webclient cloud/clients/staffclient cloud/clients/boxclient cloud/clients/backend/src cloud/integrations tests"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

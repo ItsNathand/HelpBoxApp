@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import worker from '../cloud/webclient/worker.js'
+import worker from '../cloud/clients/webclient/worker.js'
 
 test('token requests preserve method and body when forwarded to the backend', async () => {
   const request = new Request('https://client.example/token', { method: 'POST', body: '{"room_name":"example"}' })

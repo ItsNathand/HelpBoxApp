@@ -1,4 +1,4 @@
-import { createTokenApp } from '../backend/src/app.ts'
+import { createTokenApp } from '../clients/backend/src/app.ts'
 
 interface WorkerBindings extends Env {
   ASSETS: { fetch(request: Request): Promise<Response> }
