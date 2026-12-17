@@ -1,6 +1,6 @@
 # Core token API
 
-This app contains the reusable token API in `src/app.ts` and deploys it as the SNCF backend. Room utilities are imported from `webclient/src/rooms.ts`.
+This app contains the reusable token API in `src/app.ts` and deploys it as the SNCF backend. Room utilities are imported from `app/webclient/src/rooms.ts`.
 
 From the repository root, run `npm ci`, then `npm run dev --workspace backend`. Set `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` in this app's ignored `.dev.vars` file. Build and typecheck with `npm run check --workspace backend`.
 

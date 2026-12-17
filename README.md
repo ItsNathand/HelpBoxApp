@@ -24,6 +24,6 @@ Run those dev commands in separate terminals. Customer/staff ports are 4182/4183
 
 Use the `backend` workspace for the shared backend used by the core apps. Each integration workspace contains only its brand configuration, assets, and one Cloudflare Worker that serves the shared client/staff apps and its configured backend. Staff sign-in uses Supabase email/password authentication; create staff accounts in Supabase Auth. Demo runs at `demo.helpbox.live` with staff at `staff.demo.helpbox.live`.
 
-`npm run check` runs lint, automated tests, workspace builds and typechecks, and frontend deployment dry runs. `npm run test:browser` checks layout, assets, translations, and error recovery. Use `HELPBOX_LIVE_TESTS=1 npm run test:browser` for real LiveKit calls.
+`npm run check` runs lint, automated tests, workspace builds and typechecks, and frontend deployment dry runs. `npm run test:browser` checks layout, assets, translations, demo invitations, and error recovery. Use `HELPBOX_LIVE_TESTS=1 npm run test:browser` for real LiveKit calls.
 
 Deploy an integration from its root with `npm run deploy --workspace <integration>-integration`. Set `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` as Worker secrets for each integration Worker. Frontend source remains shared in `app/webclient/` and `app/staffclient/`; integration build outputs live under `integrations/<integration>/dist/`.
