@@ -22,7 +22,7 @@ export async function checkSupabaseConnection(env: SupabaseCredentials): Promise
   }
 }
 
-export async function verifySupabaseAccessToken(env: SupabaseCredentials, accessToken: string): Promise<boolean> {
+export async function verifySupabaseAccessToken(env: SupabaseCredentials, accessToken: string, existingStaff?: string[]): Promise<boolean> {
   if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY || !accessToken) return false
 
   try {
@@ -34,7 +34,13 @@ export async function verifySupabaseAccessToken(env: SupabaseCredentials, access
       },
       cache: 'no-store',
     })
-    return response.ok
+    if (!response.ok || !existingStaff) return response.ok
+    const user = await response.json<{ id: string; app_metadata?: { staff?: boolean } }>()
+    if (user.app_metadata?.staff !== undefined) return user.app_metadata.staff === true
+    if (!user.id) return false
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(user.id))
+    const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
+    return existingStaff.includes(hash)
   } catch {
     return false
   }

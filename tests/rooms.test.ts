@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createRoomCodec } from '../clients/webclient/src/rooms.ts'
-import { parseSession } from '../clients/webclient/src/session.ts'
+import { createRoomCodec } from '../app/webclient/src/rooms.ts'
+import { parseSession } from '../app/webclient/src/session.ts'
 
 const id = 'a0f35bcd-1234-4a56-8b90-123456789abc'
 const origin = 'https://client.example'

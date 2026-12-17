@@ -1,5 +1,5 @@
 {
-  "extends": "../tsconfig.tools.json",
+  "extends": "../../tsconfig.tools.json",
   "compilerOptions": {
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo"
   },

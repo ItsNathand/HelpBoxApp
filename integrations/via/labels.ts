@@ -1,4 +1,4 @@
-import type { LabelOverrides } from '../../clients/webclient/src/translations.ts'
+import type { LabelOverrides } from '../../app/webclient/src/translations.ts'
 
 export default {
   "en": {

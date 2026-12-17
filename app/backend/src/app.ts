@@ -3,7 +3,7 @@ import { bodyLimit } from 'hono/body-limit'
 import { cors } from 'hono/cors'
 import { activeCall, roomService, waitingCalls, waitingClient } from './queue.ts'
 import { AccessToken, RoomConfiguration } from 'livekit-server-sdk'
-import { createRoomCodec } from '../../clients/webclient/src/rooms.ts'
+import { createRoomCodec } from '../../webclient/src/rooms.ts'
 import { checkSupabaseConnection, verifySupabaseAccessToken } from './supabase.ts'
 
 export function createTokenApp(roomPrefix: string | string[], existingStaff?: string[]) {

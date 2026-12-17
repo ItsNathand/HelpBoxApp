@@ -1,6 +1,7 @@
-import { activeCall } from '../../backend/src/queue.ts'
+import { activeCall } from '../../app/backend/src/queue.ts'
+import { boxApi } from './box.ts'
 import { createIntegrationWorker } from '../worker.ts'
-import { createRoomCodec } from '../../clients/webclient/src/rooms.ts'
+import { createRoomCodec } from '../../app/webclient/src/rooms.ts'
 import { roomPrefix, urls } from './config.ts'
 
 // SHA-256 of the two Supabase IDs that predate staff roles.
@@ -17,6 +18,16 @@ export default {
   async fetch(...args: Parameters<typeof integration.fetch>) {
     const [request, env, ctx] = args
     const url = new URL(request.url)
+    if (url.hostname === 'box.demo.helpbox.live') {
+      if (request.method === 'GET' || request.method === 'HEAD') {
+        return Response.redirect(new URL('/', urls.client), 302)
+      }
+      return boxApi(request, () => integration.fetch(new Request(new URL('/token', urls.client), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role: 'client', participant_name: 'HelpBox' }),
+      }), env, ctx))
+    }
     if (url.origin !== urls.client || !['GET', 'HEAD'].includes(request.method)) {
       return integration.fetch(...args)
     }

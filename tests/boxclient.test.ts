@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { BoxApiError, createBoxCall } from '../clients/boxclient/src/index.ts'
+import { BoxApiError, createBoxCall } from '../app/boxclient/src/index.ts'
 
 test('box client makes one simple call request', async () => {
   let request: Request | undefined

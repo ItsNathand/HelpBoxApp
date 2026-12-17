@@ -2,13 +2,14 @@
 
 Simple layout:
 
-- `webclient/`: core customer app, reusable frontend logic, common assets, Vite helper, and Worker proxy.
-- `staff/`: staff screens using the reusable client modules.
-- `backend/`: token API implementation and deployment configuration.
+- `app/webclient/`: core customer app, reusable frontend logic, common assets, Vite helper, and Worker proxy.
+- `app/staffclient/`: staff screens using the reusable client modules.
+- `app/boxclient/`: physical box API client.
+- `app/backend/`: token API implementation and deployment configuration.
 - `integrations/sncf/`, `integrations/via/`, and `integrations/demo/`: one brand config and logo with thin launchers for the shared apps.
 - `tests/`: API, room, translation, proxy, and browser checks.
 
-There is no separate shared folder. Common frontend modules live in `webclient/src/`; room and session utilities there are also reused by the backend. Common assets live in `webclient/public/`; each integration supplies only its logo.
+Common frontend modules live in `app/webclient/src/`; room and session utilities there are also reused by the backend. Common assets live in `app/webclient/public/`; each integration supplies only its logo.
 
 From the repository root:
 
@@ -19,10 +20,10 @@ npm run dev --workspace client
 npm run dev --workspace staff
 ```
 
-Run those dev commands in separate terminals. Customer/staff ports are 4182/4183; `/token` proxies to port 8787 or `HELPBOX_BACKEND_URL`. Put `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `SUPABASE_URL`, and `SUPABASE_SECRET_KEY` in `backend/.dev.vars`. The backend exposes `/health/supabase` to check the Supabase REST API connection. Keep the Supabase key server-side.
+Run those dev commands in separate terminals. Customer/staff ports are 4182/4183; `/token` proxies to port 8787 or `HELPBOX_BACKEND_URL`. Put `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `SUPABASE_URL`, and `SUPABASE_SECRET_KEY` in `app/backend/.dev.vars`. The backend exposes `/health/supabase` to check the Supabase REST API connection. Keep the Supabase key server-side.
 
 Use the `backend` workspace for the shared backend used by the core apps. Each integration workspace contains only its brand configuration, assets, and one Cloudflare Worker that serves the shared client/staff apps and its configured backend. Staff sign-in uses Supabase email/password authentication; create staff accounts in Supabase Auth. Demo runs at `demo.helpbox.live` with staff at `staff.demo.helpbox.live`.
 
 `npm run check` runs lint, automated tests, workspace builds and typechecks, and frontend deployment dry runs. `npm run test:browser` checks layout, assets, translations, and error recovery. Use `HELPBOX_LIVE_TESTS=1 npm run test:browser` for real LiveKit calls.
 
-Deploy an integration from its root with `npm run deploy --workspace <integration>-integration`. Set `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` as Worker secrets for each integration Worker. Frontend source remains shared in `webclient/` and `staff/`; integration build outputs live under `integrations/<integration>/dist/`.
+Deploy an integration from its root with `npm run deploy --workspace <integration>-integration`. Set `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` as Worker secrets for each integration Worker. Frontend source remains shared in `app/webclient/` and `app/staffclient/`; integration build outputs live under `integrations/<integration>/dist/`.

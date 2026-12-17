@@ -1,16 +1,20 @@
-import { createTokenApp } from '../backend/src/app.ts'
+import { createTokenApp } from '../app/backend/src/app.ts'
 
-interface WorkerBindings {
+interface WorkerBindings extends Env {
   ASSETS: { fetch(request: Request): Promise<Response> }
   AGENT_URL: string
 }
 
-export function createIntegrationWorker(roomPrefix: string) {
-  const api = createTokenApp(roomPrefix)
+export function createIntegrationWorker(roomPrefix: string, existingStaff?: string[]) {
+  const api = createTokenApp(roomPrefix, existingStaff)
 
   return {
     async fetch(request: Request, env: WorkerBindings, ctx: ExecutionContext) {
       const url = new URL(request.url)
+      if (existingStaff && (url.pathname === '/calls' || url.pathname === '/staff-session')) {
+        if (url.hostname !== new URL(env.AGENT_URL).hostname) return new Response(null, { status: 404 })
+        return api.fetch(request, env, ctx)
+      }
       if (url.pathname === '/token' || url.pathname === '/health/supabase') {
         return api.fetch(request, env, ctx)
       }
