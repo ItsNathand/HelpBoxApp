@@ -1,6 +1,6 @@
 .app { max-width: 393px; }
 .brand-divider { background: var(--integration-divider, #000); }
-.client-call-status, .camera-preview { box-shadow: none; }
+.client-call-status { box-shadow: none; }
 .status-copy { line-height: 22px; }
 .call-action {
   background: var(--integration-primary, linear-gradient(140deg, #002157 0%, #123d79 100%));
@@ -61,14 +61,13 @@
   background: #101725b8;
 }
 .waiting-ad-toggle svg { width: 14px; height: 14px; }
-.waiting-ad, .demo-agent {
+.waiting-ad {
   display: block;
   width: 100%;
   aspect-ratio: 337 / 190;
   object-fit: cover;
   border-radius: 0;
 }
-.demo-agent { width: min(100%, calc(231px + 106 * var(--space))); }
 .integration-waiting {
   aspect-ratio: 337 / 190;
   align-items: center;
@@ -124,7 +123,7 @@
     animation: none;
   }
 
-  .call-live .call-media > :is(.demo-agent, .video-stage:not(:fullscreen)) {
+  .call-live .call-media > .video-stage:not(:fullscreen) {
     animation: reveal-agent 720ms cubic-bezier(.22, 1, .36, 1) both;
   }
 

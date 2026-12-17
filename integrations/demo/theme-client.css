@@ -23,20 +23,6 @@
 .attachment-icons svg { width: 23px; height: 23px; }
 .switch-camera { padding-inline-start: clamp(9px, 5vw, 21px); }
 
-.camera-preview {
-  box-shadow: -4px -4px 9px #fff, 5px 6px 12px #40568038;
-}
-.camera-preview::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  box-shadow:
-    inset 2px 2px 4px #ffffff59,
-    inset -3px -3px 6px #0e20554d;
-}
-
 .camera-preview .mic-toggle[data-lk-enabled='false']:not(:disabled) {
   background: #fff0f1;
   color: #b3213a;

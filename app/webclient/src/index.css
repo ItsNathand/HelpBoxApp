@@ -195,7 +195,6 @@ summary::-webkit-details-marker { display: none; }
   overflow: hidden;
   border-radius: 18px;
   background: var(--primary);
-  box-shadow: inset 3px 4px 10px #090e1b30, inset -2px -2px 6px #93a5c920;
 }
 .camera-preview .self-video { inset: 0; width: 100%; height: 100%; border: 0; border-radius: 0; }
 .camera-preview button { position: absolute; display: grid; place-items: center; border: 0; color: white; padding: 0; }
