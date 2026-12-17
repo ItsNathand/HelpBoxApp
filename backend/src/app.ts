@@ -2,7 +2,7 @@ import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { cors } from 'hono/cors'
 import { AccessToken } from 'livekit-server-sdk'
-import { createRoomCodec } from '../../client/src/rooms.ts'
+import { createRoomCodec } from '../../webclient/src/rooms.ts'
 import { checkSupabaseConnection, verifySupabaseAccessToken } from './supabase.ts'
 
 export function createTokenApp(roomPrefix: string | string[]) {

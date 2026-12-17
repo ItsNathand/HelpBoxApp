@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url'
-import { integrationViteConfig } from '../../client/vite.ts'
+import { integrationViteConfig } from '../../webclient/vite.ts'
 import { clientConfig, staffConfig, urls } from './config.ts'
 
 const root = fileURLToPath(new URL('.', import.meta.url))

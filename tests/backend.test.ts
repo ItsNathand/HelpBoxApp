@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createTokenApp } from '../backend/src/app.ts'
-import { createRoomCodec } from '../client/src/rooms.ts'
+import { createRoomCodec } from '../webclient/src/rooms.ts'
 
 const credentials = { LIVEKIT_URL: 'wss://calls.example', LIVEKIT_API_KEY: 'test-key', LIVEKIT_API_SECRET: 'test-secret-at-least-32-characters-long' }
 const id = 'a0f35bcd-1234-4a56-8b90-123456789abc'

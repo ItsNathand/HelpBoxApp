@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "workspaces": [
-    "client",
+    "webclient",
     "staff",
     "backend",
     "integrations/sncf",
@@ -15,7 +15,7 @@
     "check": "npm run lint && npm test && npm run check --workspaces",
     "test": "node --test tests/*.test.ts",
     "test:browser": "node tests/browser.mjs",
-    "lint": "oxlint client staff backend/src integrations tests"
+    "lint": "oxlint webclient staff backend/src integrations tests"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

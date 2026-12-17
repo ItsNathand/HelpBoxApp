@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { config } from '../../client/src/config.ts'
-import { signInWithPassword } from '../../client/src/supabase-auth.ts'
+import { config } from '../../webclient/src/config.ts'
+import { signInWithPassword } from '../../webclient/src/supabase-auth.ts'
 
 const french = navigator.language.toLowerCase().startsWith('fr')
 export const localTestAccessToken = 'local-staff-test'

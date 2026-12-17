@@ -1,6 +1,6 @@
 import { lazy, useEffect, useState } from 'react'
-import SharedApp from '../../client/src/AppShell.tsx'
-import { isValidSession } from '../../client/src/supabase-auth.ts'
+import SharedApp from '../../webclient/src/AppShell.tsx'
+import { isValidSession } from '../../webclient/src/supabase-auth.ts'
 import StaffAuth, { localTestAccessToken } from './Auth.tsx'
 import Welcome from './Welcome.tsx'
 

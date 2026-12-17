@@ -1,5 +1,5 @@
 import { createTokenApp } from './app.ts'
-import { defaultRoomPrefix } from '../../client/src/rooms.ts'
+import { defaultRoomPrefix } from '../../webclient/src/rooms.ts'
 
 export default createTokenApp([
   defaultRoomPrefix,

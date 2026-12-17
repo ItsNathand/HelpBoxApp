@@ -2,13 +2,13 @@
 
 Simple layout:
 
-- `client/`: core customer app, reusable frontend logic, common assets, Vite helper, and Worker proxy.
+- `webclient/`: core customer app, reusable frontend logic, common assets, Vite helper, and Worker proxy.
 - `staff/`: staff screens using the reusable client modules.
 - `backend/`: token API implementation and deployment configuration.
 - `integrations/sncf/`, `integrations/via/`, and `integrations/demo/`: one brand config and logo with thin launchers for the shared apps.
 - `tests/`: API, room, translation, proxy, and browser checks.
 
-There is no separate shared folder. Common frontend modules live in `client/src/`; room and session utilities there are also reused by the backend. Common assets live in `client/public/`; each integration supplies only its logo.
+There is no separate shared folder. Common frontend modules live in `webclient/src/`; room and session utilities there are also reused by the backend. Common assets live in `webclient/public/`; each integration supplies only its logo.
 
 From the repository root:
 
@@ -23,6 +23,6 @@ Run those dev commands in separate terminals. Customer/staff ports are 4182/4183
 
 Use the `backend` workspace for the shared backend used by the core apps. Each integration workspace contains only its brand configuration, assets, and one Cloudflare Worker that serves the shared client/staff apps and its configured backend. Staff sign-in uses Supabase email/password authentication; create staff accounts in Supabase Auth. Demo runs at `demo.helpbox.live` with staff at `staff.demo.helpbox.live`.
 
-`npm run check` runs lint, 15 automated tests, workspace builds and typechecks, and frontend deployment dry runs. `npm run test:browser` checks layout, assets, translations, and error recovery. Use `HELPBOX_LIVE_TESTS=1 npm run test:browser` for real LiveKit calls.
+`npm run check` runs lint, automated tests, workspace builds and typechecks, and frontend deployment dry runs. `npm run test:browser` checks layout, assets, translations, and error recovery. Use `HELPBOX_LIVE_TESTS=1 npm run test:browser` for real LiveKit calls.
 
-Deploy an integration from its root with `npm run deploy --workspace <integration>-integration`. Set `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` as Worker secrets for each integration Worker. Frontend source remains shared in `client/` and `staff/`; integration build outputs live under `integrations/<integration>/dist/`.
+Deploy an integration from its root with `npm run deploy --workspace <integration>-integration`. Set `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` as Worker secrets for each integration Worker. Frontend source remains shared in `webclient/` and `staff/`; integration build outputs live under `integrations/<integration>/dist/`.

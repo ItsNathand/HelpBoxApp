@@ -1,2 +1,2 @@
-import { frontendConfig } from '../client/vite.ts'
+import { frontendConfig } from '../webclient/vite.ts'
 export default frontendConfig('staff')

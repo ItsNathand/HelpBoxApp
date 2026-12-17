@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 const root = fileURLToPath(new URL('../', import.meta.url))
 const live = process.env.HELPBOX_LIVE_TESTS === '1'
 const pairs = [
-  { name: 'core', client: 'client/dist', staff: 'staff/dist', backend: 'https://sncf.helpbox.live', prefix: 'helpbox-test-', clientOrigin: 'http://127.0.0.1:4182' },
+  { name: 'core', client: 'webclient/dist', staff: 'staff/dist', backend: 'https://sncf.helpbox.live', prefix: 'helpbox-test-', clientOrigin: 'http://127.0.0.1:4182' },
   { name: 'demo', client: 'integrations/demo/dist/client', staff: 'integrations/demo/dist/staff', backend: 'https://demo.helpbox.live', prefix: 'helpbox-demo-', clientOrigin: 'https://demo.helpbox.live' },
   { name: 'sncf', client: 'integrations/sncf/dist/client', staff: 'integrations/sncf/dist/staff', backend: 'https://sncf.helpbox.live', prefix: 'helpbox-test-', clientOrigin: 'https://sncf.helpbox.live', clientAlt: 'SNCF' },
   { name: 'via', client: 'integrations/via/dist/client', staff: 'integrations/via/dist/staff', backend: 'https://via.helpbox.live', prefix: 'helpbox-via-', clientOrigin: 'https://via.helpbox.live', clientAlt: 'VIA Rail Canada' },

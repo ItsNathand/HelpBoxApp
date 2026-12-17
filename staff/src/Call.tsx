@@ -1,11 +1,11 @@
-import CallRoom from '../../client/src/call/CallRoom.tsx'
-import type { CallProps, CallScreenProps } from '../../client/src/call/CallRoom.tsx'
-import { useCall } from '../../client/src/call/use-call.ts'
-import VideoStage from '../../client/src/call/VideoStage.tsx'
-import MediaControls from '../../client/src/call/MediaControls.tsx'
-import InvitePanel from '../../client/src/call/InvitePanel.tsx'
-import Phone from '../../client/src/Phone.tsx'
-import { t } from '../../client/src/labels.ts'
+import CallRoom from '../../webclient/src/call/CallRoom.tsx'
+import type { CallProps, CallScreenProps } from '../../webclient/src/call/CallRoom.tsx'
+import { useCall } from '../../webclient/src/call/use-call.ts'
+import VideoStage from '../../webclient/src/call/VideoStage.tsx'
+import MediaControls from '../../webclient/src/call/MediaControls.tsx'
+import InvitePanel from '../../webclient/src/call/InvitePanel.tsx'
+import Phone from '../../webclient/src/Phone.tsx'
+import { t } from '../../webclient/src/labels.ts'
 
 function StaffCall({ room, role, leave }: CallScreenProps) {
   const call = useCall(room, role)
