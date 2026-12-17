@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-test('demo host serves the box API without replacing its web interface', async () => {
+test('box subdomain serves calls separately from the demo web interface', async () => {
   const { default: demo } = await import('../integrations/demo/worker.ts')
   const env = {
     LIVEKIT_URL: 'wss://calls.example',
@@ -13,13 +13,14 @@ test('demo host serves the box API without replacing its web interface', async (
       throw Error('unexpected asset')
     } },
   }
-  const request = (path: string, method: string) => demo.fetch(new Request('https://demo.helpbox.live' + path, {
+  const request = (path: string, method: string) => demo.fetch(new Request('https://box.helpbox.live' + path, {
     method,
     body: method === 'POST' ? JSON.stringify({ role: 'agent', room_name: 'untrusted' }) : undefined,
   }), env, {} as ExecutionContext)
 
   const home = await demo.fetch(new Request('https://demo.helpbox.live/'), env, {} as ExecutionContext)
   assert.equal(await home.text(), 'web interface')
+  assert.equal((await request('/', 'GET')).status, 404)
   assert.equal((await request('/calls', 'GET')).status, 405)
   const response = await request('/calls', 'POST')
   assert.equal(response.status, 201)

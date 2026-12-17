@@ -13,6 +13,7 @@
     "SUPABASE_URL": "https://yhhvevnliwftpodmcdft.supabase.co"
   },
   "routes": [
+    { "pattern": "box.helpbox.live", "custom_domain": true },
     { "pattern": "demo.helpbox.live", "custom_domain": true },
     { "pattern": "staff.demo.helpbox.live", "custom_domain": true }
   ],

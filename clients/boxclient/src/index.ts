@@ -16,7 +16,7 @@ export class BoxApiError extends Error {
 }
 
 export async function createBoxCall(
-  apiUrl = 'https://demo.helpbox.live',
+  apiUrl = 'https://box.helpbox.live',
   fetchImpl: typeof fetch = globalThis.fetch,
 ): Promise<BoxCall> {
   let response: Response
