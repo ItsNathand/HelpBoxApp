@@ -17,7 +17,7 @@
     "test": "node --test cloud/tests/*.test.ts",
     "test:browser": "node cloud/tests/browser.mjs && node --test cloud/tests/demo-invitation.mjs",
     "test:cloud": "npm test && npm run build --workspace=client --workspace=staff --workspace=demo-integration --workspace=sncf-integration --workspace=via-integration && npm run test:browser",
-    "test:embedded": "cargo test --locked --manifest-path cloud/embedded/Cargo.toml",
+    "test:embedded": "cargo test --locked --manifest-path embedded/Cargo.toml",
     "test:all": "npm run test:cloud && npm run test:embedded",
     "lint": "oxlint cloud/clients/webclient cloud/clients/staffclient cloud/clients/boxclient cloud/clients/backend/src cloud/integrations cloud/tests"
   },

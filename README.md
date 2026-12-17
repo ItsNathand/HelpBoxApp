@@ -6,7 +6,7 @@ Simple layout:
 - `cloud/clients/staffclient/`: staff screens using the reusable client modules.
 - `cloud/clients/boxclient/`: physical box API client.
 - `cloud/clients/backend/`: token API implementation and deployment configuration.
-- `cloud/embedded/`: Rust kiosk client for creating a call through the box API.
+- `embedded/`: Rust kiosk client for creating a call through the box API.
 - `cloud/integrations/sncf/`, `cloud/integrations/via/`, and `cloud/integrations/demo/`: one brand config and logo with thin launchers for the shared apps.
 - `cloud/tests/`: API, room, translation, proxy, and browser checks.
 
@@ -29,6 +29,6 @@ Use the `backend` workspace for the shared backend used by the core apps. Each i
 
 For focused testing, run `npm run test:cloud` for cloud unit and browser checks, `npm run test:embedded` for the Rust client tests, or `npm run test:all` for both. The embedded tests use a local mock API and do not create real calls.
 
-Run the Rust kiosk client with `cargo run --release --manifest-path cloud/embedded/Cargo.toml`. It prints the call response as JSON; the short-lived token is on stdout, so keep it in memory and out of logs.
+Run the Rust kiosk client with `cargo run --release --manifest-path embedded/Cargo.toml`. It prints the call response as JSON; the short-lived token is on stdout, so keep it in memory and out of logs.
 
 Deploy an integration from its root with `npm run deploy --workspace <integration>-integration`. Set `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` as Worker secrets for each integration Worker. Frontend source remains shared in `cloud/clients/webclient/` and `cloud/clients/staffclient/`; integration build outputs live under `cloud/integrations/<integration>/dist/`.
