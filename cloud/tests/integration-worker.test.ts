@@ -22,6 +22,12 @@ test('one integration worker serves client and staff apps on their configured ho
 
   const client = await worker.fetch(new Request('https://via.helpbox.live/call/room'), env, ctx)
   assert.equal(await client.text(), '/client/index.html')
+  const clientAlias = await worker.fetch(new Request('https://via.helpbox.live/client/?source=test'), env, ctx)
+  assert.equal(clientAlias.status, 307)
+  assert.equal(clientAlias.headers.get('Location'), 'https://via.helpbox.live/?source=test')
+  const callAlias = await worker.fetch(new Request('https://via.helpbox.live/client/call/room'), env, ctx)
+  assert.equal(callAlias.status, 307)
+  assert.equal(callAlias.headers.get('Location'), 'https://via.helpbox.live/call/room')
   const staff = await worker.fetch(new Request('https://staff-via.helpbox.live/'), env, ctx)
   assert.equal(await staff.text(), '/staff/index.html')
   const asset = await worker.fetch(new Request('https://via.helpbox.live/assets/logo.svg'), env, ctx)

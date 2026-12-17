@@ -11,8 +11,9 @@ export function createIntegrationWorker(roomPrefix: string, existingStaff?: stri
   return {
     async fetch(request: Request, env: WorkerBindings, ctx: ExecutionContext) {
       const url = new URL(request.url)
+      const isStaff = url.hostname === new URL(env.AGENT_URL).hostname
       if (existingStaff && (url.pathname === '/calls' || url.pathname === '/staff-session')) {
-        if (url.hostname !== new URL(env.AGENT_URL).hostname) return new Response(null, { status: 404 })
+        if (!isStaff) return new Response(null, { status: 404 })
         return api.fetch(request, env, ctx)
       }
       if (url.pathname === '/token' || url.pathname === '/health/supabase') {
@@ -29,7 +30,13 @@ export function createIntegrationWorker(roomPrefix: string, existingStaff?: stri
         return new Response('Not found', { status: 404 })
       }
 
-      const role = url.hostname === new URL(env.AGENT_URL).hostname ? 'staff' : 'client'
+      if (!isStaff && (url.pathname === '/client' || url.pathname.startsWith('/client/'))) {
+        const target = new URL(url)
+        target.pathname = url.pathname.slice('/client'.length) || '/'
+        return Response.redirect(target.href, 307)
+      }
+
+      const role = isStaff ? 'staff' : 'client'
       const assetUrl = new URL(url)
       assetUrl.pathname = `/${role}${url.pathname}`
       const asset = await env.ASSETS.fetch(new Request(assetUrl, request))
