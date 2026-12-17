@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { callUrl, rooms } from './call-url.ts'
+import { config } from './config.ts'
 import { t } from './labels.ts'
 import { parseSession } from './session.ts'
 import type { CallResult, Session } from './session.ts'
@@ -54,6 +55,7 @@ export function useSession(role: CallRole, accessToken?: string) {
         },
         body: JSON.stringify({
           ...(isAgent || mode === 'join' ? { room_name: room } : {}),
+          room_prefix: config.roomPrefix,
           participant_name: isAgent ? t.agentName : t.clientName,
           role,
         }),

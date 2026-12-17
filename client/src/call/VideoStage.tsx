@@ -12,10 +12,9 @@ export default function VideoStage({ call, children, participantLabel, showLocal
   allowFullscreen?: boolean
 }) {
   const stage = useRef<HTMLDivElement>(null)
-  const [canFullscreen, setCanFullscreen] = useState(false)
   const [fullscreen, setFullscreen] = useState(false)
+  const canFullscreen = typeof document.documentElement.requestFullscreen === 'function'
   useEffect(() => {
-    setCanFullscreen(typeof document.documentElement.requestFullscreen === 'function')
     const update = () => setFullscreen(document.fullscreenElement === stage.current)
     document.addEventListener('fullscreenchange', update)
     return () => document.removeEventListener('fullscreenchange', update)

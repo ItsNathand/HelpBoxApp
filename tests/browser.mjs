@@ -66,6 +66,14 @@ try {
     const clientBase = await serve(pair.client, pair.backend)
     const staffBase = await serve(pair.staff, pair.backend)
     const context = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 }, permissions: ['camera', 'microphone'] })
+    if (!live) {
+      await context.route('**/auth/v1/user', route => route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: '{}',
+      }))
+      await context.addInitScript(() => sessionStorage.setItem('helpbox.staff.access-token', 'offline-browser-test'))
+    }
     const client = await context.newPage(), staff = await context.newPage()
     const errors = [], assetErrors = []
     for (const page of [client, staff]) {

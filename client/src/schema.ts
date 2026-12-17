@@ -9,6 +9,8 @@ export interface AppConfig {
   logo?: { src: string; alt: string }
   roomPrefix: string
   assistanceUrl?: LocalizedUrl
+  requestMediaOnEntry?: boolean
+  demoPreview?: { image: string; name: string }
   waitingImage?: string
   waitingLink?: LocalizedUrl
   callLayout?: 'standard' | 'document'

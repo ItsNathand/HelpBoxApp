@@ -8,6 +8,10 @@ export default function Welcome({ controller }: { controller: SessionController 
   const generalAssistanceUrl = config.assistanceUrl ? localizedUrl(config.assistanceUrl) : undefined
   if (message === t.ended) return <section className="welcome call-ended">
     <div className="welcome-heading" role="status">
+      <svg className="complete-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="10" />
+        <path d="M7.5 12l3 3 6-6" />
+      </svg>
       <h1>{t.callEndedTitle}</h1>
       <p className="intro">{t.callEndedNote}</p>
     </div>

@@ -5,9 +5,11 @@ import { AccessToken } from 'livekit-server-sdk'
 import { createRoomCodec } from '../../client/src/rooms.ts'
 import { checkSupabaseConnection, verifySupabaseAccessToken } from './supabase.ts'
 
-export function createTokenApp(roomPrefix: string) {
+export function createTokenApp(roomPrefix: string | string[]) {
   const app = new Hono<{ Bindings: Env }>()
-  const rooms = createRoomCodec(roomPrefix)
+  const roomPrefixes = Array.isArray(roomPrefix) ? roomPrefix : [roomPrefix]
+  const codecs = new Map(roomPrefixes.map(prefix => [prefix, createRoomCodec(prefix)]))
+  const defaultRoomPrefix = roomPrefixes[0]
 
   app.get('/', (c) => c.json({ status: 'Backend online' }))
 
@@ -48,6 +50,12 @@ export function createTokenApp(roomPrefix: string) {
         return c.json({ error: 'A valid staff session is required' }, 401)
       }
     }
+
+    const requestedPrefix = 'room_prefix' in body ? body.room_prefix : defaultRoomPrefix
+    if (typeof requestedPrefix !== 'string' || !codecs.has(requestedPrefix)) {
+      return c.json({ error: 'Invalid room prefix' }, 400)
+    }
+    const rooms = codecs.get(requestedPrefix)!
 
     // A new call gets a fresh room; invitations join an existing room in this integration.
     const room = 'room_name' in body ? body.room_name : rooms.create()

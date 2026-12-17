@@ -4,7 +4,7 @@ export default {
   "en": {
     "waitingAd": "Explore VIA Rail",
     "showDocument": "Show a document on camera",
-    "generalAssistanceNote": "Find answers and support from VIA Rail."
+    "generalAssistanceNote": "VIA Rail support"
   },
   "fr": {
     "waitingAd": "Découvrir VIA Rail",

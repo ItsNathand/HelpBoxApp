@@ -15,9 +15,9 @@ const clientDesign = {
   waitTimeFormat: 'minutes',
   collapsibleInvite: true,
   labels: {
-    en: { generalAssistanceNote: 'Find answers and support from SNCF Connect.' },
-    fr: { generalAssistanceNote: 'Consultez l’aide et les réponses de SNCF Connect.' },
-    pl: { generalAssistanceNote: 'Znajdź odpowiedzi i wsparcie SNCF Connect.' },
+    en: { generalAssistanceNote: 'SNCF Connect support' },
+    fr: { generalAssistanceNote: 'Assistance SNCF Connect' },
+    pl: { generalAssistanceNote: 'Pomoc SNCF Connect' },
   },
 } satisfies Partial<AppConfig>
 

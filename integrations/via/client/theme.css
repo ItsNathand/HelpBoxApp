@@ -14,3 +14,5 @@
 .integration-waiting { aspect-ratio: 16/9; align-items: center; justify-content: center; flex-direction: column; gap: 12px; background: #fff3bb; }
 .integration-waiting img { width: 50%; }
 .integration-waiting a { color: inherit; font-weight: 700; }
+.client-call-status { background: #fff5cd; }
+.camera-preview .camera-toggle[data-lk-enabled='false'] { color: var(--navy); }

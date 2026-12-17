@@ -1,19 +1,15 @@
 import { useEffect, useState } from 'react'
-import { config } from '../config.ts'
 import { t } from '../labels.ts'
 
-export default function WaitTimer({ active = true }: { active?: boolean }) {
-  const [seconds, setSeconds] = useState(0)
+export default function WaitTimer({ started, duration, live }: { started: number; duration: number; live: boolean }) {
+  const [now, setNow] = useState(Date.now)
   useEffect(() => {
-    if (!active) return
-    const started = Date.now()
-    const interval = window.setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000)
+    const interval = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(interval)
-  }, [active])
-  if (!active) return <span className="wait-timer is-skeleton" aria-hidden="true"><span /><span /></span>
-  const minutes = Math.floor(seconds / 60)
-  const time = config.waitTimeFormat === 'minutes'
-    ? minutes === 0 ? '<1 min' : `${minutes} min`
-    : `${String(minutes).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`
-  return <span className="wait-timer" role="timer"><span>{t.elapsed}</span> {time}</span>
+  }, [])
+  const seconds = Math.max(0, Math.floor((now - started) / 1000))
+  const elapsed = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
+  return <span className="wait-timer" role="timer">
+    {live ? `${t.elapsed} · ${elapsed}` : `${t.videoIn} ${Math.max(0, duration / 1000 - seconds)} s`}
+  </span>
 }

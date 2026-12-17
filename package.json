@@ -10,10 +10,8 @@
     "integrations/sncf/staff",
     "integrations/via/client",
     "integrations/via/staff",
-    "integrations/via/backend",
     "integrations/demo/client",
-    "integrations/demo/staff",
-    "integrations/demo/backend"
+    "integrations/demo/staff"
   ],
   "scripts": {
     "build": "npm run build --workspaces",

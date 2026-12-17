@@ -16,7 +16,7 @@
   "services": [
     {
       "binding": "BACKEND",
-      "service": "via-backend"
+      "service": "sncf-backend"
     }
   ],
   "vars": {
