@@ -1,12 +1,10 @@
 {
-  "name": "via-staff",
+  "name": "demo-integration",
   "private": true,
-  "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit -p tsconfig.json && vite build",
-    "preview": "vite preview",
+    "dev": "vite --config vite.config.ts",
+    "build": "vite build --config vite.config.ts --mode client && vite build --config vite.config.ts --mode staff",
     "deploy": "npm run build && wrangler deploy --config wrangler.jsonc",
     "check": "npm run build && wrangler deploy --dry-run --config wrangler.jsonc"
   }

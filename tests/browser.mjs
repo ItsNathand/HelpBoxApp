@@ -8,15 +8,15 @@ import { fileURLToPath } from 'node:url'
 const root = fileURLToPath(new URL('../', import.meta.url))
 const live = process.env.HELPBOX_LIVE_TESTS === '1'
 const pairs = [
-  { name: 'core', client: 'client', staff: 'staff', backend: 'https://sncf.helpbox.live', prefix: 'helpbox-test-', clientOrigin: 'http://127.0.0.1:4182' },
-  { name: 'sncf', client: 'integrations/sncf/client', staff: 'integrations/sncf/staff', backend: 'https://sncf.helpbox.live', prefix: 'helpbox-test-', clientOrigin: 'https://sncf.helpbox.live' },
-  { name: 'via', client: 'integrations/via/client', staff: 'integrations/via/staff', backend: 'https://via.helpbox.live', prefix: 'helpbox-via-', clientOrigin: 'https://via.helpbox.live' },
+  { name: 'core', client: 'client/dist', staff: 'staff/dist', backend: 'https://sncf.helpbox.live', prefix: 'helpbox-test-', clientOrigin: 'http://127.0.0.1:4182' },
+  { name: 'sncf', client: 'integrations/sncf/dist/client', staff: 'integrations/sncf/dist/staff', backend: 'https://sncf.helpbox.live', prefix: 'helpbox-test-', clientOrigin: 'https://sncf.helpbox.live' },
+  { name: 'via', client: 'integrations/via/dist/client', staff: 'integrations/via/dist/staff', backend: 'https://via.helpbox.live', prefix: 'helpbox-via-', clientOrigin: 'https://via.helpbox.live' },
 ]
 const contentTypes = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.ttf': 'font/ttf', '.txt': 'text/plain' }
 const servers = []
 
 async function serve(directory, backend) {
-  const dist = resolve(root, directory, 'dist')
+  const dist = resolve(root, directory)
   const server = createServer(async (request, response) => {
     try {
       if (request.url === '/token') {

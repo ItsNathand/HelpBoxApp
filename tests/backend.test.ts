@@ -42,3 +42,22 @@ for (const prefix of ['helpbox-test-', 'helpbox-via-']) {
     assert.equal((await post({}, { ...credentials, LIVEKIT_API_SECRET: '' })).status, 503)
   })
 }
+
+test('one backend app creates rooms for each configured integration prefix', async () => {
+  const app = createTokenApp(['helpbox-test-', 'helpbox-via-', 'helpbox-demo-'])
+  for (const prefix of ['helpbox-test-', 'helpbox-via-', 'helpbox-demo-']) {
+    const response = await app.request('/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ room_prefix: prefix }),
+    }, credentials)
+    assert.equal(response.status, 201)
+    assert.ok(createRoomCodec(prefix).isRoom((await response.json()).room_name))
+  }
+  const invalid = await app.request('/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ room_prefix: 'helpbox-other-' }),
+  }, credentials)
+  assert.equal(invalid.status, 400)
+})

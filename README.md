@@ -21,8 +21,8 @@ npm run dev --workspace staff
 
 Run those dev commands in separate terminals. Customer/staff ports are 4182/4183; `/token` proxies to port 8787 or `HELPBOX_BACKEND_URL`. Put `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `SUPABASE_URL`, and `SUPABASE_SECRET_KEY` in `backend/.dev.vars`. The backend exposes `/health/supabase` to check the Supabase REST API connection. Keep the Supabase key server-side.
 
-Use the `backend` workspace to deploy `sncf-backend`. Other integration workspaces are `sncf-client`, `sncf-staff`, `via-client`, `via-staff`, `demo-client`, and `demo-staff`. Every integration frontend binds to the same main backend. Staff sign-in uses Supabase email/password authentication; create staff accounts in Supabase Auth. Demo runs at `demo.helpbox.live` with staff at `staff.demo.helpbox.live`.
+Use the `backend` workspace for the shared backend used by the core apps. Each integration workspace contains only its brand configuration, assets, and one Cloudflare Worker that serves the shared client/staff apps and its configured backend. Staff sign-in uses Supabase email/password authentication; create staff accounts in Supabase Auth. Demo runs at `demo.helpbox.live` with staff at `staff.demo.helpbox.live`.
 
 `npm run check` runs lint, 15 automated tests, workspace builds and typechecks, and frontend deployment dry runs. `npm run test:browser` checks layout, assets, translations, and error recovery. Use `HELPBOX_LIVE_TESTS=1 npm run test:browser` for real LiveKit calls.
 
-Deploy the main `backend` before the integration frontends. Frontend Cloudflare build roots are `/integrations/<integration>/<role>`.
+Deploy an integration from its root with `npm run deploy --workspace <integration>-integration`. Set `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` as Worker secrets for each integration Worker. Frontend source remains shared in `client/` and `staff/`; integration build outputs live under `integrations/<integration>/dist/`.

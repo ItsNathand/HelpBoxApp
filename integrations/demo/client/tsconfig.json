@@ -1,7 +1,0 @@
-{
-  "extends": "../../../tsconfig.frontend.json",
-  "include": [
-    "main.tsx",
-    "../config.ts"
-  ]
-}

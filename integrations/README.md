@@ -1,5 +1,5 @@
 # Integrations
 
-Each integration contains one config, its logo, and thin client/staff launchers with Cloudflare settings.
+Each integration contains brand configuration, any brand-specific assets/styles, a small Worker entrypoint, and one Wrangler config.
 
-The launchers import the regular apps from the root `client/` and `staff/` folders. Integration behavior stays in those core apps. A small backend wrapper sets the integration room prefix when it needs its own Worker.
+The single Worker for each integration serves the shared client and staff apps from the root `client/` and `staff/` folders, and routes API calls to the shared backend implementation. The client and staff hostnames both point to that same Worker.

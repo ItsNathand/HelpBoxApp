@@ -8,6 +8,7 @@ import { checkSupabaseConnection, verifySupabaseAccessToken } from './supabase.t
 export function createTokenApp(roomPrefix: string | string[]) {
   const app = new Hono<{ Bindings: Env }>()
   const roomPrefixes = Array.isArray(roomPrefix) ? roomPrefix : [roomPrefix]
+  if (roomPrefixes.length === 0) throw new Error('At least one room prefix is required')
   const codecs = new Map(roomPrefixes.map(prefix => [prefix, createRoomCodec(prefix)]))
   const defaultRoomPrefix = roomPrefixes[0]
 
@@ -52,10 +53,8 @@ export function createTokenApp(roomPrefix: string | string[]) {
     }
 
     const requestedPrefix = 'room_prefix' in body ? body.room_prefix : defaultRoomPrefix
-    if (typeof requestedPrefix !== 'string' || !codecs.has(requestedPrefix)) {
-      return c.json({ error: 'Invalid room prefix' }, 400)
-    }
-    const rooms = codecs.get(requestedPrefix)!
+    const rooms = typeof requestedPrefix === 'string' ? codecs.get(requestedPrefix) : undefined
+    if (!rooms) return c.json({ error: 'Invalid room prefix' }, 400)
 
     // A new call gets a fresh room; invitations join an existing room in this integration.
     const room = 'room_name' in body ? body.room_name : rooms.create()

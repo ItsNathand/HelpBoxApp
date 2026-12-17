@@ -13,12 +13,17 @@ const contentTypes: Record<string, string> = {
 }
 
 // Every app gets common assets, then brand assets, then app-specific overrides.
-function integrationAssets(): Plugin {
+function integrationAssets(publicDirectories: string[] = [], theme?: string): Plugin {
   let directories: string[]
   return {
     name: 'helpbox-integration-assets',
     configResolved(config) {
-      directories = [resolve(publicDir), resolve(config.root, '../public'), resolve(config.root, 'public')]
+      directories = [
+        resolve(publicDir),
+        resolve(config.root, '../public'),
+        resolve(config.root, 'public'),
+        ...publicDirectories.map(directory => resolve(directory)),
+      ]
     },
     configureServer(server) {
       server.middlewares.use(async (request, response, next) => {
@@ -37,6 +42,10 @@ function integrationAssets(): Plugin {
         } catch { next() }
       })
     },
+    transformIndexHtml(html) {
+      if (!theme) return html
+      return html.replace('</head>', '<link rel="stylesheet" href="/assets/integration-theme.css"></head>')
+    },
     async generateBundle() {
       const files = new Map<string, string>()
       for (const directory of directories) {
@@ -48,16 +57,40 @@ function integrationAssets(): Plugin {
         }
       }
       for (const [fileName, path] of files) this.emitFile({ type: 'asset', fileName, source: await readFile(path) })
+      if (theme) {
+        this.emitFile({
+          type: 'asset',
+          fileName: 'assets/integration-theme.css',
+          source: await readFile(theme),
+        })
+      }
     },
   }
 }
 
-export function frontendConfig(role: 'client' | 'staff', config: Partial<AppConfig> = {}, urls?: AppUrls) {
+interface FrontendOptions {
+  root?: string
+  outDir?: string
+  publicDirectories?: string[]
+  theme?: string
+}
+
+export function frontendConfig(
+  role: 'client' | 'staff',
+  config: Partial<AppConfig> = {},
+  urls?: AppUrls,
+  options: FrontendOptions = {},
+) {
   const development = process.env.NODE_ENV === 'development'
   return defineConfig({
+    root: options.root,
     publicDir,
-    build: { copyPublicDir: false },
-    plugins: [react(), integrationAssets()],
+    build: {
+      copyPublicDir: false,
+      outDir: options.outDir,
+      emptyOutDir: options.outDir ? true : undefined,
+    },
+    plugins: [react(), integrationAssets(options.publicDirectories, options.theme)],
     resolve: { dedupe: ['react', 'react-dom', 'livekit-client', '@livekit/components-react'] },
     define: {
       __HELPBOX_CONFIG__: JSON.stringify(config),
@@ -73,5 +106,29 @@ export function frontendConfig(role: 'client' | 'staff', config: Partial<AppConf
       fs: { allow: [repository] },
       proxy: { '/token': process.env.HELPBOX_BACKEND_URL || 'http://127.0.0.1:8787' },
     },
+  })
+}
+
+export function integrationViteConfig(input: {
+  root: string
+  client: Partial<AppConfig>
+  staff: Partial<AppConfig>
+  urls: AppUrls
+  clientTheme?: string
+  staffTheme?: string
+}) {
+  return defineConfig(({ mode }) => {
+    const role = mode === 'staff' ? 'staff' : 'client'
+    return frontendConfig(
+      role,
+      input[role],
+      input.urls,
+      {
+        root: resolve(repository, role),
+        outDir: resolve(input.root, 'dist', role),
+        publicDirectories: [resolve(input.root, 'public')],
+        theme: role === 'client' ? input.clientTheme : input.staffTheme,
+      },
+    )
   })
 }

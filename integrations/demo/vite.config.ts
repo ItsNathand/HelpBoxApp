@@ -1,0 +1,13 @@
+import { fileURLToPath } from 'node:url'
+import { integrationViteConfig } from '../../client/vite.ts'
+import { clientConfig, staffConfig, urls } from './config.ts'
+
+const root = fileURLToPath(new URL('.', import.meta.url))
+
+export default integrationViteConfig({
+  root,
+  client: clientConfig,
+  staff: staffConfig,
+  urls,
+  clientTheme: fileURLToPath(new URL('./theme-client.css', import.meta.url)),
+})
