@@ -6,7 +6,7 @@ import { signInWithPassword, isValidSession, endStaffSession } from '../../webcl
 const french = navigator.language.toLowerCase().startsWith('fr')
 export const localTestAccessToken = 'local-staff-test'
 
-export default function StaffAuth({ onSuccess }: { onSuccess: (accessToken: string) => void }) {
+export default function StaffAuth({ onSuccess, onBack }: { onSuccess: (accessToken: string) => void, onBack?: () => void }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -64,6 +64,9 @@ export default function StaffAuth({ onSuccess }: { onSuccess: (accessToken: stri
     <h1 id="staff-auth-title">{french ? 'Connexion agent' : 'Staff login'}</h1>
     <p>{french ? 'Connectez-vous pour répondre aux appels vidéo.' : 'Sign in to answer video calls.'}</p>
     {form}
+    <button className="desk-back" type="button" onClick={onBack}>
+      {french ? 'Retour à l’accueil agent' : 'Back to staff entry'} <span aria-hidden="true">↗</span>
+    </button>
   </section>
 
   return <main className="staff-auth-page">

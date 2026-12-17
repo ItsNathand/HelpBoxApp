@@ -29,8 +29,7 @@ export function StaffEntry({ signIn }: { signIn: (token: string) => void }) {
   const [login, setLogin] = useState(false)
   if (login) return <main className="desk-login">
     <header><button type="button" aria-label={french ? 'Retour' : 'Back'} onClick={() => setLogin(false)}><Logo /></button></header>
-    <StaffAuth onSuccess={signIn} />
-    <ClientSupport />
+    <StaffAuth onSuccess={signIn} onBack={() => setLogin(false)} />
   </main>
   return <main className="staff-entry">
     <div>
@@ -38,8 +37,8 @@ export function StaffEntry({ signIn }: { signIn: (token: string) => void }) {
       <section>
         <h1>{french ? 'Espace agent' : 'Staff only'}</h1>
       </section>
+      <button onClick={() => setLogin(true)}>{french ? 'Connexion' : 'Staff login'}</button>
       <ClientSupport />
-      <button onClick={() => setLogin(true)}>{french ? 'Connexion' : 'Staff Login'}</button>
     </div>
   </main>
 }
@@ -66,19 +65,24 @@ export function StaffDesk({ token, signOut }: { token: string; signOut: () => vo
       {!session && <button className="desk-switch" disabled={busy} role="switch" aria-checked={available}
         onClick={() => setAvailable(!available)}>{status}<i /></button>}
       <div className="desk-rail">
-      <details className="desk-account">
-        <summary aria-label={french ? 'Compte' : 'Account'}>{initials(token)}</summary>
-        <button onClick={signOut}>{french ? 'Se déconnecter' : 'Sign out'}</button>
-      </details>
-      <nav aria-label={french ? 'Accès rapide' : 'Shortcuts'}>
-        {(session ? [['video',french ? 'Vidéo' : 'Video'],['documents','Documents'],['desk-notes','Notes']] :
-          [['queue',french ? 'Appels' : 'Call queue'],['updates',french ? 'Infos trafic' : 'Updates']]).map(([id,label]) =>
-          <button key={id} onClick={() => {
-            const target = document.getElementById(id)
-            target?.scrollIntoView({ block: 'center' })
-            target?.focus({preventScroll:true})
-          }}>{label}</button>)}
-      </nav>
+        <details className="desk-account">
+          <summary aria-label={french ? 'Compte' : 'Account'}>{initials(token)}</summary>
+          <nav aria-label={french ? 'Accès rapide' : 'Shortcuts'}>
+            {(session ? [['video',french ? 'Vidéo' : 'Video'],['documents','Documents'],['desk-notes','Notes']] :
+              [['queue',french ? 'Appels' : 'Call queue'],['updates',french ? 'Infos équipe' : 'Staff updates']]).map(([id,label]) =>
+              <button key={id} onClick={event => {
+                event.currentTarget.closest('details')?.removeAttribute('open')
+                const target = document.getElementById(id)
+                target?.scrollIntoView({ block: 'center' })
+                target?.focus({ preventScroll: true })
+              }}>{label}</button>)}
+            <button onClick={signOut}>{french ? 'Se déconnecter' : 'Sign out'}</button>
+          </nav>
+        </details>
+        <section className="desk-messages" data-in-call={Boolean(session)}>
+          <h2>Messages</h2>
+          {!session && !manual && message && <p>{message}</p>}
+        </section>
       </div>
     </header>
     {session ? <Suspense fallback={<p className="desk-loading" role="status">{t.connecting}</p>}>
@@ -86,7 +90,6 @@ export function StaffDesk({ token, signOut }: { token: string; signOut: () => vo
     </Suspense> : <div className="desk-grid">
       <section id="queue" tabIndex={-1}>
         <h1 className="desk-queue">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2145e6" strokeWidth="2"><path d="M3 6h12v12H3Z M15 10l6-3v10l-6-3Z"/></svg>
           {french ? 'File d’attente' : 'Call queue'}
         </h1>
         {!available ? <>
@@ -114,15 +117,14 @@ export function StaffDesk({ token, signOut }: { token: string; signOut: () => vo
           </button>
         </> : <>
           <CallQueue token={token} disabled={busy} answer={controller.answer} />
-          {message && <p role="status">{message}</p>}
+          {message && <p className="desk-inline-status" role="status">{message}</p>}
           <button className="desk-manual" disabled={busy} onClick={() => setManual(true)}>
             {french ? 'Rejoindre avec un code' : 'Join by code'}
           </button>
         </>}
       </section>
       <section id="updates" tabIndex={-1}>
-        <h2>{french ? 'Infos trafic' : 'Service updates'}</h2>
-        <p>{french ? 'Avis de démonstration pour les agents' : 'Demo notices for support agents'}</p>
+        <h2>{french ? 'Infos équipe' : 'Staff updates'}</h2>
         {updates.map(([tag, title, body]) => <article key={tag}>
           <span>{tag}</span><h3>{title}</h3><p>{body}</p>
         </article>)}

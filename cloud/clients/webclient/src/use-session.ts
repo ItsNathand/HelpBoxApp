@@ -109,7 +109,7 @@ export function useSession(role: CallRole, accessToken?: string) {
       setSession(null)
       setCode(result === 'failed' ? session?.room_name || '' : '')
       setMode(isAgent || result === 'failed' ? 'join' : 'start')
-      setMessage(config.demoClient && result === 'ended' ? '' : t[result])
+      setMessage(t[result])
       // A retry uses the same room, so refreshing must keep its invitation.
       if (!(config.demoClient && result === 'failed')) history.replaceState(null, '', '/')
     })
