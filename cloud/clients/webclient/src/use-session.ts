@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { armConnectionChime, releaseConnectionChime } from './call/connection-chime.ts'
@@ -31,10 +31,19 @@ export function useSession(role: CallRole, accessToken?: string) {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const pending = useRef<AbortController | null>(null)
+  const activeSession = useRef<Session | null>(null)
+  const finishRef = useRef<(result: CallResult) => void>(() => {})
 
-  useEffect(() => () => {
-    pending.current?.abort()
-    releaseConnectionChime()
+  useEffect(() => {
+    const onPopState = () => {
+      if (activeSession.current) finishRef.current('ended')
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => {
+      window.removeEventListener('popstate', onPopState)
+      pending.current?.abort()
+      releaseConnectionChime()
+    }
   }, [])
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -87,7 +96,8 @@ export function useSession(role: CallRole, accessToken?: string) {
       }
       const result = parseSession(await response.json(), rooms.isRoom)
       if (controller.signal.aborted) return
-      history.replaceState(null, '', callUrl(result.room_name, role).pathname)
+      history.pushState(null, '', callUrl(result.room_name, role).pathname)
+      activeSession.current = result
       // Keep the demo loader on screen while the lazy call bundle loads.
       // A deferred view transition would clear busy before mounting the fallback.
       if (config.demoClient && !isAgent) setSession(result)
@@ -103,7 +113,8 @@ export function useSession(role: CallRole, accessToken?: string) {
     }
   }
 
-  function finish(result: CallResult) {
+  const finish = useCallback((result: CallResult) => {
+    activeSession.current = null
     releaseConnectionChime()
     updateScreen(() => {
       setSession(null)
@@ -113,7 +124,8 @@ export function useSession(role: CallRole, accessToken?: string) {
       // A retry uses the same room, so refreshing must keep its invitation.
       if (!(config.demoClient && result === 'failed')) history.replaceState(null, '', '/')
     })
-  }
+  }, [isAgent, session])
+  useEffect(() => { finishRef.current = finish }, [finish])
 
   function toggleMode() {
     updateScreen(() => {

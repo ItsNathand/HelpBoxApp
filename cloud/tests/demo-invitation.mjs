@@ -68,3 +68,31 @@ test('leaving a demo call shows the completion screen until the caller returns h
     await browser.close()
   }
 })
+
+test('browser back ends an active demo call', async () => {
+  const dist = new URL('../integrations/demo/dist/client/', import.meta.url)
+  const origin = 'https://demo.helpbox.live'
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage({ locale: 'en-US' })
+    await page.routeWebSocket('wss://signal.test/**', () => {})
+    await page.route('**/*', route => {
+      const { pathname } = new URL(route.request().url())
+      if (pathname === '/token') return route.fulfill({ json: {
+        room_name: 'helpbox-demo-' + crypto.randomUUID(),
+        participant_token: 'test-token',
+        server_url: 'wss://signal.test',
+      } })
+      const file = pathname.startsWith('/assets/') ? pathname.slice(1) : 'index.html'
+      return route.fulfill({ path: fileURLToPath(new URL(file, dist)) })
+    })
+    await page.goto(origin)
+    await page.getByRole('button', { name: 'Call an agent', exact: true }).click()
+    await page.getByRole('button', { name: 'Leave call', exact: true }).waitFor()
+    await page.evaluate(() => history.back())
+    await page.getByRole('heading', { name: 'Call ended.', exact: true }).waitFor()
+    assert.equal(page.url(), origin + '/')
+  } finally {
+    await browser.close()
+  }
+})
