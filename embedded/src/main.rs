@@ -1,0 +1,115 @@
+use reqwest::blocking::Client;
+use reqwest::header::ACCEPT;
+use serde::{Deserialize, Serialize};
+use std::env;
+use std::error::Error;
+use std::io::{self, Write};
+use std::time::Duration;
+
+const DEFAULT_API_URL: &str = "https://box.demo.helpbox.live";
+
+#[derive(Deserialize, Serialize)]
+struct BoxCall {
+    id: String,
+    url: String,
+    token: String,
+}
+
+fn create_box_call(client: &Client, api_url: &str) -> Result<BoxCall, Box<dyn Error>> {
+    let endpoint = format!("{}/calls", api_url.trim_end_matches('/'));
+    let response = client
+        .post(endpoint)
+        .header(ACCEPT, "application/json")
+        .send()?;
+
+    if !response.status().is_success() {
+        return Err(
+            io::Error::other(format!("box API returned HTTP {}", response.status())).into(),
+        );
+    }
+
+    Ok(response.json()?)
+}
+
+fn run() -> Result<(), Box<dyn Error>> {
+    let api_url = match env::var("HELPBOX_BOX_API_URL") {
+        Ok(url) => url,
+        Err(env::VarError::NotPresent) => DEFAULT_API_URL.to_owned(),
+        Err(error) => return Err(error.into()),
+    };
+    let client = Client::builder()
+        .connect_timeout(Duration::from_secs(5))
+        .timeout(Duration::from_secs(15))
+        .build()?;
+    let call = create_box_call(&client, &api_url)?;
+
+    let mut stdout = io::stdout().lock();
+    serde_json::to_writer(&mut stdout, &call)?;
+    stdout.write_all(b"\n")?;
+    Ok(())
+}
+
+fn main() {
+    if let Err(error) = run() {
+        eprintln!("helpbox-embedded: {error}");
+        std::process::exit(1);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::{BufRead, BufReader};
+    use std::net::TcpListener;
+    use std::thread;
+
+    #[test]
+    fn posts_to_calls_without_a_body_and_parses_the_response() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let server = thread::spawn(move || {
+            let (stream, _) = listener.accept().unwrap();
+            let mut reader = BufReader::new(stream);
+            let mut request_line = String::new();
+            reader.read_line(&mut request_line).unwrap();
+            assert!(request_line.starts_with("POST /calls HTTP/"));
+
+            let mut headers = Vec::new();
+            loop {
+                let mut line = String::new();
+                reader.read_line(&mut line).unwrap();
+                if line == "\r\n" {
+                    break;
+                }
+                headers.push(line);
+            }
+            assert!(headers
+                .iter()
+                .any(|line| line.eq_ignore_ascii_case("accept: application/json\r\n")));
+            assert!(!headers
+                .iter()
+                .any(|line| line.to_ascii_lowercase().starts_with("transfer-encoding:")));
+            assert!(headers
+                .iter()
+                .filter_map(|line| line.strip_prefix("content-length:"))
+                .all(|value| value.trim() == "0"));
+
+            let mut stream = reader.into_inner();
+            let body = br#"{"id":"call-id","url":"wss://calls.example","token":"short-lived"}"#;
+            write!(
+                stream,
+                "HTTP/1.1 201 Created\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                body.len()
+            )
+            .unwrap();
+            stream.write_all(body).unwrap();
+        });
+
+        let client = Client::builder().build().unwrap();
+        let call = create_box_call(&client, &format!("http://{address}/")).unwrap();
+        assert_eq!(call.id, "call-id");
+        assert_eq!(call.url, "wss://calls.example");
+        assert_eq!(call.token, "short-lived");
+        server.join().unwrap();
+    }
+}

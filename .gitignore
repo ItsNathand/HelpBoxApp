@@ -4,3 +4,4 @@ dist/
 .cloudflare/
 .dev.vars*
 .env*
+/embedded/target/
