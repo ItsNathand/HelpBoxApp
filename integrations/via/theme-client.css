@@ -1,18 +1,32 @@
+@import './integration-layout.css';
+
 :root {
+  color: #24231f;
+  background: #faf7e9;
   --navy: #24231f;
   --accent: #62521a;
   --muted: #625a42;
   --border: #e6dbad;
-  --panel: linear-gradient(110deg, white, #fffbec);
+  --panel: linear-gradient(110deg, #fff, #fffbec);
   --primary: linear-gradient(140deg, #ffdb42, #f8bd16);
   --tile: #fff2c2;
+  --integration-divider: #625a42;
+  --integration-primary: linear-gradient(140deg, #ffdb42, #f8bd16);
+  --integration-primary-text: #24231f;
+  --integration-handset-filter: brightness(0);
+  --integration-action-shadow: 0 8px 24px #a8871626;
+  --integration-action-hover-shadow: 0 12px 28px #a8871633;
+  --integration-status-bg: #fff5cd;
+  --integration-badge-bg: #fffbec;
+  --integration-badge-color: #62521a;
+  --integration-online: #168824;
+  --integration-online-dot: #11781d;
+  --integration-active-bg: #ffdb42;
+  --integration-active-text: #24231f;
+  --integration-waiting-bg: #fff3bb;
+  --integration-waiting-link: #24231f;
+  --integration-sweep: linear-gradient(110deg, #f8bd16 12%, #ffdb42 46%, #fff2c2 68%, #fffbec 82%, #fff0 100%);
 }
+
 .integration-logo { height: 32px; }
-.home-call-action { color: var(--navy); }
-.home-handset { filter: brightness(0); }
-.call-badge { background: #fffbec; border-color: var(--border); }
-.integration-waiting { aspect-ratio: 16/9; align-items: center; justify-content: center; flex-direction: column; gap: 12px; background: #fff3bb; }
-.integration-waiting img { width: 50%; }
-.integration-waiting a { color: inherit; font-weight: 700; }
-.client-call-status { background: #fff5cd; }
 .camera-preview .camera-toggle[data-lk-enabled='false'] { color: var(--navy); }

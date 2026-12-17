@@ -1,0 +1,129 @@
+.app { max-width: 393px; }
+.brand-divider { background: var(--integration-divider, #000); }
+.client-call-status, .camera-preview { box-shadow: none; }
+.status-copy { line-height: 22px; }
+.call-action {
+  background: var(--integration-primary, linear-gradient(140deg, #002157 0%, #123d79 100%));
+  box-shadow: var(--integration-action-shadow, 0 14px 30px #00215724);
+}
+.call-action:hover:not(:disabled) {
+  box-shadow: var(--integration-action-hover-shadow, 0 18px 34px #00215730);
+}
+.home-call-action { color: var(--integration-primary-text, #fff); }
+.home-handset { filter: var(--integration-handset-filter, none); }
+.client-call-status { background: var(--integration-status-bg, #eee8ff); }
+.call-badge {
+  color: var(--integration-badge-color, #2046c5);
+  background: var(--integration-badge-bg, #fff);
+}
+.call-badge.online { color: var(--integration-online, #168824); }
+.call-badge.online::before {
+  background: var(--integration-online-dot, #11781d);
+  animation: none;
+}
+.client-call-screen .controls > button[data-lk-enabled='true'] {
+  background: var(--integration-active-bg, var(--navy));
+  color: var(--integration-active-text, #fff);
+}
+.waiting-promo {
+  animation: reveal-waiting-ad 500ms ease-in-out 5s both;
+}
+.waiting-ad, .demo-agent {
+  display: block;
+  width: 100%;
+  aspect-ratio: 337 / 190;
+  object-fit: cover;
+  border-radius: 0;
+}
+.demo-agent { width: min(100%, calc(231px + 106 * var(--space))); }
+.integration-waiting {
+  aspect-ratio: 337 / 190;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 12px;
+  border-radius: 0;
+  background: var(--integration-waiting-bg, #fff);
+}
+.integration-waiting img {
+  width: min(50%, 180px);
+  max-height: 60%;
+  object-fit: contain;
+}
+.integration-waiting a {
+  color: var(--integration-waiting-link, currentColor);
+  font-weight: 700;
+}
+.call-media .video-stage:not(:fullscreen) { border-radius: 0; }
+.attachments .combined-attachment {
+  flex-direction: column;
+  justify-content: center;
+  min-height: calc(84px + 38 * var(--space));
+  gap: 12px;
+  padding: 8px;
+  text-align: center;
+  border-radius: 20px;
+}
+.attachment-icons { display: flex; gap: 14px; }
+@keyframes reveal-waiting-ad {
+  from { opacity: 0; visibility: hidden; }
+  to { opacity: 1; visibility: visible; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .waiting-promo { animation-duration: 0s; }
+}
+.camera-preview .camera-toggle svg { stroke-width: 1; }
+.switch-camera:disabled { opacity: 1; }
+.standalone-leave svg { width: 22px; height: 22px; }
+.complete-icon { stroke-width: .9; }
+.camera-preview .camera-toggle[data-lk-enabled="false"] svg { transform: translate(2px, 1px); }
+.status-copy { transform: translateY(-1px); letter-spacing: -.3px; }
+.status-copy strong { letter-spacing: -.35px; }
+.call-badge { transform: translateY(-1px); }
+.assistance-arrow { margin-right: 5px; }
+.call-ended .intro { letter-spacing: 0; }
+.call-actions svg { stroke-width: 2; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .call-live .call-media {
+    position: relative;
+    animation: none;
+  }
+
+  .call-live .call-media > :is(.demo-agent, .video-stage:not(:fullscreen)) {
+    animation: reveal-agent 720ms cubic-bezier(.22, 1, .36, 1) both;
+  }
+
+  .call-live .call-media::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    z-index: 1;
+    width: min(100%, calc(231px + 106 * var(--space)));
+    aspect-ratio: 337 / 190;
+    background: var(--integration-sweep, linear-gradient(110deg, #2445e6 12%, #6864f6 46%, #c4b8ff 68%, #edf1ff 82%, #fff0 100%));
+    pointer-events: none;
+    animation: sweep-agent 720ms cubic-bezier(.22, 1, .36, 1) both;
+  }
+
+  .call-live .call-badge.online {
+    animation: signal-connected 640ms 160ms ease-out both;
+  }
+}
+
+@keyframes reveal-agent {
+  0%, 15% { opacity: 0; clip-path: inset(0 100% 0 0); }
+  82%, 100% { opacity: 1; clip-path: inset(0); }
+}
+
+@keyframes sweep-agent {
+  0% { opacity: 1; clip-path: inset(0 100% 0 0); transform: translateX(-50%); }
+  37% { opacity: 1; clip-path: inset(0 0 0 0); transform: translateX(-50%); }
+  100% { opacity: 0; clip-path: inset(0 0 0 100%); transform: translateX(-50%); }
+}
+
+@keyframes signal-connected {
+  from { box-shadow: 0 0 0 0 #16882455; }
+  to { box-shadow: 0 0 0 10px #16882400; }
+}

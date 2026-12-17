@@ -10,4 +10,5 @@ export default integrationViteConfig({
   staff: staffConfig,
   urls,
   clientTheme: fileURLToPath(new URL('./theme-client.css', import.meta.url)),
+  staffTheme: fileURLToPath(new URL('./theme-staff.css', import.meta.url)),
 })

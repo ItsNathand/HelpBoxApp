@@ -9,8 +9,9 @@ const root = fileURLToPath(new URL('../', import.meta.url))
 const live = process.env.HELPBOX_LIVE_TESTS === '1'
 const pairs = [
   { name: 'core', client: 'client/dist', staff: 'staff/dist', backend: 'https://sncf.helpbox.live', prefix: 'helpbox-test-', clientOrigin: 'http://127.0.0.1:4182' },
-  { name: 'sncf', client: 'integrations/sncf/dist/client', staff: 'integrations/sncf/dist/staff', backend: 'https://sncf.helpbox.live', prefix: 'helpbox-test-', clientOrigin: 'https://sncf.helpbox.live' },
-  { name: 'via', client: 'integrations/via/dist/client', staff: 'integrations/via/dist/staff', backend: 'https://via.helpbox.live', prefix: 'helpbox-via-', clientOrigin: 'https://via.helpbox.live' },
+  { name: 'demo', client: 'integrations/demo/dist/client', staff: 'integrations/demo/dist/staff', backend: 'https://demo.helpbox.live', prefix: 'helpbox-demo-', clientOrigin: 'https://demo.helpbox.live' },
+  { name: 'sncf', client: 'integrations/sncf/dist/client', staff: 'integrations/sncf/dist/staff', backend: 'https://sncf.helpbox.live', prefix: 'helpbox-test-', clientOrigin: 'https://sncf.helpbox.live', clientAlt: 'SNCF' },
+  { name: 'via', client: 'integrations/via/dist/client', staff: 'integrations/via/dist/staff', backend: 'https://via.helpbox.live', prefix: 'helpbox-via-', clientOrigin: 'https://via.helpbox.live', clientAlt: 'VIA Rail Canada' },
 ]
 const contentTypes = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.ttf': 'font/ttf', '.txt': 'text/plain' }
 const servers = []
@@ -62,6 +63,7 @@ const browser = await chromium.launch({ args: [
 ] })
 
 try {
+  let demoHomeLayout
   for (const pair of pairs) {
     const clientBase = await serve(pair.client, pair.backend)
     const staffBase = await serve(pair.staff, pair.backend)
@@ -94,6 +96,24 @@ try {
     }
     await client.goto(clientBase)
     await staff.goto(staffBase)
+    if (pair.name !== 'core') {
+      const homeLayout = await client.locator('.home-call-action').evaluate(button => {
+        const action = getComputedStyle(button)
+        const app = getComputedStyle(document.querySelector('.app'))
+        return {
+          appMaxWidth: app.maxWidth,
+          direction: action.flexDirection,
+          alignItems: action.alignItems,
+          justifyContent: action.justifyContent,
+          gap: action.gap,
+          padding: action.padding,
+          borderRadius: action.borderRadius,
+          minHeight: action.minHeight,
+        }
+      })
+      if (pair.name === 'demo') demoHomeLayout = homeLayout
+      else assert.deepEqual(homeLayout, demoHomeLayout, `${pair.name}: home layout should match Demo`)
+    }
     if (!live) {
       await staff.getByLabel('Email address').fill('root@example.test')
       await staff.getByLabel('Password').fill('root')
@@ -106,8 +126,8 @@ try {
     if (pair.name === 'core') {
       assert.equal(await client.locator('.integration-logo').count(), 0)
       assert.equal(await client.locator('.assistance-action').count(), 0)
-    } else {
-      await client.getByAltText(pair.name === 'sncf' ? 'SNCF' : 'VIA Rail Canada', { exact: true }).waitFor()
+    } else if (pair.clientAlt) {
+      await client.getByAltText(pair.clientAlt, { exact: true }).waitFor()
     }
     for (const page of [client, staff]) {
       for (const width of [320, 390, 1280]) {

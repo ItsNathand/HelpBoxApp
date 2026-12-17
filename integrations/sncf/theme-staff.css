@@ -1,0 +1,21 @@
+:root {
+  color: #161b48;
+  background: #f7f8ff;
+  --navy: #161b48;
+  --muted: #606b89;
+  --border: #d7dfff;
+}
+.brand { color: var(--navy); }
+.call-action {
+  background: linear-gradient(140deg, #1009c2, #2244df);
+  box-shadow: 0 14px 30px #151f6624;
+}
+.call-action:hover:not(:disabled) { box-shadow: 0 18px 34px #151f6630; }
+.phone-shine > span { background: linear-gradient(90deg, #1009c200, #1009c280, #1009c200); }
+.controls button[data-lk-enabled='true']:hover:not(:disabled) { background: #2244df; }
+.agent-join { box-shadow: 0 14px 36px #151f660d; }
+.staff-auth-page { background: radial-gradient(ellipse at 50% 34%, #fff, #eff1ff 70%, #f1f3fc); }
+.staff-auth-card, .agent-join, .video-stage { background: linear-gradient(145deg, #fff, #f2f4ff); }
+.staff-auth-mark { background: #e6ebff; border-color: var(--border); }
+.staff-auth-submit, .agent-join-button { background: linear-gradient(120deg, #1009c2, #2244df); color: #fff; }
+.staff-auth-submit:hover:not(:disabled) { background: #2244df; }
