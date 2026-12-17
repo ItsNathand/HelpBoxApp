@@ -67,12 +67,22 @@ try {
     const staffBase = await serve(pair.staff, pair.backend)
     const context = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 }, permissions: ['camera', 'microphone'] })
     if (!live) {
+      await context.route('**/auth/v1/token?grant_type=password', route => {
+        const credentials = route.request().postDataJSON()
+        if (credentials.email !== 'root@example.test' || credentials.password !== 'root') {
+          return route.fulfill({ status: 400, contentType: 'application/json', body: '{"error":"Invalid test credentials"}' })
+        }
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: '{"access_token":"offline-browser-test","expires_in":3600}',
+        })
+      })
       await context.route('**/auth/v1/user', route => route.fulfill({
         status: 200,
         contentType: 'application/json',
         body: '{}',
       }))
-      await context.addInitScript(() => sessionStorage.setItem('helpbox.staff.access-token', 'offline-browser-test'))
     }
     const client = await context.newPage(), staff = await context.newPage()
     const errors = [], assetErrors = []
@@ -84,7 +94,14 @@ try {
     }
     await client.goto(clientBase)
     await staff.goto(staffBase)
+    if (!live) {
+      await staff.getByLabel('Email address').fill('root@example.test')
+      await staff.getByLabel('Password').fill('root')
+      await staff.getByRole('button', { name: 'Sign in' }).click()
+    }
     await staff.getByRole('heading', { name: 'Ready to help.' }).waitFor()
+    await staff.getByRole('heading', { name: 'Join a client call' }).waitFor()
+    assert.equal(await staff.locator('.agent-space-nav a').count(), 3)
     assert.ok(await staff.getByRole('button', { name: 'Join client call' }).isDisabled())
     if (pair.name === 'core') {
       assert.equal(await client.locator('.integration-logo').count(), 0)

@@ -4,18 +4,24 @@ import { config } from '../../client/src/config.ts'
 import { signInWithPassword } from '../../client/src/supabase-auth.ts'
 
 const french = navigator.language.toLowerCase().startsWith('fr')
+export const localTestAccessToken = 'local-staff-test'
 
 export default function StaffAuth({ onSuccess }: { onSuccess: (accessToken: string) => void }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const localTestLogin = import.meta.env.DEV
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setBusy(true)
     setError('')
     try {
+      if (localTestLogin && email.trim().toLowerCase() === 'root' && password === 'root') {
+        onSuccess(localTestAccessToken)
+        return
+      }
       onSuccess(await signInWithPassword(email.trim(), password))
     } catch {
       setError(french ? 'Adresse e-mail ou mot de passe incorrect.' : 'The email or password is incorrect.')
@@ -51,8 +57,11 @@ export default function StaffAuth({ onSuccess }: { onSuccess: (accessToken: stri
       </p>
       <form className="staff-auth-form" onSubmit={submit}>
         <label className="staff-auth-label">
-          {french ? 'Adresse e-mail' : 'Email address'}
-          <input aria-invalid={Boolean(error)} aria-describedby="staff-auth-error" type="email" autoComplete="email" autoCapitalize="none" autoFocus required value={email}
+          {localTestLogin
+            ? (french ? 'Adresse e-mail ou identifiant de test' : 'Email address or test username')
+            : (french ? 'Adresse e-mail' : 'Email address')}
+          <input aria-invalid={Boolean(error)} aria-describedby="staff-auth-error" type={localTestLogin ? 'text' : 'email'}
+            autoComplete={localTestLogin ? 'username' : 'email'} autoCapitalize="none" autoFocus required value={email}
             onChange={(event) => { setEmail(event.target.value); setError('') }} />
         </label>
         <label className="staff-auth-label">
@@ -66,6 +75,7 @@ export default function StaffAuth({ onSuccess }: { onSuccess: (accessToken: stri
           <span aria-hidden="true">→</span>
         </button>
       </form>
+      {localTestLogin && <p className="staff-auth-test-note">Local UI test only: <code>root / root</code>. Calls require a real staff account.</p>}
       <p className="staff-auth-footnote">
         <span className="staff-auth-status" aria-hidden="true" />
         {french ? 'Portail sécurisé du personnel' : 'Secure staff portal'}

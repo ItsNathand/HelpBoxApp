@@ -1,7 +1,7 @@
 import { lazy, useEffect, useState } from 'react'
 import SharedApp from '../../client/src/AppShell.tsx'
 import { isValidSession } from '../../client/src/supabase-auth.ts'
-import StaffAuth from './Auth.tsx'
+import StaffAuth, { localTestAccessToken } from './Auth.tsx'
 import Welcome from './Welcome.tsx'
 
 const Call = lazy(() => import('./Call.tsx'))
@@ -9,10 +9,13 @@ const sessionKey = 'helpbox.staff.access-token'
 
 export default function App() {
   const [accessToken, setAccessToken] = useState<string | null>(() => sessionStorage.getItem(sessionKey))
-  const [checking, setChecking] = useState(() => Boolean(sessionStorage.getItem(sessionKey)))
+  const [checking, setChecking] = useState(() => {
+    const savedToken = sessionStorage.getItem(sessionKey)
+    return Boolean(savedToken && !(import.meta.env.DEV && savedToken === localTestAccessToken))
+  })
 
   useEffect(() => {
-    if (!accessToken) return
+    if (!accessToken || (import.meta.env.DEV && accessToken === localTestAccessToken)) return
     let active = true
     void isValidSession(accessToken).then((valid) => {
       if (!active) return

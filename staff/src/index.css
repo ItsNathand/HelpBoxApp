@@ -59,6 +59,7 @@
 .staff-auth-form input:focus { border-color: #7894b9; box-shadow: 0 0 0 4px #426fa91a; }
 .staff-auth-error { min-height: 0; margin: -4px 0; color: #bd3344; font-size: 13px; line-height: 1.45; }
 .staff-auth-error:empty { display: none; }
+.staff-auth-test-note { margin: 18px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; text-align: center; }
 .staff-auth-submit { display: flex; align-items: center; justify-content: space-between; min-height: 52px; margin-top: 2px; padding: 0 18px; border: 0; border-radius: 11px; color: #fff; background: var(--navy); box-shadow: 0 7px 16px #00215720; font-size: 14px; font-weight: 600; transition: background .15s ease, transform .15s ease, box-shadow .15s ease; }
 .staff-auth-submit:hover { background: #123d79; box-shadow: 0 10px 20px #0021572b; transform: translateY(-1px); }
 .staff-auth-submit span { font-size: 19px; font-weight: 400; }
