@@ -3,7 +3,7 @@
 The physical box needs to make only one request:
 
 ```bash
-curl -X POST https://demo.helpbox.live/calls
+curl -X POST https://box.demo.helpbox.live/calls
 ```
 
 On success it returns:
@@ -27,3 +27,5 @@ const call = await createBoxCall()
 ```
 
 It throws `BoxApiError` for network failures, HTTP errors, or malformed responses.
+
+Opening the box host in a browser redirects to the demo website.

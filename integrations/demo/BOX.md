@@ -1,6 +1,8 @@
 # HelpBox demo kiosk
 
-Send an empty POST to `https://demo.helpbox.live/calls` once when a passenger starts a call. This public endpoint always creates a new passenger session. It ignores supplied fields and credentials.
+Send an empty POST to `https://box.demo.helpbox.live/calls` once when a passenger starts a call. This public endpoint always creates a new passenger session. It ignores supplied fields and credentials.
+
+Opening the API host in a browser redirects to `https://demo.helpbox.live/`.
 
 A 201 response contains three strings. Use `url` and `token` to connect with the LiveKit SDK. The `id` is the UUID for the call. The call appears in the staff queue once the kiosk connects. Enable the microphone and camera with the passenger’s consent. Disconnect from LiveKit when the passenger ends the call.
 

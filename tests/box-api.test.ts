@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-test('demo API path does not replace the web interface', async () => {
+test('box API subdomain redirects browsers to the demo and serves calls', async () => {
   const { default: demo } = await import('../integrations/demo/worker.ts')
   const env = {
     LIVEKIT_URL: 'wss://calls.example',
@@ -13,14 +13,17 @@ test('demo API path does not replace the web interface', async () => {
       throw Error('unexpected asset')
     } },
   }
-  const request = (path: string, method: string) => demo.fetch(new Request('https://demo.helpbox.live' + path, {
+  const request = (path: string, method: string) => demo.fetch(new Request('https://box.demo.helpbox.live' + path, {
     method,
     body: method === 'POST' ? JSON.stringify({ role: 'agent', room_name: 'untrusted' }) : undefined,
   }), env, {} as ExecutionContext)
 
   const home = await demo.fetch(new Request('https://demo.helpbox.live/'), env, {} as ExecutionContext)
   assert.equal(await home.text(), 'web interface')
-  assert.equal((await request('/calls', 'GET')).status, 405)
+  const browser = await request('/calls', 'GET')
+  assert.equal(browser.status, 302)
+  assert.equal(browser.headers.get('Location'), 'https://demo.helpbox.live/')
+  assert.equal((await request('/', 'HEAD')).headers.get('Location'), 'https://demo.helpbox.live/')
   const response = await request('/calls', 'POST')
   assert.equal(response.status, 201)
   assert.equal(response.headers.get('Cache-Control'), 'no-store')
