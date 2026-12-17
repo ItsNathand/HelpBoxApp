@@ -6,3 +6,68 @@
   --integration-online-dot: #11781d;
   --integration-sweep: linear-gradient(110deg, #2445e6 12%, #6864f6 46%, #c4b8ff 68%, #edf1ff 82%, #fff0 100%);
 }
+
+:root {
+  --integration-primary: #2145e6;
+  --integration-action-shadow: 2px 5px 12px #2145e630, inset 0 2px 3px #ffffff33;
+  --integration-action-hover-shadow: 2px 6px 16px #2145e644, inset 0 2px 3px #ffffff33;
+}
+
+
+.waiting-ad-slide { object-fit: contain; }
+.waiting-ad-toggle { display: none; }
+
+.client-call-status { padding-inline-end: 18px; }
+.status-copy { gap: 2px; }
+.status-copy strong { font-weight: 500; }
+.attachment-icons svg { width: 23px; height: 23px; }
+.switch-camera { padding-inline-start: clamp(9px, 5vw, 21px); }
+
+.camera-preview {
+  box-shadow: -4px -4px 9px #fff, 5px 6px 12px #40568038;
+}
+.camera-preview::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    inset 2px 2px 4px #ffffff59,
+    inset -3px -3px 6px #0e20554d;
+}
+
+.camera-preview .mic-toggle[data-lk-enabled='false']:not(:disabled) {
+  background: #fff0f1;
+  color: #b3213a;
+}
+.camera-preview .mic-toggle:focus-visible { outline: 2px solid white; }
+@media (prefers-reduced-motion: no-preference) {
+  .camera-preview .mic-toggle { transition: background-color 140ms, color 140ms; }
+}
+
+.demo-connecting {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  margin: auto;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 500;
+}
+.demo-connecting::before {
+  content: '';
+  width: 28px;
+  height: 28px;
+  border: 3px solid #e1e7ff;
+  border-top-color: var(--integration-primary);
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .demo-connecting::before { animation: demo-spin 750ms linear infinite; }
+  .screen-start .demo-connecting { animation: demo-fade 140ms ease-out both; }
+  .client-call-screen { animation: demo-fade 220ms ease-out both; }
+}
+@keyframes demo-spin { to { transform: rotate(1turn); } }
+@keyframes demo-fade { from { opacity: 0; } }

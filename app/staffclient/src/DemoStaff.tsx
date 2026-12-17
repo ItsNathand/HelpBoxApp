@@ -65,15 +65,26 @@ export function StaffDesk({ token, signOut }: { token: string; signOut: () => vo
       <Logo />
       {!session && <button className="desk-switch" disabled={busy} role="switch" aria-checked={available}
         onClick={() => setAvailable(!available)}>{status}<i /></button>}
+      <div className="desk-rail">
       <details className="desk-account">
         <summary aria-label={french ? 'Compte' : 'Account'}>{initials(token)}</summary>
         <button onClick={signOut}>{french ? 'Se déconnecter' : 'Sign out'}</button>
       </details>
+      <nav aria-label={french ? 'Accès rapide' : 'Shortcuts'}>
+        {(session ? [['video',french ? 'Vidéo' : 'Video'],['documents','Documents'],['desk-notes','Notes']] :
+          [['queue',french ? 'Appels' : 'Call queue'],['updates',french ? 'Infos trafic' : 'Updates']]).map(([id,label]) =>
+          <button key={id} onClick={() => {
+            const target = document.getElementById(id)
+            target?.scrollIntoView({ block: 'center' })
+            target?.focus({preventScroll:true})
+          }}>{label}</button>)}
+      </nav>
+      </div>
     </header>
     {session ? <Suspense fallback={<p className="desk-loading" role="status">{t.connecting}</p>}>
       <Call session={session} role="agent" onFinish={finish} />
     </Suspense> : <div className="desk-grid">
-      <section>
+      <section id="queue" tabIndex={-1}>
         <h1 className="desk-queue">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2145e6" strokeWidth="2"><path d="M3 6h12v12H3Z M15 10l6-3v10l-6-3Z"/></svg>
           {french ? 'File d’attente' : 'Call queue'}
@@ -109,7 +120,7 @@ export function StaffDesk({ token, signOut }: { token: string; signOut: () => vo
           </button>
         </>}
       </section>
-      <section>
+      <section id="updates" tabIndex={-1}>
         <h2>{french ? 'Infos trafic' : 'Service updates'}</h2>
         <p>{french ? 'Avis de démonstration pour les agents' : 'Demo notices for support agents'}</p>
         {updates.map(([tag, title, body]) => <article key={tag}>
