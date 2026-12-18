@@ -1,4 +1,4 @@
-import { staffCallNotFound } from './staff-not-found.ts'
+import { callNotFound } from './staff-not-found.ts'
 import { activeCall } from '../../clients/backend/src/queue.ts'
 import { boxApi } from './box.ts'
 import { createIntegrationWorker } from '../worker.ts'
@@ -22,9 +22,9 @@ export default {
     if (url.origin === urls.staff && ['GET', 'HEAD'].includes(request.method)
       && /^\/call(?:\/|$)/.test(url.pathname)) {
       const room = rooms.fromUrl(new URL(url.pathname, urls.staff))
-      if (!room) return staffCallNotFound(request)
+      if (!room) return callNotFound(request, 'staff')
       try {
-        if (!await activeCall(env, room)) return staffCallNotFound(request)
+        if (!await activeCall(env, room)) return callNotFound(request, 'staff')
       } catch {
         // Let the staff app retry if the call service is temporarily unavailable.
       }
@@ -52,10 +52,7 @@ export default {
     const home = new URL('/', urls.client)
     const call = url.pathname.startsWith('/call/') && rooms.fromUrl(new URL(url.pathname, home))
     const isCallPath = /^\/call(?:\/|$)/.test(url.pathname)
-    const unavailableCall = () => new Response('Call expired or not found', {
-      status: 404,
-      headers: { 'Cache-Control': 'private, no-store' },
-    })
+    const unavailableCall = () => callNotFound(request, 'client')
     if (isCallPath && !call) return unavailableCall()
     if (!call && (url.pathname !== '/' || url.search)) return Response.redirect(home.href, 302)
     if (call) {

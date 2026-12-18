@@ -83,7 +83,8 @@ test('demo client only accepts the homepage and valid call invitations as pages'
   for (const path of ['call/', 'call/invalid', 'call/' + id + '/extra', 'call/bad?room=helpbox-demo-' + id]) {
     const response = await get(path)
     assert.equal(response.status, 404, path)
-    assert.equal(await response.text(), 'Call expired or not found', path)
+    assert.match(response.headers.get('Content-Type')!, /^text\/html/, path)
+    assert.match(await response.text(), /<h1>Call not found<\/h1>/, path)
   }
   assert.equal((await get('client', 'HEAD')).status, 302)
   assert.equal(await (await get('')).text(), '/client/')
@@ -93,10 +94,15 @@ test('demo client only accepts the homepage and valid call invitations as pages'
     body: JSON.stringify({ room_name: 'helpbox-demo-' + id }),
   }), env, {} as ExecutionContext)
   assert.equal((await join()).status, 201)
+  let expiredCallHtml = ''
   for (count of [0, -1]) {
     const ended = await get('call/' + id)
     assert.equal(ended.status, 404)
-    assert.equal(await ended.text(), 'Call expired or not found')
+    const html = await ended.text()
+    assert.match(html, /<h1>Call not found<\/h1>/)
+    assert.match(html, /<a href="\/">.*Back to home/)
+    if (expiredCallHtml) assert.equal(html, expiredCallHtml)
+    expiredCallHtml = html
     assert.equal(ended.headers.get('Cache-Control'), 'private, no-store')
     assert.equal((await join()).status, 410)
   }

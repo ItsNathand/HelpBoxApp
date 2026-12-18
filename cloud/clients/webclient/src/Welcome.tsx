@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { config, localizedUrl } from './config.ts'
 import Phone from './Phone.tsx'
 import { t } from './labels.ts'
@@ -7,6 +8,11 @@ export default function Welcome({ controller }: { controller: SessionController 
   const { mode, code, busy, message, setCode, submit, toggleMode } = controller
   const manualJoin = mode === 'join' && !config.demoClient
   const generalAssistanceUrl = config.assistanceUrl ? localizedUrl(config.assistanceUrl) : undefined
+  useEffect(() => {
+    if (message !== t.ended) return
+    const timer = window.setTimeout(() => window.location.replace('/'), 30_000)
+    return () => window.clearTimeout(timer)
+  }, [message])
   if (message === t.ended) return <section className="welcome call-ended">
     <div className="welcome-heading" role="status">
       <svg className="complete-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">

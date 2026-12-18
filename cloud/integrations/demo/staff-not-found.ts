@@ -1,10 +1,12 @@
-export function staffCallNotFound(request: Request) {
+export function callNotFound(request: Request, audience: 'staff' | 'client') {
   const french = /^fr\b/i.test(request.headers.get('Accept-Language') ?? '')
   const title = french ? 'Appel introuvable' : 'Call not found'
   const detail = french
     ? 'L’appel est peut-être terminé ou le lien est incorrect.'
     : 'The call may have ended or the link may be incorrect.'
-  const back = french ? 'Retour à la file d’attente' : 'Back to call queue'
+  const back = audience === 'staff'
+    ? french ? 'Retour à la file d’attente' : 'Back to call queue'
+    : french ? 'Retour à l’accueil' : 'Back to home'
 
   return new Response(request.method === 'HEAD' ? null : `<!doctype html>
 <html lang="${french ? 'fr' : 'en'}">
@@ -15,7 +17,7 @@ export function staffCallNotFound(request: Request) {
   <title>${title} · HelpBox</title>
   <link rel="stylesheet" href="/assets/integration-layout.css">
 </head>
-<body class="staff-missing">
+<body class="call-missing">
   <header>Demo<img src="/assets/helpbox-logo.png" width="40" height="40" alt="HelpBox"></header>
   <main>
     <svg aria-hidden="true" width="208" height="96" viewBox="0 0 208 96">

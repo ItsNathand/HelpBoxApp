@@ -45,6 +45,7 @@ test('leaving a demo call shows the completion screen until the caller returns h
   const browser = await chromium.launch()
   try {
     const page = await browser.newPage({ locale: 'en-US' })
+    await page.clock.install()
     // Keep signaling pending so leaving the call requires no live room.
     await page.routeWebSocket('wss://signal.test/**', () => {})
     await page.route('**/*', route => {
@@ -62,7 +63,9 @@ test('leaving a demo call shows the completion screen until the caller returns h
     await page.getByRole('button', { name: 'Leave call', exact: true }).click()
     await page.getByRole('heading', { name: 'Call ended.', exact: true }).waitFor()
     assert.equal(page.url(), origin + '/')
-    await page.getByRole('link', { name: 'Back to home' }).click()
+    await page.clock.fastForward(29_000)
+    await page.getByRole('heading', { name: 'Call ended.', exact: true }).waitFor()
+    await page.clock.fastForward(1_000)
     await page.getByRole('button', { name: 'Call an agent', exact: true }).waitFor()
   } finally {
     await browser.close()

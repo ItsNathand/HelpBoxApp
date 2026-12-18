@@ -907,7 +907,7 @@
 }
 
 /* Staff invitation links */
-.staff-missing {
+.call-missing {
   margin: 0;
   min-height: 100dvh;
   display: grid;
@@ -916,7 +916,7 @@
   color: #17263e;
   font: 16px/1.5 KioskSans, system-ui, sans-serif;
 }
-.staff-missing header {
+.call-missing header {
   display: flex;
   align-items: center;
   gap: 19px;
@@ -925,9 +925,9 @@
   font-size: 20px;
   font-weight: 700;
 }
-.staff-missing header::before { content: ''; order: 1; width: 1px; height: 22px; background: #bac7da; }
-.staff-missing header img { order: 2; }
-.staff-missing main {
+.call-missing header::before { content: ''; order: 1; width: 1px; height: 22px; background: #bac7da; }
+.call-missing header img { order: 2; }
+.call-missing main {
   box-sizing: border-box;
   width: min(520px, 100% - 32px);
   margin: 32px auto clamp(32px, 12vh, 116px);
@@ -939,10 +939,10 @@
   box-shadow: 0 8px 32px #17263e08;
   text-align: center;
 }
-.staff-missing svg { display: block; margin: auto; max-width: 100%; }
-.staff-missing h1 { font-size: clamp(26px, 6vw, 32px); line-height: 1.25; margin: 24px 0 10px; }
-.staff-missing p { color: #52647a; max-width: 310px; margin: auto; text-wrap: balance; }
-.staff-missing a {
+.call-missing svg { display: block; margin: auto; max-width: 100%; }
+.call-missing h1 { font-size: clamp(26px, 6vw, 32px); line-height: 1.25; margin: 24px 0 10px; }
+.call-missing p { color: #52647a; max-width: 310px; margin: auto; text-wrap: balance; }
+.call-missing a {
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -954,8 +954,8 @@
   font-weight: 700;
   text-decoration: none;
 }
-.staff-missing a:hover { background: #193da7; }
-.staff-missing a:focus-visible { outline: 3px solid #17263e; outline-offset: 4px; }
+.call-missing a:hover { background: #193da7; }
+.call-missing a:focus-visible { outline: 3px solid #17263e; outline-offset: 4px; }
 
 .device-activation {
   width: min(337px, 100% - 32px);
