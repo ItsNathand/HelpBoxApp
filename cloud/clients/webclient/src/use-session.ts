@@ -33,6 +33,7 @@ export function useSession(role: CallRole, accessToken?: string) {
   const [leavePrompt, setLeavePrompt] = useState(false)
   const pending = useRef<AbortController | null>(null)
   const activeSession = useRef<Session | null>(null)
+  const cancelRequested = useRef(false)
   const finishRef = useRef<(result: CallResult) => void>(() => {})
 
   useEffect(() => {
@@ -116,7 +117,9 @@ export function useSession(role: CallRole, accessToken?: string) {
     }
   }
 
-  const finish = useCallback((result: CallResult) => {
+  const finish = useCallback((incoming: CallResult) => {
+    const result: CallResult = cancelRequested.current && incoming === 'failed' ? 'ended' : incoming
+    if (cancelRequested.current && incoming === 'failed') cancelRequested.current = false
     activeSession.current = null
     releaseConnectionChime()
     updateScreen(() => {
@@ -144,7 +147,9 @@ export function useSession(role: CallRole, accessToken?: string) {
 
   function cancelCall() {
     setLeavePrompt(false)
+    cancelRequested.current = true
     finishRef.current('ended')
+    window.setTimeout(() => { cancelRequested.current = false }, 1000)
   }
 
   return { session, mode, code, busy, message, leavePrompt, stayOnCall, cancelCall, setCode, submit, answer: (room: string) => connect(room, true), finish, toggleMode }

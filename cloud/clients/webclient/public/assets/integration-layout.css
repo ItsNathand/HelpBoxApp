@@ -217,33 +217,89 @@
 }
 .waiting-ad-toggle svg { width: 14px; height: 14px; }
 .call-leave-dialog {
-  max-width: 360px;
-  padding: 24px;
-  border-radius: 20px;
-  background: var(--integration-status-bg, #fff);
+  width: min(calc(100vw - 32px), 390px);
+  max-width: 390px;
+  gap: 18px;
+  padding: 28px 24px 24px;
+  border: 1px solid #ffffff80;
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--integration-status-bg, #fff) 92%, white);
   color: var(--navy, #17263e);
-  box-shadow: 0 18px 50px #10172540;
+  box-shadow: 0 24px 70px #10172555;
   text-align: center;
+  backdrop-filter: blur(18px);
+  animation: call-leave-enter 180ms ease-out;
+}
+.call-leave-dialog::backdrop {
+  background: #10172566;
+  backdrop-filter: blur(6px);
+}
+.call-leave-icon {
+  display: grid;
+  width: 56px;
+  height: 56px;
+  place-items: center;
+  justify-self: center;
+  border-radius: 18px;
+  color: var(--integration-primary-text, #fff);
+  background: var(--integration-primary, #244fc9);
+  box-shadow: 0 12px 28px #244fc933;
+}
+.call-leave-icon svg { width: 28px; height: 28px; fill: currentColor; }
+.call-leave-copy { display: grid; gap: 7px; }
+.call-leave-eyebrow {
+  margin: 0;
+  color: var(--muted, #52647a);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
 }
 .call-leave-dialog h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: clamp(22px, 6vw, 26px);
   line-height: 1.35;
+  letter-spacing: -.02em;
+}
+.call-leave-copy > p:last-child {
+  margin: 2px auto 0;
+  max-width: 280px;
+  color: var(--muted, #52647a);
+  font-size: 15px;
+  line-height: 1.5;
 }
 .call-leave-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: 12px;
+  width: 100%;
+  margin-top: 2px;
 }
 .call-leave-actions button {
-  min-height: 48px;
-  border-radius: 12px;
+  min-height: 52px;
+  border-radius: 14px;
   font-weight: 700;
+  transition: transform 150ms ease, filter 150ms ease;
+}
+.call-leave-actions button:active { transform: scale(.98); }
+.call-leave-stay {
+  border: 0;
+  color: var(--integration-primary-text, #fff);
+  background: var(--integration-primary, #244fc9);
+  box-shadow: 0 10px 24px #244fc92b;
 }
 .call-leave-cancel {
-  border: 1px solid #b42339;
-  color: #b42339;
+  border: 1px solid #d6dce7;
+  color: #9e2a38;
   background: #fff;
+}
+@keyframes call-leave-enter {
+  from { opacity: 0; transform: translateY(10px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (max-width: 420px) {
+  .call-leave-actions { grid-template-columns: 1fr; }
+  .call-leave-cancel { order: 2; }
 }
 .waiting-ad {
   display: block;
