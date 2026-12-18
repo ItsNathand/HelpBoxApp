@@ -30,12 +30,24 @@ test('one integration worker serves client and staff apps on their configured ho
   assert.equal(callAlias.headers.get('Location'), 'https://via.helpbox.live/call/room')
   const staff = await worker.fetch(new Request('https://staff-via.helpbox.live/'), env, ctx)
   assert.equal(await staff.text(), '/staff/index.html')
+  const invalidStaffPath = await worker.fetch(new Request('https://staff-via.helpbox.live/queue', {
+    headers: { 'Sec-Fetch-Mode': 'navigate' },
+  }), env, ctx)
+  assert.equal(invalidStaffPath.status, 302)
+  assert.equal(invalidStaffPath.headers.get('Location'), 'https://staff-via.helpbox.live/')
+  const validStaffCall = await worker.fetch(new Request('https://staff-via.helpbox.live/call/0b285d20-38ca-42aa-9846-9b03c32f3456', {
+    headers: { 'Sec-Fetch-Mode': 'navigate' },
+  }), env, ctx)
+  assert.equal(await validStaffCall.text(), '/staff/index.html')
   const asset = await worker.fetch(new Request('https://via.helpbox.live/assets/logo.svg'), env, ctx)
   assert.equal(await asset.text(), 'logo')
   assert.deepEqual(assetPaths, [
     '/client/call/room',
     '/client/index.html',
     '/staff/',
+    '/staff/index.html',
+    '/staff/queue',
+    '/staff/call/0b285d20-38ca-42aa-9846-9b03c32f3456',
     '/staff/index.html',
     '/client/assets/logo.svg',
   ])
@@ -62,12 +74,16 @@ test('demo client only accepts the homepage and valid call invitations as pages'
   const get = (path: string, method = 'GET', mode = 'navigate') =>
     demo.fetch(new Request(home + path, { method, headers: { 'Sec-Fetch-Mode': mode } }), env, {} as ExecutionContext)
 
-  for (const path of ['client', 'client/', 'foo?a=b', 'index.html', 'call/', 'call/invalid',
-    'call/' + id + '/extra', 'agent/call/' + id, '?room=helpbox-demo-' + id,
-    'call/bad?room=helpbox-demo-' + id, 'assets/app.css', 'token', 'staff']) {
+  for (const path of ['client', 'client/', 'foo?a=b', 'index.html', 'agent/call/' + id,
+    '?room=helpbox-demo-' + id, 'assets/app.css', 'token', 'staff']) {
     const response = await get(path)
     assert.equal(response.status, 302, path)
     assert.equal(response.headers.get('Location'), home)
+  }
+  for (const path of ['call/', 'call/invalid', 'call/' + id + '/extra', 'call/bad?room=helpbox-demo-' + id]) {
+    const response = await get(path)
+    assert.equal(response.status, 404, path)
+    assert.equal(await response.text(), 'Call expired or not found', path)
   }
   assert.equal((await get('client', 'HEAD')).status, 302)
   assert.equal(await (await get('')).text(), '/client/')
@@ -79,14 +95,34 @@ test('demo client only accepts the homepage and valid call invitations as pages'
   assert.equal((await join()).status, 201)
   for (count of [0, -1]) {
     const ended = await get('call/' + id)
-    assert.equal(ended.status, 302)
-    assert.equal(ended.headers.get('Location'), home)
-    assert.equal(ended.headers.get('Cache-Control'), 'no-store')
+    assert.equal(ended.status, 404)
+    assert.equal(await ended.text(), 'Call expired or not found')
+    assert.equal(ended.headers.get('Cache-Control'), 'private, no-store')
     assert.equal((await join()).status, 410)
   }
   assert.equal(await (await get('assets/app.css', 'GET', 'no-cors')).text(), '/client/assets/app.css')
-  const staff = await demo.fetch(new Request(env.AGENT_URL + '/queue'), env, {} as ExecutionContext)
-  assert.equal(await staff.text(), '/staff/index.html')
+  const staff = await demo.fetch(new Request(env.AGENT_URL + '/queue', {
+    headers: { 'Sec-Fetch-Mode': 'navigate' },
+  }), env, {} as ExecutionContext)
+  assert.equal(staff.status, 302)
+  assert.equal(staff.headers.get('Location'), env.AGENT_URL + '/')
+  const malformedStaffCall = await demo.fetch(new Request(env.AGENT_URL + '/call/123'), env, {} as ExecutionContext)
+  assert.equal(malformedStaffCall.status, 404)
+  assert.match(malformedStaffCall.headers.get('Content-Type')!, /^text\/html/)
+  assert.equal(malformedStaffCall.headers.get('Cache-Control'), 'private, no-store')
+  const html = await malformedStaffCall.text()
+  assert.match(html, /<h1>Call not found<\/h1>/)
+  assert.match(html, /<a href="\/">.*Back to call queue/)
+  const expiredStaffCall = await demo.fetch(new Request(env.AGENT_URL + '/call/' + id), env, {} as ExecutionContext)
+  assert.equal(expiredStaffCall.status, 404)
+  assert.equal(await expiredStaffCall.text(), html)
+  const fr = await demo.fetch(new Request(env.AGENT_URL + '/call/123', {
+    headers: { 'Accept-Language': 'fr-FR,fr;q=0.9' },
+  }), env, {} as ExecutionContext)
+  assert.match(await fr.text(), /Appel introuvable/)
+  const head = await demo.fetch(new Request(env.AGENT_URL + '/call/123', { method: 'HEAD' }), env, {} as ExecutionContext)
+  assert.equal(head.status, 404)
+  assert.equal(head.body, null)
 })
 
 test('box API browser visits redirect to the demo homepage', async () => {

@@ -1,28 +1,31 @@
 # HelpBox embedded kiosk client
 
-Run the fullscreen passenger interface from this directory with Firefox installed and the cloud dependencies available.
+The passenger kiosk is a native GTK 4 application. It connects to the Box API and uses the LiveKit Rust SDK for calls; GStreamer provides camera capture. Firefox and the web client's JavaScript dependencies are not needed for `--kiosk`.
+
+On Debian, install the native build and camera dependencies:
 
 ```sh
-npm ci --prefix ../cloud  # once per checkout
+sudo apt install build-essential pkg-config libgtk-4-dev libgstreamer1.0-dev \
+  libgstreamer-plugins-base1.0-dev gstreamer1.0-plugins-good
+```
+
+Build and launch the fullscreen kiosk:
+
+```sh
+cargo build --locked
 cargo run --locked -- --kiosk
 ```
 
-Rust serves the UI on a random loopback port and opens a dedicated Firefox profile. Keep the cloud dependencies in place because the server reads the LiveKit browser SDK at startup. Use `--serve` instead of `--kiosk` to print the local URL and open it in a browser of your choice.
+The kiosk connects to `https://box.demo.helpbox.live` by default. Set `HELPBOX_BOX_API_URL` to use another Box API. The call UI currently supports native microphone and camera calls, live video preview, and agent video. Document scanning and file transfer have not yet been ported from the browser kiosk.
 
-Press the blue bezel button to call, then allow camera and microphone access. Press again to hang up. Once connected, hold the button for at least 0.8 seconds and release to scan a document. Press to capture and press again to send, or hold to cancel. The agent can see live video during review. Enter and Space also operate the focused button.
+Use `--serve` to run the legacy browser kiosk during development. For its local browser test, run `cargo build --locked` followed by `node tests/kiosk.mjs` with Playwright Chromium installed.
 
-For a local browser test, run `cargo build --locked` followed by `node tests/kiosk.mjs` with Playwright Chromium installed. The test uses simulated devices, a mock Box API and a simulated LiveKit room.
-
-## Command-line mode
-
-Without arguments the Rust app creates one passenger call session through the box API:
+Without arguments, the app creates one passenger call session through the Box API and writes the returned `id`, LiveKit `url`, and short-lived `token` as JSON to stdout:
 
 ```sh
 cargo run --release
 ```
 
-It sends an empty `POST` to `https://box.demo.helpbox.live/calls` and writes the returned `id`, LiveKit `url`, and short-lived `token` as JSON to stdout. The caller can pass the URL and token directly to its LiveKit SDK. Errors go to stderr and return a non-zero exit code.
+Each successful request creates a fresh session; do not retry automatically after a timeout, since the server may already have created a call. Keep stdout in memory and never log or persist the token.
 
-Set `HELPBOX_BOX_API_URL` to override the API base URL for testing. Each successful request creates a fresh session; do not retry automatically after a timeout, since the server may already have created a call. Keep stdout in memory and never log or persist the token.
-
-Run `npm --prefix cloud run test:embedded` from the repository root (or `cargo test --locked` here). The tests use a local mock API and never call the live box endpoint.
+Run `npm --prefix ../cloud run test:embedded` from the repository root (or `cargo test --locked` here). The tests use a local mock API and never call the live Box endpoint.

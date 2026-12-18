@@ -20,7 +20,7 @@ export default function DemoCall({ room, role, leave }: CallScreenProps) {
 
   return <section className="desk-call">
     <div className="desk-call-heading">
-      <h1 title={callTitle(room)}>{french ? 'Appel en cours' : 'Active call'}</h1>
+      <h1>{callTitle(room).replace(' ', ' #')}</h1>
       <span className="desk-state" role="status" data-connected={call.ready && call.hasPeers}>
         {call.ready ? call.hasPeers ? t.online : french ? 'En attente' : 'Waiting' : call.status}
       </span>
@@ -52,10 +52,6 @@ export default function DemoCall({ room, role, leave }: CallScreenProps) {
     </aside>
     <footer>
       <button className="desk-end" onClick={leave}><svg viewBox="0 0 24 24"><path d="M2 14l1-3q9-6 18 0l1 3-5 2-2-3q-3-1-6 0l-2 3Z"/></svg>{call.hasPeers ? (french ? 'Raccrocher' : 'End call') : (french ? 'Annuler' : 'Cancel')}</button>
-      {typeof navigator.mediaDevices?.getDisplayMedia === 'function' &&
-        <TrackToggle {...toggle} source={Track.Source.ScreenShare}>
-          {call.isScreenShareEnabled ? t.stopScreenShare : t.shareScreen}
-        </TrackToggle>}
     </footer>
     <StartAudio label={t.audio} />
     {!call.hasPeers && <InvitePanel call={call} />}

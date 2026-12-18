@@ -86,7 +86,7 @@ export function useSession(role: CallRole, accessToken?: string) {
       if (!response.ok) {
         releaseConnectionChime()
         if (config.demoClient && response.status === 410) {
-          location.replace('/')
+          setMessage(t.callUnavailable)
           return
         }
         if (response.status === 409) {

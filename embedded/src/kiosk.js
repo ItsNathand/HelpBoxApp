@@ -12,8 +12,11 @@ function show(screen) {
     section.hidden = section.id !== screen
   }
   mode = screen
-  heldAt = undefined
-  button.setAttribute('aria-label', screen === 'call' ? 'End call' : 'Call an agent')
+  resetPress()
+  button.removeAttribute('aria-describedby')
+  button.dataset.action = screen
+  if (screen === 'call') updateHint(active)
+  else button.setAttribute('aria-label', 'Call an agent')
   button.focus({ preventScroll: true })
 }
 
@@ -31,10 +34,14 @@ function finish(call, error) {
   call.room?.disconnect()
   for (const media of document.querySelectorAll('video,audio')) media.srcObject = null
   $('#name').textContent = ''
-  $('#mark').classList.toggle('error', Boolean(error))
-  $('#mark').textContent = error ? '!' : '✓'
-  $('#title').textContent = error ? 'Unable to connect' : 'Call ended.'
-  $('#detail').textContent = error || 'Take care.'
+  $('#result').classList.toggle('error', Boolean(error))
+  if (error) {
+    $('#title').textContent = call.agent ? 'Call interrupted' : 'Unable to connect'
+    $('#detail').textContent = error
+  } else {
+    $('#title').textContent = call.agent ? 'Call ended.' : 'Call cancelled.'
+    $('#detail').textContent = call.agent ? 'Have a great day' : 'Press the button to call again.'
+  }
   show('result')
   reset = setTimeout(() => show('home'), error ? 15000 : 5000)
 }
@@ -54,6 +61,9 @@ function bindRoom(call) {
   call.update = () => {
     call.agent = [...room.remoteParticipants.values()].find(p => p.attributes.role === 'agent')
     updateHint(call)
+    $('#promo').hidden = Boolean(call.agent)
+    $('#audio-only').hidden = !call.agent || !$('#remote').hidden
+    $('#self-status').hidden = !call.agent
     if (call.agent) status(call.agent.name || 'Agent', 'Connected')
     else status('Waiting for an agent', 'Connecting')
   }
@@ -72,12 +82,20 @@ function bindRoom(call) {
       track.attach($('#remote'))
       $('#remote').hidden = Boolean(publication.isMuted)
       $('#promo').hidden = true
+      $('#audio-only').hidden = !publication.isMuted
     }
   })
-  on(events.TrackUnsubscribed, track => track.detach())
-  on(events.TrackUnmuted, (publication, peer) => {
-    if (peer === call.agent && publication.kind === 'video') $('#remote').hidden = false
+  function agentVideo(publication, peer, visible) {
+    if (peer !== call.agent || publication.kind !== 'video') return
+    $('#remote').hidden = !visible
+    $('#audio-only').hidden = visible
+  }
+  on(events.TrackUnsubscribed, (track, publication, peer) => {
+    track.detach()
+    agentVideo(publication, peer, false)
   })
+  on(events.TrackMuted, (publication, peer) => agentVideo(publication, peer, false))
+  on(events.TrackUnmuted, (publication, peer) => agentVideo(publication, peer, true))
   on(events.AudioPlaybackStatusChanged, () => { updateHint(call) })
 }
 
@@ -129,10 +147,9 @@ async function publishDevice(call, kind) {
 function start() {
   if (active) return
   const call = active = { abort: new AbortController(), tracks: [] }
-  $('#remote').hidden = $('#local').hidden = $('#mic').hidden = true
+  $('#audio-only').hidden = $('#remote').hidden = $('#local').hidden = $('#mic').hidden = true
   $('#camera').hidden = $('#promo').hidden = false
   $('#camera').textContent = 'Starting camera…'
-  updateHint(call)
   status('Waiting for an agent', 'Connecting')
   show('call')
   // Join the queue independently of device permissions and startup times.
@@ -142,9 +159,17 @@ function start() {
 }
 
 function updateHint(call) {
-  $('#hint').textContent = call.room?.canPlaybackAudio === false
-    ? 'Press for sound · Hold to end'
-    : call.agent && call.camera ? 'Press to end call\nHold to scan a document' : 'Press to end call'
+  const blocked = call.room?.canPlaybackAudio === false
+  const scanReady = call.agent && call.camera
+  $('#hint').hidden = !blocked && !call.agent
+  $('#tap').textContent = blocked ? 'Press for sound' : call.agent ? 'Press to end call' : ''
+  $('#hold').textContent = blocked ? 'Hold to end call' : scanReady ? 'Hold to scan a document' : ''
+  $('.action-arrow').src = blocked ? '/soft-chevron.svg' : '/soft-chevron-red.svg'
+  if (mode === 'call') {
+    button.setAttribute('aria-label', blocked ? 'Enable sound' : call.agent ? 'End call' : 'Cancel call')
+    button.setAttribute('aria-describedby', 'hint')
+    button.dataset.action = blocked ? 'sound' : 'call'
+  }
 }
 
 function operate(held) {
@@ -167,14 +192,24 @@ function operate(held) {
   finish(active)
 }
 
-function press() { heldAt = performance.now() }
+function resetPress() {
+  heldAt = undefined
+  button.classList.remove('holding')
+}
+function press() {
+  heldAt = performance.now()
+  if (mode === 'scan' || (mode === 'call' && $('#hold').textContent)) {
+    button.classList.add('holding')
+  }
+}
 button.onpointerdown = event => {
   if (event.isPrimary && event.button === 0) {
     button.setPointerCapture(event.pointerId)
     press()
   }
 }
-button.onpointercancel = () => { heldAt = undefined }
+button.onpointercancel = resetPress
+button.onblur = resetPress
 button.oncontextmenu = event => event.preventDefault()
 button.onkeydown = event => {
   if (!['Enter', ' '].includes(event.key)) return
@@ -187,14 +222,15 @@ button.onkeyup = event => {
 button.onclick = event => {
   if (event.detail && heldAt === undefined) return
   const held = performance.now() - heldAt >= 800
-  heldAt = undefined
+  resetPress()
   operate(held)
 }
 window.addEventListener('pagehide', () => { if (active) finish(active) })
 
 function scan() {
   show('scan')
-  $('#review').textContent = 'Hold your document up to the camera'
+  $('#review').textContent = 'Fit the whole document in the frame'
+  button.setAttribute('aria-describedby', 'notice')
   button.setAttribute('aria-label', 'Capture document')
   $('#viewfinder').srcObject = $('#local').srcObject
   $('#viewfinder').hidden = false
@@ -211,6 +247,7 @@ function capture() {
   video.hidden = true
   canvas.hidden = false
   $('#review').textContent = 'Send this photo to the agent?'
+  button.dataset.action = 'send'
   button.setAttribute('aria-label', 'Send document')
   $('#notice').textContent = 'Press to send · Hold to cancel'
 }
@@ -229,11 +266,12 @@ async function send() {
     if (active !== call) return
     clearScan()
     show('call')
-    $('#hint').textContent = 'Document sent · Press to end call'
+    $('#hold').textContent = 'Document sent'
     setTimeout(() => { if (active === call) updateHint(call) }, 2500)
   } catch {
     if (active !== call) return
-    $('#notice').textContent = 'Transfer failed. Please try again.'
+    $('#review').textContent = 'Photo not sent'
+    $('#notice').textContent = 'Press to retry · Hold to cancel'
   } finally {
     call.sending = false
   }

@@ -44,6 +44,12 @@ fn serve(
             "text/css",
             asset!("clients/webclient/public/assets/integration-layout.css"),
         ),
+        (Method::Get, "/soft-chevron.svg") => {
+            (200, "image/svg+xml", include_bytes!("soft-chevron.svg"))
+        }
+        (Method::Get, "/soft-chevron-red.svg") => {
+            (200, "image/svg+xml", include_bytes!("soft-chevron-red.svg"))
+        }
         (Method::Get, "/logo.png") => (
             200,
             "image/png",

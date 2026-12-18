@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Track } from 'livekit-client'
 import { StartAudio, TrackToggle, VideoTrack, useRemoteParticipants } from '@livekit/components-react'
+import DeviceActivation from './call/DeviceActivation.tsx'
+import type { Device } from './call/DeviceActivation.tsx'
 import Attachments from './call/Attachments.tsx'
 import { config, localizedUrl } from './config.ts'
 import { locale, t } from './labels.ts'
@@ -70,6 +72,7 @@ function ClientCall({ room, role, leave }: CallScreenProps) {
   const [started] = useState(Date.now)
   const [timedOut, setTimedOut] = useState(false)
   const demo = config.demoClient
+  const [device, setDevice] = useState<Device | null>(null)
   const waitElapsed = connected || timedOut
   const badge = connected ? t.online : call.status === t.reconnecting ? t.reconnecting : t.dialing
   const chimePlayed = useRef(false)
@@ -113,20 +116,23 @@ function ClientCall({ room, role, leave }: CallScreenProps) {
         </details>}
     </div>
     <div className="camera-panel">
-      <div className="call-actions">
-        <Attachments live={demo ? connected : waitElapsed} combined={Boolean(demo)} />
-        <button type="button" className="switch-camera" disabled={!call.ready || !call.isCameraEnabled} onClick={call.switchCamera}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 0 1 16-5l2 3 M21 4v5h-5 M21 13a9 9 0 0 1-16 5l-2-3 M3 20v-5h5" /></svg>
-          {t.switchCamera}
-        </button>
-      </div>
       <div className="camera-preview" data-show-mic={connected || call.isMicrophoneEnabled || call.isCameraEnabled}>
         {call.localVideo && <VideoTrack className="self-video" trackRef={call.localVideo} playsInline muted />}
-        <TrackToggle source={Track.Source.Camera} className="camera-toggle" showIcon={false}
+        <TrackToggle onClickCapture={event => {
+          if (demo && !call.isCameraEnabled) {
+            event.stopPropagation()
+            setDevice('camera')
+          }
+        }} source={Track.Source.Camera} className="camera-toggle" showIcon={false}
           aria-label={call.isCameraEnabled ? t.camOff : t.camOn} disabled={!call.ready || call.requestingMedia} onDeviceError={call.onDeviceError}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h12v12H3Z M15 10l6-3v10l-6-3Z" /></svg>
         </TrackToggle>
-        <TrackToggle source={Track.Source.Microphone} className="mic-toggle" showIcon={false}
+        <TrackToggle onClickCapture={event => {
+          if (demo && !call.isMicrophoneEnabled) {
+            event.stopPropagation()
+            setDevice('microphone')
+          }
+        }} source={Track.Source.Microphone} className="mic-toggle" showIcon={false}
           aria-label={call.isMicrophoneEnabled ? t.micOff : t.micOn} disabled={!call.ready || call.requestingMedia} onDeviceError={call.onDeviceError}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <g className="mic-on-icon">
@@ -137,9 +143,17 @@ function ClientCall({ room, role, leave }: CallScreenProps) {
           </svg>
         </TrackToggle>
       </div>
+      <div className="call-actions">
+        <Attachments live={demo ? connected : waitElapsed} combined={Boolean(demo)} />
+        <button type="button" className="switch-camera" disabled={!call.canFlipCamera} onClick={call.switchCamera}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 0 1 16-5l2 3 M21 4v5h-5 M21 13a9 9 0 0 1-16 5l-2-3 M3 20v-5h5" /></svg>
+          {t.switchCamera}
+        </button>
+      </div>
     </div>
+    {device && <DeviceActivation device={device} onClose={() => setDevice(null)} />}
     <StartAudio className="start-audio small-button" label={t.audio} />
-    <p className="feedback" role="status">{call.notice}</p>
+    <p className="call-announcement" role="status">{call.notice}</p>
     <button type="button" className="standalone-leave" onClick={leave}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 14l1-3q9-6 18 0l1 3-5 2-2-3q-3-1-6 0l-2 3Z" /></svg>
       {t.leave}

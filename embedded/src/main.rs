@@ -1,4 +1,5 @@
 mod kiosk;
+mod native_app;
 
 use reqwest::blocking::Client;
 use reqwest::header::ACCEPT;
@@ -11,13 +12,13 @@ use std::time::Duration;
 const DEFAULT_API_URL: &str = "https://box.demo.helpbox.live";
 
 #[derive(Deserialize, Serialize)]
-struct BoxCall {
-    id: String,
-    url: String,
-    token: String,
+pub(crate) struct BoxCall {
+    pub(crate) id: String,
+    pub(crate) url: String,
+    pub(crate) token: String,
 }
 
-fn create_box_call(client: &Client, api_url: &str) -> Result<BoxCall, Box<dyn Error>> {
+pub(crate) fn create_box_call(client: &Client, api_url: &str) -> Result<BoxCall, Box<dyn Error>> {
     let endpoint = format!("{}/calls", api_url.trim_end_matches('/'));
     let response = client
         .post(endpoint)
@@ -45,8 +46,11 @@ fn run() -> Result<(), Box<dyn Error>> {
         .build()?;
     match env::args().skip(1).collect::<Vec<_>>().as_slice() {
         [] => (),
-        [mode] if mode == "--kiosk" || mode == "--serve" => {
-            return kiosk::run(client, api_url, mode == "--kiosk");
+        [mode] if mode == "--kiosk" => {
+            return native_app::run(client, api_url);
+        }
+        [mode] if mode == "--serve" => {
+            return kiosk::run(client, api_url, false);
         }
         _ => return Err("Usage: helpbox-embedded [--kiosk | --serve]".into()),
     }

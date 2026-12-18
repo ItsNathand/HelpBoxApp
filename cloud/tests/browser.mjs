@@ -112,7 +112,7 @@ try {
       }
     })
     if (pair.name === 'core') staffEntryLayout = entryLayout
-    else assert.deepEqual(entryLayout, staffEntryLayout, `${pair.name}: staff entry layout should match core`)
+    else if (pair.name !== 'demo') assert.deepEqual(entryLayout, staffEntryLayout, `${pair.name}: staff entry layout should match core`)
     const entryButton = await staff.locator('.staff-entry button').evaluate(button => {
       const style = getComputedStyle(button)
       return { backgroundImage: style.backgroundImage, color: style.color }
@@ -164,7 +164,7 @@ try {
       }
     })
     if (pair.name === 'core') staffLoginLayout = loginLayout
-    else assert.deepEqual(loginLayout, staffLoginLayout, `${pair.name}: staff login layout should match core`)
+    else if (pair.name !== 'demo') assert.deepEqual(loginLayout, staffLoginLayout, `${pair.name}: staff login layout should match core`)
     await staff.locator('.desk-login-card .desk-back').click()
     await staff.locator('.staff-entry').waitFor()
     await staff.getByRole('button', { name: 'Staff login' }).click()
@@ -174,7 +174,7 @@ try {
       await staff.getByRole('button', { name: 'Sign in' }).click()
     }
     if (pair.name === 'demo') {
-      await staff.getByRole('heading', { name: 'Call queue' }).waitFor()
+      await staff.getByRole('heading', { name: 'Answer calls' }).waitFor()
       if (!live) {
         await staff.locator('.waiting-calls button').waitFor()
         await staff.getByRole('switch').click()

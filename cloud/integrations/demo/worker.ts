@@ -1,3 +1,4 @@
+import { staffCallNotFound } from './staff-not-found.ts'
 import { activeCall } from '../../clients/backend/src/queue.ts'
 import { boxApi } from './box.ts'
 import { createIntegrationWorker } from '../worker.ts'
@@ -18,6 +19,16 @@ export default {
   async fetch(...args: Parameters<typeof integration.fetch>) {
     const [request, env, ctx] = args
     const url = new URL(request.url)
+    if (url.origin === urls.staff && ['GET', 'HEAD'].includes(request.method)
+      && /^\/call(?:\/|$)/.test(url.pathname)) {
+      const room = rooms.fromUrl(new URL(url.pathname, urls.staff))
+      if (!room) return staffCallNotFound(request)
+      try {
+        if (!await activeCall(env, room)) return staffCallNotFound(request)
+      } catch {
+        // Let the staff app retry if the call service is temporarily unavailable.
+      }
+    }
     if (url.hostname === 'box.demo.helpbox.live') {
       if (request.method === 'GET' || request.method === 'HEAD') {
         return Response.redirect(new URL('/', urls.client), 302)
@@ -40,11 +51,17 @@ export default {
 
     const home = new URL('/', urls.client)
     const call = url.pathname.startsWith('/call/') && rooms.fromUrl(new URL(url.pathname, home))
+    const isCallPath = /^\/call(?:\/|$)/.test(url.pathname)
+    const unavailableCall = () => new Response('Call expired or not found', {
+      status: 404,
+      headers: { 'Cache-Control': 'private, no-store' },
+    })
+    if (isCallPath && !call) return unavailableCall()
     if (!call && (url.pathname !== '/' || url.search)) return Response.redirect(home.href, 302)
     if (call) {
       try {
         if (!await activeCall(env, call)) {
-          return new Response(null, { status: 302, headers: { Location: home.href, 'Cache-Control': 'no-store' } })
+          return unavailableCall()
         }
       } catch {
         // On a temporary outage the join screen can retry through /token.

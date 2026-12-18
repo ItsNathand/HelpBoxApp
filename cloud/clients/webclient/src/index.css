@@ -213,7 +213,16 @@ summary::-webkit-details-marker { display: none; }
 .mic-toggle .mic-off-icon { display: none; }
 .mic-toggle[data-lk-enabled='false'] .mic-on-icon { display: none; }
 .mic-toggle[data-lk-enabled='false'] .mic-off-icon { display: initial; }
-.client-call-screen .feedback { font-size: 12px; padding-block: 4px; }
+/* Keep call notices available to screen readers without shifting the controls. */
+.call-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .standalone-leave {
   display: flex;
   align-items: center;

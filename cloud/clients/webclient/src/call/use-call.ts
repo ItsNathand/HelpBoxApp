@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useConnectionState, useLocalParticipant, useRemoteParticipants, useRoomContext, useTracks } from '@livekit/components-react'
-import { ConnectionState, facingModeFromLocalTrack, RoomEvent, Track } from 'livekit-client'
+import { ConnectionState, RoomEvent, Track } from 'livekit-client'
 import type { LocalTrack } from 'livekit-client'
 import { callUrl } from '../call-url.ts'
 import { config } from '../config.ts'
@@ -89,17 +89,45 @@ export function useCall(room: string, role: CallRole) {
     }
   }
 
+  const [cameraIds, setCameraIds] = useState<string[]>([])
+  useEffect(() => {
+    const devices = navigator.mediaDevices
+    if (isAgent || !isCameraEnabled || !devices?.enumerateDevices) return
+    let revision = 0
+    async function refresh() {
+      const current = ++revision
+      try {
+        const inputs = await devices.enumerateDevices()
+        if (current !== revision) return
+        setCameraIds([...new Set(inputs.filter(d => d.kind === 'videoinput' && d.deviceId && d.deviceId !== 'default')
+          .map(d => d.deviceId))])
+      } catch {
+        if (current === revision) setCameraIds([])
+      }
+    }
+    void refresh()
+    devices.addEventListener('devicechange', refresh)
+    return () => {
+      revision++
+      devices.removeEventListener('devicechange', refresh)
+      setCameraIds([])
+    }
+  }, [isAgent, isCameraEnabled])
+
+  const canFlipCamera = ready && isCameraEnabled && cameraIds.length > 1
+
   async function switchCamera() {
-    if (!ready || !isCameraEnabled) return
+    if (!canFlipCamera) return
     try {
       const cameraTrack = localParticipant.getTrackPublication(Track.Source.Camera)?.track
       if (!cameraTrack) {
         setNotice(t.noCameraSwitch)
         return
       }
-      const currentFacingMode = facingModeFromLocalTrack(cameraTrack).facingMode
-      const nextFacingMode = currentFacingMode === 'user' ? 'environment' : 'user'
-      await cameraTrack.restartTrack({ facingMode: nextFacingMode })
+      const current = cameraTrack.mediaStreamTrack.getSettings().deviceId
+      const index = current ? cameraIds.indexOf(current) : -1
+      const next = cameraIds[(index + 1) % cameraIds.length]
+      await cameraTrack.restartTrack({ deviceId: { exact: next } })
       setNotice(t.cameraSwitched)
     } catch { setNotice(t.device) }
   }
@@ -107,7 +135,7 @@ export function useCall(room: string, role: CallRole) {
   return {
     ready, requestingMedia, waiting, hasPeers, status, remoteVideo, remoteScreen, localVideo, invite, inviteTitle,
     isMicrophoneEnabled, isCameraEnabled, isScreenShareEnabled,
-    notice, copy, share, switchCamera,
+    notice, copy, share, switchCamera, canFlipCamera,
     onDeviceError: () => setNotice(t.device),
   }
 }
