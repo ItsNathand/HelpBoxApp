@@ -69,7 +69,7 @@ test('leaving a demo call shows the completion screen until the caller returns h
   }
 })
 
-test('browser back ends an active demo call', async () => {
+test('browser back prompts before cancelling an active demo call', async () => {
   const dist = new URL('../integrations/demo/dist/client/', import.meta.url)
   const origin = 'https://demo.helpbox.live'
   const browser = await chromium.launch()
@@ -90,6 +90,11 @@ test('browser back ends an active demo call', async () => {
     await page.getByRole('button', { name: 'Call an agent', exact: true }).click()
     await page.getByRole('button', { name: 'Leave call', exact: true }).waitFor()
     await page.evaluate(() => history.back())
+    await page.getByRole('heading', { name: 'Stay on the call or cancel?', exact: true }).waitFor()
+    await page.getByRole('button', { name: 'Stay on the call', exact: true }).click()
+    await page.getByRole('button', { name: 'Leave call', exact: true }).waitFor()
+    await page.evaluate(() => history.back())
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click()
     await page.getByRole('heading', { name: 'Call ended.', exact: true }).waitFor()
     assert.equal(page.url(), origin + '/')
   } finally {

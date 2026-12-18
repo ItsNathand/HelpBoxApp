@@ -30,13 +30,16 @@ export function useSession(role: CallRole, accessToken?: string) {
   const [code, setCode] = useState(invitedRoom)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [leavePrompt, setLeavePrompt] = useState(false)
   const pending = useRef<AbortController | null>(null)
   const activeSession = useRef<Session | null>(null)
   const finishRef = useRef<(result: CallResult) => void>(() => {})
 
   useEffect(() => {
     const onPopState = () => {
-      if (activeSession.current) finishRef.current('ended')
+      if (!activeSession.current) return
+      setLeavePrompt(true)
+      history.pushState(null, '', callUrl(activeSession.current.room_name, role).pathname)
     }
     window.addEventListener('popstate', onPopState)
     return () => {
@@ -44,7 +47,7 @@ export function useSession(role: CallRole, accessToken?: string) {
       pending.current?.abort()
       releaseConnectionChime()
     }
-  }, [])
+  }, [role])
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -135,7 +138,16 @@ export function useSession(role: CallRole, accessToken?: string) {
     })
   }
 
-  return { session, mode, code, busy, message, setCode, submit, answer: (room: string) => connect(room, true), finish, toggleMode }
+  function stayOnCall() {
+    setLeavePrompt(false)
+  }
+
+  function cancelCall() {
+    setLeavePrompt(false)
+    finishRef.current('ended')
+  }
+
+  return { session, mode, code, busy, message, leavePrompt, stayOnCall, cancelCall, setCode, submit, answer: (room: string) => connect(room, true), finish, toggleMode }
 }
 
 export type SessionController = ReturnType<typeof useSession>

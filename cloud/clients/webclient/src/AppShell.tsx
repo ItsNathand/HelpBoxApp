@@ -1,4 +1,4 @@
-import { Suspense } from 'react'
+import { Suspense, useEffect, useRef } from 'react'
 import type { ComponentType, LazyExoticComponent } from 'react'
 import { config } from './config.ts'
 import { t } from './labels.ts'
@@ -18,8 +18,13 @@ interface AppProps {
 export default function App({ role, Welcome, Call, accessToken, onSignOut }: AppProps) {
   const controller = useSession(role, accessToken)
   const { session, finish } = controller
+  const leaveDialog = useRef<HTMLDialogElement>(null)
   const demoClient = config.demoClient && role === 'client'
   const connecting = <p className={demoClient ? 'demo-connecting' : 'feedback'} role="status">{t.connecting}</p>
+  useEffect(() => {
+    if (controller.leavePrompt) leaveDialog.current?.showModal()
+    else if (leaveDialog.current?.open) leaveDialog.current.close()
+  }, [controller.leavePrompt])
   return <main className={`app ${role === 'agent' ? 'app-agent' : ''} ${session ? 'app-in-call' : ''}`}>
     <header className="app-header">
       <div className="brand-lockup">
@@ -50,5 +55,14 @@ export default function App({ role, Welcome, Call, accessToken, onSignOut }: App
           </Suspense>
         : demoClient && controller.busy ? connecting : <Welcome controller={controller} />}
     </div>
+    {session && <dialog ref={leaveDialog} className="call-leave-dialog"
+      aria-labelledby="leave-call-title"
+      onCancel={event => { event.preventDefault(); controller.stayOnCall() }}>
+      <h2 id="leave-call-title">{t.leaveCallPrompt}</h2>
+      <div className="call-leave-actions">
+        <button type="button" className="small-button" onClick={controller.stayOnCall}>{t.stayOnCall}</button>
+        <button type="button" className="call-leave-cancel" onClick={controller.cancelCall}>{t.cancelCall}</button>
+      </div>
+    </dialog>}
   </main>
 }
