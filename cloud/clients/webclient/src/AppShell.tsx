@@ -57,16 +57,8 @@ export default function App({ role, Welcome, Call, accessToken, onSignOut }: App
     </div>
     {session && <dialog ref={leaveDialog} className="call-leave-dialog"
       aria-labelledby="leave-call-title"
-      aria-describedby="leave-call-description"
       onCancel={event => { event.preventDefault(); controller.stayOnCall() }}>
-      <span className="call-leave-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><path d="M4 13.5 5.2 11a2 2 0 0 1 2.1-1.2l2.2.4a2 2 0 0 1 1.6 1.5l.3 1.1a9.4 9.4 0 0 0 2.9 0l.3-1.1a2 2 0 0 1 1.6-1.5l2.2-.4A2 2 0 0 1 20.5 11l1.2 2.5a2 2 0 0 1-.8 2.5l-2.1 1.3a2 2 0 0 1-2.5-.3l-1.1-1.1a11 11 0 0 1-5.4 0L8.7 17a2 2 0 0 1-2.5.3L4.1 16a2 2 0 0 1-.8-2.5Z" /></svg>
-      </span>
-      <div className="call-leave-copy">
-        <p className="call-leave-eyebrow">{t.leaveCallEyebrow}</p>
-        <h2 id="leave-call-title">{t.leaveCallPrompt}</h2>
-        <p id="leave-call-description">{t.leaveCallDescription}</p>
-      </div>
+      <h2 id="leave-call-title">{t.leaveCallPrompt}</h2>
       <div className="call-leave-actions">
         <button type="button" className="call-leave-stay" autoFocus onClick={controller.stayOnCall}>{t.stayOnCall}</button>
         <button type="button" className="call-leave-cancel" onClick={controller.cancelCall}>{t.cancelCall}</button>
