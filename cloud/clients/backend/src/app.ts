@@ -1,10 +1,63 @@
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { cors } from 'hono/cors'
-import { activeCall, roomService, waitingCalls, waitingClient } from './queue.ts'
+import { callStatus, demoRoomOptions, roomService, waitingCalls, waitingClient } from './queue.ts'
 import { AccessToken, RoomConfiguration } from 'livekit-server-sdk'
 import { createRoomCodec } from '../../webclient/src/rooms.ts'
 import { checkSupabaseConnection, verifySupabaseAccessToken } from './supabase.ts'
+
+type TokenRequest = {
+  role: 'client' | 'agent'
+  room: string
+  name?: string
+  hasRoomName: boolean
+  answersCall: boolean
+}
+
+type TokenRoleResult = { value: 'client' | 'agent' } | { error: string; status: 400 }
+type TokenRequestResult = { value: TokenRequest } | { error: string; status: 400 }
+
+function isJsonObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function parseTokenRole(body: Record<string, unknown>): TokenRoleResult {
+  const role = 'role' in body ? body.role : 'client'
+  if (role !== 'client' && role !== 'agent') return { error: 'Invalid participant role', status: 400 }
+  return { value: role }
+}
+
+function parseTokenRequest(
+  body: Record<string, unknown>,
+  role: 'client' | 'agent',
+  codecs: Map<string, ReturnType<typeof createRoomCodec>>,
+  defaultRoomPrefix: string | undefined,
+): TokenRequestResult {
+  const requestedPrefix = 'room_prefix' in body ? body.room_prefix : defaultRoomPrefix
+  const rooms = typeof requestedPrefix === 'string' ? codecs.get(requestedPrefix) : undefined
+  if (!rooms) return { error: 'Invalid room prefix', status: 400 }
+
+  const hasRoomName = 'room_name' in body
+  const room = hasRoomName ? body.room_name : rooms.create()
+  if (typeof room !== 'string' || !rooms.isRoom(room)) {
+    return { error: 'Use the room_name returned when the session was created', status: 400 }
+  }
+
+  const name = 'participant_name' in body ? body.participant_name : undefined
+  if (name !== undefined && (typeof name !== 'string' || !name.trim() || name.trim().length > 80)) {
+    return { error: 'participant_name must contain 1 to 80 characters', status: 400 }
+  }
+
+  return {
+    value: {
+      role,
+      room,
+      name: name?.trim(),
+      hasRoomName,
+      answersCall: 'answer' in body && body.answer === true,
+    },
+  }
+}
 
 export function createTokenApp(roomPrefix: string | string[], existingStaff?: string[]) {
   const queueEnabled = existingStaff !== undefined
@@ -58,12 +111,11 @@ export function createTokenApp(roomPrefix: string | string[], existingStaff?: st
       return c.json({ error: 'Expected application/json' }, 415)
     }
     const body: unknown = await c.req.json().catch(() => null)
-    if (typeof body !== 'object' || body === null || Array.isArray(body)) {
-      return c.json({ error: 'Expected a JSON object' }, 400)
-    }
+    if (!isJsonObject(body)) return c.json({ error: 'Expected a JSON object' }, 400)
+    const roleResult = parseTokenRole(body)
+    if ('error' in roleResult) return c.json({ error: roleResult.error }, roleResult.status)
+    const role = roleResult.value
 
-    const role = 'role' in body ? body.role : 'client'
-    if (role !== 'client' && role !== 'agent') return c.json({ error: 'Invalid participant role' }, 400)
     if (role === 'agent') {
       const accessToken = c.req.header('Authorization')?.match(/^Bearer\s+(.+)$/i)?.[1]
       if (!accessToken || !await verifySupabaseAccessToken(c.env, accessToken, existingStaff)) {
@@ -71,29 +123,23 @@ export function createTokenApp(roomPrefix: string | string[], existingStaff?: st
       }
     }
 
-    const requestedPrefix = 'room_prefix' in body ? body.room_prefix : defaultRoomPrefix
-    const rooms = typeof requestedPrefix === 'string' ? codecs.get(requestedPrefix) : undefined
-    if (!rooms) return c.json({ error: 'Invalid room prefix' }, 400)
+    const parsed = parseTokenRequest(body, role, codecs, defaultRoomPrefix)
+    if ('error' in parsed) return c.json({ error: parsed.error }, parsed.status)
+    const { room, name, hasRoomName, answersCall } = parsed.value
 
     // A new call gets a fresh room; invitations join an existing room in this integration.
-    const room = 'room_name' in body ? body.room_name : rooms.create()
-    if (typeof room !== 'string' || !rooms.isRoom(room)) {
-      return c.json({ error: 'Use the room_name returned when the session was created' }, 400)
-    }
-    const name = 'participant_name' in body ? body.participant_name : undefined
-    if (name !== undefined && (typeof name !== 'string' || !name.trim() || name.trim().length > 80)) {
-      return c.json({ error: 'participant_name must contain 1 to 80 characters' }, 400)
-    }
-
-    if (queueEnabled && role === 'client' && 'room_name' in body) {
+    let elapsedMs: number | undefined
+    if (queueEnabled && role === 'client' && hasRoomName) {
       try {
-        if (!await activeCall(c.env, room)) return c.json({ error: 'Call ended' }, 410)
+        const status = await callStatus(c.env, room, true)
+        if (!status.active) return c.json({ error: 'Call ended', remainingMs: status.remaining }, 410)
+        elapsedMs = Math.max(0, Date.now() - status.started)
       } catch {
         return c.json({ error: 'Call status unavailable' }, 503)
       }
     }
 
-    if (queueEnabled && role === 'agent' && 'answer' in body && body.answer === true) {
+    if (queueEnabled && role === 'agent' && answersCall) {
       try {
         if (!await waitingClient(roomService(c.env), room)) {
           return c.json({ error: 'Call no longer available' }, 409)
@@ -103,18 +149,30 @@ export function createTokenApp(roomPrefix: string | string[], existingStaff?: st
       }
     }
 
+    // Reserve the room before the client receives a URL, even if it refreshes
+    // before LiveKit finishes connecting. Never recreate an expired invitation.
+    if (queueEnabled && role === 'client' && !hasRoomName) {
+      try {
+        const reserved = await roomService(c.env).createRoom({ name: room, ...demoRoomOptions })
+        elapsedMs = Math.max(0, Date.now() - (Number(reserved.creationTimeMs) || Date.now()))
+      } catch {
+        return c.json({ error: 'Call service unavailable' }, 503)
+      }
+    }
+
     const token = new AccessToken(c.env.LIVEKIT_API_KEY, c.env.LIVEKIT_API_SECRET, {
       identity: crypto.randomUUID(),
       attributes: queueEnabled ? { role } : undefined,
       name: name?.trim(),
       ttl: '10m',
     })
-    if (queueEnabled) token.roomConfig = new RoomConfiguration({ maxParticipants: 2 })
+    if (queueEnabled) token.roomConfig = new RoomConfiguration(demoRoomOptions)
     token.addGrant({ roomJoin: true, room, canPublish: true, canSubscribe: true, canPublishData: queueEnabled })
     return c.json({
       server_url: c.env.LIVEKIT_URL,
       participant_token: await token.toJwt(),
       room_name: room,
+      elapsedMs,
     }, 201)
   })
 

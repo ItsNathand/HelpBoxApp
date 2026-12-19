@@ -1,6 +1,7 @@
 export interface Session {
   server_url: string
   participant_token: string
+  elapsedMs?: number
   room_name: string
 }
 
@@ -20,5 +21,6 @@ export function parseSession(value: unknown, isRoom: (room: unknown) => boolean)
     server_url: session.server_url,
     participant_token: session.participant_token,
     room_name: session.room_name,
+    ...(typeof session.elapsedMs === 'number' && session.elapsedMs >= 0 ? { elapsedMs: session.elapsedMs } : {}),
   }
 }

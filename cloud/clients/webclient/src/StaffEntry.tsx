@@ -1,3 +1,4 @@
+import Icon from './Icon.tsx'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { config } from './config.ts'
@@ -38,7 +39,7 @@ export default function StaffEntry({ renderLogin }: {
       <div>
         {!config.demoStaff && <button type="button" onClick={() => setLogin(true)}>{t.staffLogin}</button>}
         <a className="desk-support" href={import.meta.env.VITE_CLIENT_URL}>
-          {t.clientSupport}<span aria-hidden="true">↗</span>
+          {t.clientSupport}<Icon name="External link" />
         </a>
         {config.demoStaff && <button type="button" onClick={() => setLogin(true)}>{t.staffLogin}</button>}
       </div>

@@ -6,7 +6,6 @@ const branding = { roomPrefix, brand: 'Demo', showBrandName: true }
 
 export const clientConfig = {
   ...branding,
-  requestMediaOnEntry: true,
   assistanceUrl: {
     en: 'https://www.sncf-connect.com/en-en/help/contact',
     fr: 'https://www.sncf-connect.com/aide/aide-en-ligne',
@@ -20,21 +19,18 @@ export const clientConfig = {
   demoClient: true,
   labels: {
     en: {
+      addFileOrPhoto: 'Add details',
       generalAssistanceNote: 'Demo Support Center',
-      joinTitle: 'Ready to join?',
-      joinIntro: 'Joining the call will turn on your camera and microphone if you allow access.',
       invalid: 'This invitation is invalid. Ask for a new link or start a new call.',
     },
     fr: {
+      addFileOrPhoto: 'Ajouter des détails',
       generalAssistanceNote: 'Centre d’aide de la démo',
-      joinTitle: 'On se retrouve ?',
-      joinIntro: 'Votre caméra et votre micro s’activeront au début de l’appel si vous en autorisez l’accès.',
       invalid: 'Cette invitation est invalide. Demandez un nouveau lien ou lancez un nouvel appel.',
     },
     pl: {
+      addFileOrPhoto: 'Dodaj szczegóły',
       generalAssistanceNote: 'Centrum pomocy demo',
-      joinTitle: 'Dołączasz?',
-      joinIntro: 'Po dołączeniu do rozmowy kamera i mikrofon włączą się, jeśli zezwolisz na dostęp.',
       invalid: 'Zaproszenie jest nieprawidłowe. Poproś o nowy link lub rozpocznij nową rozmowę.',
     },
   },

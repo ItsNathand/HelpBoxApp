@@ -1,12 +1,22 @@
+import { iconPaths } from '../../clients/webclient/src/icon-paths.ts'
+import { clientConfig } from './config.ts'
+
+function icon(name: keyof typeof iconPaths, size: number) {
+  return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${iconPaths[name]}"/></svg>`
+}
+
 export function callNotFound(request: Request, audience: 'staff' | 'client') {
   const french = /^fr\b/i.test(request.headers.get('Accept-Language') ?? '')
   const title = french ? 'Appel introuvable' : 'Call not found'
   const detail = french
     ? 'L’appel est peut-être terminé ou le lien est incorrect.'
     : 'The call may have ended or the link may be incorrect.'
-  const back = audience === 'staff'
-    ? french ? 'Retour à la file d’attente' : 'Back to call queue'
-    : french ? 'Retour à l’accueil' : 'Back to home'
+  const staff = audience === 'staff'
+  const back = french ? 'Retour à la file d’attente' : 'Back to call queue'
+  const expired = french ? 'ou expiré' : 'or expired'
+  const help = french ? 'Centre d’aide' : 'Help center'
+  const start = french ? 'Nouvel appel' : 'Start new call'
+  const lang = french ? 'fr' : 'en'
 
   return new Response(request.method === 'HEAD' ? null : `<!doctype html>
 <html lang="${french ? 'fr' : 'en'}">
@@ -15,22 +25,28 @@ export function callNotFound(request: Request, audience: 'staff' | 'client') {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <title>${title} · HelpBox</title>
-  <link rel="stylesheet" href="/assets/integration-layout.css">
+  <link rel="stylesheet" href="/assets/integration-${staff ? 'layout' : 'theme'}.css">
 </head>
-<body class="call-missing">
+<body class="call-missing ${staff ? 'missing-staff' : 'missing-client'}">
   <header>Demo<img src="/assets/helpbox-logo.png" width="40" height="40" alt="HelpBox"></header>
   <main>
-    <svg aria-hidden="true" width="208" height="96" viewBox="0 0 208 96">
-      <path d="M6 45v6m10-15v24m10-32v40m10-29v18m10-13v8m116-8v8m10-13v18m10-29v40m10-32v24m10-15v6"
-        stroke="#adc4ff" stroke-width="4" stroke-linecap="round"/>
-      <circle cx="104" cy="48" r="44" fill="#e9efff"/>
-      <path d="M85 58q-4 0-3-5c2-16 42-16 44 0q1 5-3 5h-7q-3 0-3-3v-4q-9-3-18 0v4q0 3-3 3Z" fill="#244fc9"/>
-      <circle cx="136" cy="76" r="16" fill="#ffcf73" stroke="white" stroke-width="4"/>
-      <rect x="129" y="74" width="14" height="4" rx="2" fill="#704100"/>
-    </svg>
-    <h1>${title}</h1>
+    ${icon('Call unavailable', 48)}
+    ${staff ? `<h1>${title}</h1>
     <p>${detail}</p>
-    <a href="/"><span aria-hidden="true">←</span>${back}</a>
+    <a href="/">${icon('Back', 18)}${back}</a>` :
+    `<h1>${title}<br>${expired}</h1>
+    <a class="missing-help" href="${clientConfig.assistanceUrl[lang]}">
+      <span aria-hidden="true">${icon('Help', 26)}</span>
+      <span>${help}<small>${clientConfig.labels[lang].generalAssistanceNote}</small></span>
+      <span aria-hidden="true">${icon('External link', 22)}</span>
+    </a>
+    <a class="missing-start" href="/">${start}<span class="home-handset" aria-hidden="true"></span></a>
+    <script>
+      document.querySelector('.missing-start').addEventListener('click', event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+        try { sessionStorage.setItem('helpbox:new-call', String(Date.now() + 30000)) } catch {}
+      })
+    </script>`}
   </main>
 </body>
 </html>`, {

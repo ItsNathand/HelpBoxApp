@@ -1,7 +1,9 @@
+import { RoomServiceClient } from 'livekit-server-sdk'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-test('box API redirects browsers and creates sessions in the demo worker', async () => {
+test('box API redirects browsers and creates sessions in the demo worker', async context => {
+  context.mock.method(RoomServiceClient.prototype, 'createRoom', async () => ({}))
   const { default: demo } = await import('../integrations/demo/worker.ts')
   const env = {
     LIVEKIT_URL: 'wss://calls.example',

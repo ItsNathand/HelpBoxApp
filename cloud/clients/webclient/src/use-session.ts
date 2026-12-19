@@ -30,32 +30,51 @@ export function useSession(role: CallRole, accessToken?: string) {
   const [code, setCode] = useState(invitedRoom)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [completionMs, setCompletionMs] = useState(30_000)
   const [leavePrompt, setLeavePrompt] = useState(false)
   const pending = useRef<AbortController | null>(null)
   const activeSession = useRef<Session | null>(null)
-  const cancelRequested = useRef(false)
-  const finishRef = useRef<(result: CallResult) => void>(() => {})
+
+  const promptOnRefresh = useCallback((event: BeforeUnloadEvent) => {
+    if (!activeSession.current || isAgent) return
+    event.preventDefault()
+    event.returnValue = ''
+  }, [isAgent])
+
+  const recordDeparture = useCallback((ended = false) => {
+    const current = activeSession.current
+    if (!current || !(config.demoClient || config.demoStaff)) return
+    void fetch(ended ? '/call-departure?ended=1' : '/call-departure', {
+      method: 'POST', keepalive: true,
+      headers: { Authorization: 'Bearer ' + current.participant_token },
+    }).catch(() => { /* LiveKit still cleans up the room after disconnection. */ })
+  }, [])
 
   useEffect(() => {
+    const onPageHide = () => recordDeparture()
     const onPopState = () => {
       if (!activeSession.current) return
       setLeavePrompt(true)
-      history.pushState(null, '', callUrl(activeSession.current.room_name, role).pathname)
+      history.pushState({ inCall: true }, '', callUrl(activeSession.current.room_name, role).pathname)
     }
+    window.addEventListener('beforeunload', promptOnRefresh)
+    window.addEventListener('pagehide', onPageHide)
     window.addEventListener('popstate', onPopState)
     return () => {
+      window.removeEventListener('beforeunload', promptOnRefresh)
+      window.removeEventListener('pagehide', onPageHide)
       window.removeEventListener('popstate', onPopState)
       pending.current?.abort()
       releaseConnectionChime()
     }
-  }, [role])
+  }, [role, recordDeparture, promptOnRefresh])
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     return connect(code)
   }
 
-  async function connect(input: string, answer = false) {
+  const connect = useCallback(async (input: string, answer = false) => {
     if (pending.current) return
     const room = rooms.fromInput(input, location.origin)
     if ((isAgent || mode === 'join') && !room) {
@@ -86,7 +105,15 @@ export function useSession(role: CallRole, accessToken?: string) {
       if (!response.ok) {
         releaseConnectionChime()
         if (config.demoClient && response.status === 410) {
-          setMessage(t.callUnavailable)
+          const { remainingMs } = await response.json()
+          if (remainingMs > 0) {
+            setCompletionMs(remainingMs)
+            setMode('start')
+            setMessage(t.ended)
+          } else {
+            // Revalidate the invitation if it expired between navigation and joining.
+            window.location.replace(location.pathname)
+          }
           return
         }
         if (response.status === 409) {
@@ -100,7 +127,8 @@ export function useSession(role: CallRole, accessToken?: string) {
       }
       const result = parseSession(await response.json(), rooms.isRoom)
       if (controller.signal.aborted) return
-      history.pushState(null, '', callUrl(result.room_name, role).pathname)
+      const path = callUrl(result.room_name, role).pathname
+      if (location.pathname !== path || !history.state?.inCall) history.pushState({ inCall: true }, '', path)
       activeSession.current = result
       // Keep the demo loader on screen while the lazy call bundle loads.
       // A deferred view transition would clear busy before mounting the fallback.
@@ -115,23 +143,31 @@ export function useSession(role: CallRole, accessToken?: string) {
       if (pending.current === controller) pending.current = null
       if (!controller.signal.aborted) setBusy(false)
     }
-  }
+  }, [accessToken, isAgent, mode, role])
 
-  const finish = useCallback((incoming: CallResult) => {
-    const result: CallResult = cancelRequested.current && incoming === 'failed' ? 'ended' : incoming
-    if (cancelRequested.current && incoming === 'failed') cancelRequested.current = false
+  useEffect(() => {
+    if (!config.demoClient || isAgent || !invitedRoom || mode !== 'join') return
+    // Let the initial effect cleanup cancel the scheduled request before it starts.
+    const timer = window.setTimeout(() => void connect(invitedRoom), 0)
+    return () => window.clearTimeout(timer)
+  }, [connect, invitedRoom, isAgent, mode])
+
+  const finish = useCallback((result: CallResult, peerLeft = false) => {
+    if (!activeSession.current) return
+    if (!peerLeft) recordDeparture(result === 'ended')
+    setLeavePrompt(false)
     activeSession.current = null
     releaseConnectionChime()
     updateScreen(() => {
       setSession(null)
       setCode(result === 'failed' ? session?.room_name || '' : '')
       setMode(isAgent || result === 'failed' ? 'join' : 'start')
+      setCompletionMs(30_000)
       setMessage(t[result])
       // A retry uses the same room, so refreshing must keep its invitation.
       if (!(config.demoClient && result === 'failed')) history.replaceState(null, '', '/')
     })
-  }, [isAgent, session])
-  useEffect(() => { finishRef.current = finish }, [finish])
+  }, [isAgent, session, recordDeparture])
 
   function toggleMode() {
     updateScreen(() => {
@@ -146,13 +182,10 @@ export function useSession(role: CallRole, accessToken?: string) {
   }
 
   function cancelCall() {
-    setLeavePrompt(false)
-    cancelRequested.current = true
-    finishRef.current('ended')
-    window.setTimeout(() => { cancelRequested.current = false }, 1000)
+    finish('ended')
   }
 
-  return { session, mode, code, busy, message, leavePrompt, stayOnCall, cancelCall, setCode, submit, answer: (room: string) => connect(room, true), finish, toggleMode }
+  return { session, completionMs, mode, code, busy, message, leavePrompt, stayOnCall, cancelCall, setCode, submit, answer: (room: string) => connect(room, true), finish, toggleMode }
 }
 
 export type SessionController = ReturnType<typeof useSession>

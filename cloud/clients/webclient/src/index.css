@@ -38,9 +38,7 @@ dialog img { width: 100%; max-height: 65dvh; object-fit: contain; }
 .welcome-home .welcome-heading { margin: auto 0; padding: 24px 0 61px; }
 .welcome-home h1, .call-ended h1 { font-size: clamp(36px, 12vw, 47.16px); line-height: 1.06; letter-spacing: -.026em; }
 .welcome-heading .intro { margin-top: 14px; letter-spacing: -.2px; }
-.call-ended .welcome-heading { margin: min(16.32dvh, 139px) 0 0; padding: 0; }
 .call-ended .intro { font-size: 22px; }
-.complete-icon { display: block; width: 48px; margin-bottom: 24px; color: #198064; }
 .welcome-home .welcome-actions { margin-top: 0; }
 .assistance-action {
   display: flex;
@@ -210,9 +208,6 @@ summary::-webkit-details-marker { display: none; }
 .camera-preview .camera-toggle[data-lk-enabled='true'] { left: auto; right: 7px; }
 .mic-toggle svg, .camera-toggle[data-lk-enabled='true'] svg { display: block; width: 21px; height: 21px; }
 .camera-preview .mic-toggle:active:not(:disabled) { transform: none; background: #10172599; }
-.mic-toggle .mic-off-icon { display: none; }
-.mic-toggle[data-lk-enabled='false'] .mic-on-icon { display: none; }
-.mic-toggle[data-lk-enabled='false'] .mic-off-icon { display: initial; }
 /* Keep call notices available to screen readers without shifting the controls. */
 .call-announcement {
   position: absolute;
@@ -256,7 +251,6 @@ summary::-webkit-details-marker { display: none; }
   ::view-transition-new(screen) { animation: arrive 360ms 60ms cubic-bezier(.2,.8,.2,1) both; }
   .call-media, .status-copy, .remote-video { animation: arrive 380ms cubic-bezier(.2,.8,.2,1) both; }
   .camera-panel { animation: arrive 400ms 90ms ease-out both; }
-  .complete-icon path { stroke-dasharray: 14; animation: check 360ms 260ms ease-out both; }
   .waiting-dots i, summary.call-badge::before { animation: pulse 1.6s ease-in-out infinite; }
   .waiting-dots i:nth-child(2) { animation-delay: .18s; }
   .waiting-dots i:nth-child(3) { animation-delay: .36s; }
@@ -268,7 +262,6 @@ summary::-webkit-details-marker { display: none; }
   to { opacity: 1; transform: none; }
 }
 @keyframes depart { to { opacity: 0; transform: translateY(-8px) scale(.985); } }
-@keyframes check { from { stroke-dashoffset: 14; } to { stroke-dashoffset: 0; } }
 @keyframes pulse { 50% { opacity: .45; transform: scale(.85); } }
 @media (prefers-reduced-motion: reduce) { .phone-shine > span { animation: none; } }
 .received-files { position:fixed; z-index:8; top:12px; right:12px; padding:12px; background:white; border-radius:14px; box-shadow:0 3px 14px #151b3422; max-width:80vw; }

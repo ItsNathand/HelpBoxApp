@@ -2,35 +2,52 @@
 
 :root {
   --integration-divider: #000;
+  --panel: #fff;
+  --primary: #2145e6;
+  --integration-preview-panel: #f3f5fb;
+  --integration-preview-shadow: 0 5px 14px rgb(33 69 230 / 18%);
+  --integration-control-icon: #2445d8;
+  --integration-control-label: #151b34;
+  --integration-help-end: #f4f6fb;
+  --help-depth: 0 4px 12px rgb(36 57 98 / 8%);
+  --icon-depth: 0 2px 6px rgb(36 57 98 / 7%);
+  --control-depth: 0 3px 10px rgb(38 57 97 / 9%);
+  --leave-depth: 0 3px 10px rgb(153 55 71 / 7%);
+  --raised: var(--control-depth), var(--control-depth), inset var(--control-depth);
   --integration-online: #168824;
   --integration-online-dot: #11781d;
   --integration-sweep: linear-gradient(110deg, #2445e6 12%, #6864f6 46%, #c4b8ff 68%, #edf1ff 82%, #fff0 100%);
-}
-
-:root {
-  --integration-primary: #2145e6;
-  --integration-action-shadow: 2px 5px 12px #2145e630, inset 0 2px 3px #ffffff33;
+  --integration-primary: var(--primary);
+  --integration-action-shadow: 0 6px 16px rgb(33 69 230 / 18%), inset 0 6px 16px rgb(33 69 230 / 18%);
   --integration-action-hover-shadow: 2px 6px 16px #2145e644, inset 0 2px 3px #ffffff33;
 }
 
-
+.home-handset {
+  mask: none;
+  background: url('/assets/demo-handset.svg') center / contain no-repeat;
+}
+.assistance-action, .missing-client .missing-help {
+  box-shadow: var(--help-depth), var(--help-depth), inset var(--help-depth);
+}
+.assistance-icon, .missing-help span:first-child {
+  box-shadow: var(--icon-depth), var(--icon-depth), inset var(--icon-depth);
+}
+.missing-client .missing-start { box-shadow: var(--integration-action-shadow); }
+.standalone-leave { box-shadow: var(--leave-depth), var(--leave-depth), inset var(--leave-depth); }
+.camera-preview .toggle-media:disabled { opacity: 1; }
+.camera-panel dialog { background: white; color: #151b34; }
+.camera-panel dialog::backdrop { background: rgb(21 27 52 / 47%); }
+.camera-panel dialog [role="status"] { color: #52617a; }
+.camera-panel dialog .small-button:not(.send-file) {
+  color: var(--primary);
+  background: #edf1ff;
+  border-color: transparent;
+}
 .waiting-ad-slide { object-fit: contain; }
 .waiting-ad-toggle { display: none; }
 
 .client-call-status { padding-inline-end: 18px; }
-.status-copy { gap: 2px; }
-.status-copy strong { font-weight: 500; }
-.attachment-icons svg { width: 23px; height: 23px; }
 .switch-camera { padding-inline-start: clamp(9px, 5vw, 21px); }
-
-.camera-preview .mic-toggle[data-lk-enabled='false']:not(:disabled) {
-  background: #fff0f1;
-  color: #b3213a;
-}
-.camera-preview .mic-toggle:focus-visible { outline: 2px solid white; }
-@media (prefers-reduced-motion: no-preference) {
-  .camera-preview .mic-toggle { transition: background-color 140ms, color 140ms; }
-}
 
 .demo-connecting {
   display: grid;

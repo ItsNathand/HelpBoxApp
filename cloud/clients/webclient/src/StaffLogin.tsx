@@ -1,3 +1,4 @@
+import Icon from './Icon.tsx'
 import { config } from './config.ts'
 import type { ReactNode } from 'react'
 import { t } from './labels.ts'
@@ -12,8 +13,8 @@ export default function StaffLogin({ children, onBack }: {
     {children}
     <button className="desk-back" type="button" onClick={onBack}>
       {config.demoStaff
-        ? <><span aria-hidden="true">←</span> {navigator.language.startsWith('en') ? 'Back' : t.backToStaffEntry}</>
-        : <>{t.backToStaffEntry} <span aria-hidden="true">↗</span></>}
+        ? <><Icon name="Back" /> {navigator.language.startsWith('en') ? 'Back' : t.backToStaffEntry}</>
+        : <>{t.backToStaffEntry} <Icon name="External link" /></>}
     </button>
   </section>
 }

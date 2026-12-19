@@ -6,6 +6,35 @@ interface WorkerBindings extends Env {
   AGENT_URL: string
 }
 
+async function serveApplication(
+  request: Request,
+  env: WorkerBindings,
+  url: URL,
+  isStaff: boolean,
+  rooms: ReturnType<typeof createRoomCodec>,
+) {
+  const role = isStaff ? 'staff' : 'client'
+  const assetUrl = new URL(url)
+  assetUrl.pathname = `/${role}${url.pathname}`
+  const asset = await env.ASSETS.fetch(new Request(assetUrl, request))
+  const room = rooms.fromUrl(url)
+  const validCallRoute = room && url.pathname.replace(/\/$/, '') === rooms.path(room)
+  const staffHomeOrCall = url.pathname === '/' || validCallRoute
+  const isNavigation = request.headers.get('Sec-Fetch-Mode') === 'navigate'
+    || request.headers.get('Accept')?.includes('text/html')
+  if (isStaff && isNavigation && !staffHomeOrCall && asset.status === 404) {
+    return Response.redirect(new URL('/', env.AGENT_URL), 302)
+  }
+  if (asset.status !== 404 || /\.[^/]+$/.test(url.pathname)) return asset
+
+  if (isStaff && !staffHomeOrCall) {
+    return Response.redirect(new URL('/', env.AGENT_URL), 302)
+  }
+
+  assetUrl.pathname = `/${role}/index.html`
+  return env.ASSETS.fetch(new Request(assetUrl, request))
+}
+
 export function createIntegrationWorker(roomPrefix: string, existingStaff?: string[]) {
   const api = createTokenApp(roomPrefix, existingStaff)
   const rooms = createRoomCodec(roomPrefix)
@@ -38,26 +67,7 @@ export function createIntegrationWorker(roomPrefix: string, existingStaff?: stri
         return Response.redirect(target.href, 307)
       }
 
-      const role = isStaff ? 'staff' : 'client'
-      const assetUrl = new URL(url)
-      assetUrl.pathname = `/${role}${url.pathname}`
-      const asset = await env.ASSETS.fetch(new Request(assetUrl, request))
-      const room = rooms.fromUrl(url)
-      const validCallRoute = room && url.pathname.replace(/\/$/, '') === rooms.path(room)
-      const staffHomeOrCall = url.pathname === '/' || validCallRoute
-      const isNavigation = request.headers.get('Sec-Fetch-Mode') === 'navigate'
-        || request.headers.get('Accept')?.includes('text/html')
-      if (isStaff && isNavigation && !staffHomeOrCall && asset.status === 404) {
-        return Response.redirect(new URL('/', env.AGENT_URL), 302)
-      }
-      if (asset.status !== 404 || /\.[^/]+$/.test(url.pathname)) return asset
-
-      if (isStaff && !staffHomeOrCall) {
-        return Response.redirect(new URL('/', env.AGENT_URL), 302)
-      }
-
-      assetUrl.pathname = `/${role}/index.html`
-      return env.ASSETS.fetch(new Request(assetUrl, request))
+      return serveApplication(request, env, url, isStaff, rooms)
     },
   }
 }

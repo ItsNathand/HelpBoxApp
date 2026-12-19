@@ -1,29 +1,54 @@
-import { useEffect } from 'react'
+import Icon from './Icon.tsx'
+import { useEffect, useRef } from 'react'
 import { config, localizedUrl } from './config.ts'
 import Phone from './Phone.tsx'
 import { t } from './labels.ts'
 import type { SessionController } from './use-session.ts'
 
 export default function Welcome({ controller }: { controller: SessionController }) {
-  const { mode, code, busy, message, setCode, submit, toggleMode } = controller
-  const manualJoin = mode === 'join' && !config.demoClient
+  const { completionMs, mode, code, busy, message, setCode, submit, toggleMode } = controller
   const generalAssistanceUrl = config.assistanceUrl ? localizedUrl(config.assistanceUrl) : undefined
   useEffect(() => {
     if (message !== t.ended) return
-    const timer = window.setTimeout(() => window.location.replace('/'), 30_000)
+    const timer = window.setTimeout(() => window.location.replace('/'), completionMs)
     return () => window.clearTimeout(timer)
-  }, [message])
+  }, [message, completionMs])
+  const form = useRef<HTMLFormElement>(null)
+  useEffect(() => {
+    if (!config.demoClient || mode !== 'start') return
+    // Only resume a recent, explicit click on the expired-call page.
+    try {
+      const until = Number(sessionStorage.getItem('helpbox:new-call'))
+      sessionStorage.removeItem('helpbox:new-call')
+      if (until > Date.now()) form.current?.requestSubmit()
+    } catch { /* Storage is optional. The regular start button still works. */ }
+  }, [mode])
+  const assistance = generalAssistanceUrl && <a className="assistance-action" href={generalAssistanceUrl}>
+    <span className="assistance-icon" aria-hidden="true"><Icon name="Help" /></span>
+    <span className="assistance-copy"><span className="assistance-title">{t.generalAssistance}</span><span className="assistance-note">{t.generalAssistanceNote}</span></span>
+    <span className="assistance-arrow" aria-hidden="true"><Icon name="External link" /></span>
+  </a>
+  if (config.demoClient && mode === 'join') {
+    return <form className="invitation-retry" onSubmit={submit}>
+      <p role="status">{message}</p>
+      {message === t.callUnavailable
+        ? <a href="/">{t.backHome}</a>
+        : <button type="submit" disabled={busy}>{t.retry}</button>}
+    </form>
+  }
+  const manualJoin = mode === 'join'
   if (message === t.ended) return <section className="welcome call-ended">
     <div className="welcome-heading" role="status">
-      <svg className="complete-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-        <circle cx="12" cy="12" r="10" />
-        <path d="M7.5 12l3 3 6-6" />
-      </svg>
+      <Icon name="Call complete" className="complete-icon" />
       <h1>{t.callEndedTitle}</h1>
       <p className="intro">{t.callEndedNote}</p>
     </div>
+    {config.demoClient && <div className="completion-actions">
+      {assistance}
+      <a className="return-home" href="/">{t.returnHome}</a>
+    </div>}
   </section>
-  return <form className={manualJoin ? 'welcome' : 'welcome welcome-home'} onSubmit={submit}>
+  return <form ref={form} className={manualJoin ? 'welcome' : 'welcome welcome-home'} onSubmit={submit}>
       <section className="welcome-heading">
         <p className="eyebrow">{mode === 'start' ? t.homeEyebrow : t.videoHelp}</p>
         <h1>{mode === 'join' ? t.joinTitle : t.helpTitle}</h1>
@@ -35,21 +60,17 @@ export default function Welcome({ controller }: { controller: SessionController 
             autoFocus value={code} onChange={(event) => setCode(event.target.value)} />
         </label>}
         <p className="feedback" role="status">{message}</p>
-        {mode === 'start' && generalAssistanceUrl && <a className="assistance-action" href={generalAssistanceUrl}>
-          <span className="assistance-icon" aria-hidden="true">?</span>
-          <span className="assistance-copy"><span className="assistance-title">{t.generalAssistance}</span><span className="assistance-note">{t.generalAssistanceNote}</span></span>
-          <span className="assistance-arrow" aria-hidden="true">↗</span>
-        </a>}
+        {mode === 'start' && assistance}
         {manualJoin && <button className="call-action" disabled={busy}>
           <span className="call-action-art"><Phone /></span>
           <span className="call-action-copy"><span className="call-action-title">{busy ? t.connecting : t.join}</span>
             <span className="call-action-note">{t.mediaChoice}</span></span>
-          <span className="action-arrow" aria-hidden="true">↗</span>
+          <span className="action-arrow" aria-hidden="true"><Icon name="External link" /></span>
         </button>}
       </div>
       {!manualJoin && <button className="call-action home-call-action" disabled={busy}>
-        <img className="home-handset" src="/assets/phone-handset.svg" width="48" height="48" alt="" />
-        <span className="call-action-title">{busy ? t.connecting : mode === 'join' ? t.join : t.callAgent}</span>
+        <span className="home-handset" aria-hidden="true" />
+        <span className="call-action-title">{busy ? t.connecting : t.callAgent}</span>
       </button>}
       {(mode === 'join' || !config.assistanceUrl) && <button type="button" className="text-button" disabled={busy} onClick={toggleMode}>{mode === 'start' ? t.joinExisting : t.startInstead}</button>}
     </form>

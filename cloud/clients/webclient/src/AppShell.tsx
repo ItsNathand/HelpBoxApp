@@ -53,15 +53,17 @@ export default function App({ role, Welcome, Call, accessToken, onSignOut }: App
         ? <Suspense fallback={connecting}>
             <Call session={session} role={role} onFinish={finish} />
           </Suspense>
-        : demoClient && controller.busy ? connecting : <Welcome controller={controller} />}
+        : demoClient && (controller.busy || (controller.mode === 'join' && !controller.message))
+          ? connecting
+          : <Welcome controller={controller} />}
     </div>
     {session && <dialog ref={leaveDialog} className="call-leave-dialog"
       aria-labelledby="leave-call-title"
       onCancel={event => { event.preventDefault(); controller.stayOnCall() }}>
       <h2 id="leave-call-title">{t.leaveCallPrompt}</h2>
       <div className="call-leave-actions">
+        <button type="button" className="call-leave-cancel" onClick={controller.cancelCall}>{t.leave}</button>
         <button type="button" className="call-leave-stay" autoFocus onClick={controller.stayOnCall}>{t.stayOnCall}</button>
-        <button type="button" className="call-leave-cancel" onClick={controller.cancelCall}>{t.cancelCall}</button>
       </div>
     </dialog>}
   </main>

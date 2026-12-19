@@ -10,7 +10,6 @@ export interface AppConfig {
   roomPrefix: string
   assistanceUrl?: LocalizedUrl
   connectionChime?: boolean
-  requestMediaOnEntry?: boolean
   demoStaff?: boolean
   demoClient?: boolean
   waitingImage?: string

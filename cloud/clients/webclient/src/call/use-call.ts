@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useConnectionState, useLocalParticipant, useRemoteParticipants, useRoomContext, useTracks } from '@livekit/components-react'
-import { ConnectionState, RoomEvent, Track } from 'livekit-client'
+import { ConnectionState, Track } from 'livekit-client'
 import type { LocalTrack } from 'livekit-client'
+import { cameraFacing, cameraOptions, canChangeFacing, oppositeFacing } from './camera-facing.ts'
+import type { CameraFacing } from './camera-facing.ts'
 import { callUrl } from '../call-url.ts'
 import { config } from '../config.ts'
 import { t } from '../labels.ts'
@@ -15,8 +17,7 @@ export function useCall(room: string, role: CallRole) {
   const { localParticipant, isMicrophoneEnabled, isCameraEnabled, isScreenShareEnabled } = useLocalParticipant()
   const [notice, setNotice] = useState('')
   const isAgent = role === 'agent'
-  const requestMedia = !isAgent && Boolean(config.requestMediaOnEntry)
-  const [requestingMedia, setRequestingMedia] = useState(requestMedia)
+  const [requestingMedia, setRequestingMedia] = useState(false)
   const ready = state === ConnectionState.Connected
   const hasPeers = peers.length > 0
   const waiting = !isAgent && ready && !hasPeers
@@ -33,48 +34,65 @@ export function useCall(room: string, role: CallRole) {
   const invite = callUrl(room, isAgent ? 'client' : 'agent')
   const inviteTitle = isAgent ? t.clientCallLink : t.inviteAgent
 
-  useEffect(() => {
-    if (!requestMedia) return
-    let active = true
-    let tracks: LocalTrack[] = []
+  const mediaActive = isCameraEnabled || isMicrophoneEnabled
 
-    async function publish() {
-      const results = await Promise.allSettled(tracks.map(track => localParticipant.publishTrack(track)))
-      results.forEach((result, index) => {
-        if (result.status === 'rejected') {
-          tracks[index].stop()
-          if (active) setNotice(t.device)
-        }
-      })
-      if (active) setRequestingMedia(false)
+  async function toggleCameraAndMic() {
+    if (requestingMedia || (!ready && !mediaActive)) return
+    setRequestingMedia(true)
+    setNotice('')
+    async function release(track: LocalTrack) {
+      track.stop()
+      await localParticipant.unpublishTrack(track, true)
     }
-
-    async function requestDevices() {
-      if (!active) return
-      try {
-        tracks = await localParticipant.createTracks({ audio: true, video: true })
-        if (!active) {
-          tracks.forEach(track => track.stop())
-          return
-        }
-        if (roomContext.state === ConnectionState.Connected) await publish()
-        else roomContext.once(RoomEvent.Connected, publish)
-      } catch {
-        if (active) {
-          setNotice(t.device)
-          setRequestingMedia(false)
-        }
+    try {
+      if (mediaActive) {
+        const results = await Promise.allSettled([Track.Source.Camera, Track.Source.Microphone].map(async source => {
+          const track = localParticipant.getTrackPublication(source)?.track
+          if (track) await release(track)
+        }))
+        if (results.some(result => result.status === 'rejected')) setNotice(t.device)
+        return
       }
+      facing.current = 'user'
+      const media = await localParticipant.createTracks({ audio: true, video: { facingMode: 'user' } })
+      if (roomContext.state !== ConnectionState.Connected || media.length !== 2) {
+        media.forEach(track => track.stop())
+        setNotice(t.device)
+        return
+      }
+      const results = await Promise.allSettled(media.map(track => localParticipant.publishTrack(track)))
+      if (results.some(result => result.status === 'rejected')) {
+        // Never leave one device broadcasting after a partial failure.
+        await Promise.allSettled(media.map(release))
+        setNotice(t.device)
+      }
+    } catch {
+      setNotice(t.device)
+    } finally {
+      setRequestingMedia(false)
     }
+  }
 
-    // Let React finish mounting before opening the browser permission prompt.
-    queueMicrotask(requestDevices)
-    return () => {
-      active = false
-      roomContext.off(RoomEvent.Connected, publish)
-      tracks.forEach(track => track.stop())
-    }
-  }, [requestMedia, localParticipant, roomContext])
+  // The browser or OS can revoke just one device after publication.
+  const stopUnpairedMedia = useEffectEvent(() => {
+    if (isCameraEnabled !== isMicrophoneEnabled && !requestingMedia) void toggleCameraAndMic()
+  })
+  useEffect(() => {
+    if (!config.demoClient || isAgent || requestingMedia || isCameraEnabled === isMicrophoneEnabled) return
+    const timer = window.setTimeout(stopUnpairedMedia, 0)
+    return () => window.clearTimeout(timer)
+  }, [isAgent, requestingMedia, isCameraEnabled, isMicrophoneEnabled])
+
+  const attemptedRoom = useRef<string | null>(null)
+  const activateOnEntry = useEffectEvent(() => {
+    if (!mediaActive && !requestingMedia) void toggleCameraAndMic()
+  })
+  useEffect(() => {
+    // A reconnect must respect a denial or a manual switch-off.
+    if (!config.demoClient || isAgent || !ready || attemptedRoom.current === room) return
+    attemptedRoom.current = room
+    activateOnEntry()
+  }, [isAgent, ready, room])
 
   async function copy() {
     try { await navigator.clipboard.writeText(invite.href); setNotice(t.copied) }
@@ -89,7 +107,9 @@ export function useCall(room: string, role: CallRole) {
     }
   }
 
-  const [cameraIds, setCameraIds] = useState<string[]>([])
+  const facing = useRef<CameraFacing>('user')
+  const [cameras, setCameras] = useState(() => cameraOptions([]))
+  const [flipping, setFlipping] = useState(false)
   useEffect(() => {
     const devices = navigator.mediaDevices
     if (isAgent || !isCameraEnabled || !devices?.enumerateDevices) return
@@ -99,10 +119,9 @@ export function useCall(room: string, role: CallRole) {
       try {
         const inputs = await devices.enumerateDevices()
         if (current !== revision) return
-        setCameraIds([...new Set(inputs.filter(d => d.kind === 'videoinput' && d.deviceId && d.deviceId !== 'default')
-          .map(d => d.deviceId))])
+        setCameras(cameraOptions(inputs))
       } catch {
-        if (current === revision) setCameraIds([])
+        if (current === revision) setCameras(cameraOptions([]))
       }
     }
     void refresh()
@@ -110,11 +129,11 @@ export function useCall(room: string, role: CallRole) {
     return () => {
       revision++
       devices.removeEventListener('devicechange', refresh)
-      setCameraIds([])
+      setCameras(cameraOptions([]))
     }
   }, [isAgent, isCameraEnabled])
 
-  const canFlipCamera = ready && isCameraEnabled && cameraIds.length > 1
+  const canFlipCamera = ready && isCameraEnabled && !flipping && !requestingMedia && canChangeFacing(cameras)
 
   async function switchCamera() {
     if (!canFlipCamera) return
@@ -124,18 +143,36 @@ export function useCall(room: string, role: CallRole) {
         setNotice(t.noCameraSwitch)
         return
       }
-      const current = cameraTrack.mediaStreamTrack.getSettings().deviceId
-      const index = current ? cameraIds.indexOf(current) : -1
-      const next = cameraIds[(index + 1) % cameraIds.length]
-      await cameraTrack.restartTrack({ deviceId: { exact: next } })
-      setNotice(t.cameraSwitched)
+      const track = cameraTrack.mediaStreamTrack
+      const settings = track.getSettings()
+      const current = cameraFacing(track.label, settings.facingMode)
+        ?? cameras.get(settings.deviceId ?? '') ?? facing.current
+      const next = oppositeFacing(current)
+      setFlipping(true)
+      // Let the phone select its default lens on the requested side.
+      if (navigator.mediaDevices.getSupportedConstraints().facingMode) {
+        await cameraTrack.restartTrack({ facingMode: next })
+      } else {
+        const target = [...cameras].find(([id, side]) => id !== settings.deviceId && side === next)
+        if (!target) {
+          setNotice(t.noCameraSwitch)
+          return
+        }
+        await cameraTrack.restartTrack({ deviceId: { exact: target[0] } })
+      }
+      const updated = cameraTrack.mediaStreamTrack
+      const actual = updated.getSettings()
+      facing.current = cameraFacing(updated.label, actual.facingMode) ?? cameras.get(actual.deviceId ?? '')
+        ?? (settings.deviceId && settings.deviceId === actual.deviceId ? current : next)
+      setNotice(facing.current === next ? t.cameraSwitched : t.noCameraSwitch)
     } catch { setNotice(t.device) }
+    finally { setFlipping(false) }
   }
 
   return {
     ready, requestingMedia, waiting, hasPeers, status, remoteVideo, remoteScreen, localVideo, invite, inviteTitle,
     isMicrophoneEnabled, isCameraEnabled, isScreenShareEnabled,
-    notice, copy, share, switchCamera, canFlipCamera,
+    notice, copy, share, switchCamera, canFlipCamera, mediaActive, toggleCameraAndMic,
     onDeviceError: () => setNotice(t.device),
   }
 }

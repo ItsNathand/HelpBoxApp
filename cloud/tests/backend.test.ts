@@ -1,3 +1,4 @@
+import { RoomServiceClient } from 'livekit-server-sdk'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createTokenApp } from '../clients/backend/src/app.ts'
@@ -80,13 +81,33 @@ test('demo checks staff approval for queue access and agent tokens', async conte
   assert.equal((await agent()).status, 401)
 })
 
-test('demo clients receive a client role and permission to send files', async () => {
+test('demo clients receive a client role and permission to send files', async context => {
+  const reserve = context.mock.method(RoomServiceClient.prototype, 'createRoom', async () => ({}))
   const app = createTokenApp('helpbox-demo-', [])
   const response = await app.request('/token', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
   }, credentials)
-  const { participant_token } = await response.json()
+  const { participant_token, room_name } = await response.json()
+  assert.deepEqual(reserve.mock.calls[0].arguments[0], {
+    name: room_name, emptyTimeout: 60, departureTimeout: 60, maxParticipants: 2,
+  })
   const claims = JSON.parse(Buffer.from(participant_token.split('.')[1], 'base64url').toString())
   assert.equal(claims.attributes.role, 'client')
   assert.equal(claims.video.canPublishData, true)
+})
+
+test('a refreshed caller keeps the original queue time ahead of newer callers', async context => {
+  const { waitingCalls } = await import('../clients/backend/src/queue.ts')
+  const rooms = [
+    { name: 'newer', creationTimeMs: 20000n, numParticipants: 1 },
+    { name: 'refreshed', creationTimeMs: 10000n, numParticipants: 1 },
+    { name: 'ended', creationTimeMs: 5000n, numParticipants: 1, metadata: 'ended:30000' },
+  ]
+  context.mock.method(RoomServiceClient.prototype, 'listRooms', async () => rooms)
+  context.mock.method(RoomServiceClient.prototype, 'listParticipants', async (name: string) => [
+    { joinedAt: name === 'refreshed' ? 30n : 20n, attributes: { role: 'client' } },
+  ])
+  assert.deepEqual(await waitingCalls(credentials, () => true), [
+    { room: 'refreshed', joinedAt: 10000 }, { room: 'newer', joinedAt: 20000 },
+  ])
 })

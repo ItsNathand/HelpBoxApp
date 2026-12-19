@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 
-test('demo invitations skip manual entry and keep the room on retry', async () => {
+test('demo invitations join directly and retry the same room after refresh', async () => {
   const dist = new URL('../integrations/demo/dist/client/', import.meta.url)
   const id = crypto.randomUUID()
   const origin = 'https://demo.helpbox.live'
@@ -11,29 +11,36 @@ test('demo invitations skip manual entry and keep the room on retry', async () =
   try {
     const page = await browser.newPage({ locale: 'en-US', viewport: { width: 390, height: 844 } })
     const rooms = []
+    await page.routeWebSocket('wss://signal.test/**', () => {})
     await page.route('**/*', route => {
       const { pathname } = new URL(route.request().url())
       if (pathname === '/token') {
-        rooms.push(route.request().postDataJSON().room_name)
-        return route.fulfill({ status: 503 })
+        const body = route.request().postDataJSON()
+        assert.equal(body.answer, undefined)
+        rooms.push(body.room_name)
+        if (rooms.length === 1) return route.fulfill({ status: 503 })
+        return route.fulfill({ json: {
+          room_name: body.room_name, elapsedMs: 125_000, participant_token: 'test-token', server_url: 'wss://signal.test',
+        } })
       }
       const file = pathname.startsWith('/assets/') ? pathname.slice(1) : 'index.html'
       return route.fulfill({ path: fileURLToPath(new URL(file, dist)) })
     })
     await page.goto(origin + '/call/' + id)
-    const join = page.getByRole('button', { name: 'Join the call', exact: true })
-    await join.waitFor()
-    assert.equal(rooms.length, 0)
-    for (let attempt = 0; attempt < 2; attempt++) {
-      assert.equal(await page.locator('.field-label, .brand-action, .call-action-art').count(), 0)
-      await join.click()
-      await page.getByText('Could not connect. Please try again.', { exact: true }).waitFor()
-      assert.ok(await join.isEnabled())
-    }
-    assert.deepEqual(rooms, Array(2).fill('helpbox-demo-' + id))
-    await page.getByRole('button', { name: 'Start a new call instead' }).click()
-    await page.getByRole('button', { name: 'Call an agent', exact: true }).waitFor()
-    assert.equal(page.url(), origin + '/')
+    await page.getByText('Could not connect. Please try again.', { exact: true }).waitFor()
+    assert.equal(await page.getByRole('heading', { name: 'Ready to join?' }).count(), 0)
+    assert.equal(await page.getByRole('button', { name: 'Join the call' }).count(), 0)
+    assert.ok(await page.getByRole('button', { name: 'Try again' }).isVisible())
+    assert.equal(page.url(), origin + '/call/' + id)
+    await page.getByRole('button', { name: 'Try again' }).click()
+    const leave = page.getByRole('button', { name: 'Leave call', exact: true })
+    await leave.waitFor()
+    page.once('dialog', dialog => dialog.accept())
+    await page.reload()
+    await leave.waitFor()
+    assert.match(await page.getByRole('timer').innerText(), /2:0[5-9]/)
+    assert.deepEqual(rooms, Array(3).fill('helpbox-demo-' + id))
+    assert.equal(page.url(), origin + '/call/' + id)
   } finally {
     await browser.close()
   }
@@ -44,7 +51,7 @@ test('leaving a demo call shows the completion screen until the caller returns h
   const origin = 'https://demo.helpbox.live'
   const browser = await chromium.launch()
   try {
-    const page = await browser.newPage({ locale: 'en-US' })
+    const page = await browser.newPage({ locale: 'en-US', viewport: { width: 393, height: 852 } })
     await page.clock.install()
     // Keep signaling pending so leaving the call requires no live room.
     await page.routeWebSocket('wss://signal.test/**', () => {})
@@ -60,13 +67,33 @@ test('leaving a demo call shows the completion screen until the caller returns h
     })
     await page.goto(origin)
     await page.getByRole('button', { name: 'Call an agent', exact: true }).click()
+    const fill = selector => page.locator(selector).evaluate(el => getComputedStyle(el).backgroundColor)
+    const ink = selector => page.locator(selector).evaluate(el => getComputedStyle(el).color)
+    const ad = page.locator('.waiting-promo')
+    await ad.waitFor({ state: 'attached' })
+    assert.equal(await ad.getAttribute('data-revealed'), 'false')
+    await page.clock.fastForward(2500)
+    assert.equal(await ad.getAttribute('data-revealed'), 'false')
+    await page.clock.fastForward(600)
+    await ad.waitFor({ state: 'visible' })
+    assert.equal(await ad.getAttribute('data-revealed'), 'true')
+    for (const selector of ['.camera-panel', '.combined-attachment', '.switch-camera']) {
+      assert.equal(await fill(selector), 'rgb(255, 255, 255)')
+    }
+    assert.equal(await ink('.switch-camera svg'), 'rgb(36, 69, 216)')
+    assert.equal(await ink('.switch-camera'), 'rgb(21, 27, 52)')
     await page.getByRole('button', { name: 'Leave call', exact: true }).click()
     await page.getByRole('heading', { name: 'Call ended.', exact: true }).waitFor()
     assert.equal(page.url(), origin + '/')
+    assert.equal(await page.locator('.complete-icon circle').evaluate(circle => getComputedStyle(circle).strokeDasharray), 'none')
+    assert.equal(await fill('.assistance-action'), 'rgb(244, 246, 251)')
+    const icon = await page.locator('.complete-icon').boundingBox()
+    assert.deepEqual([icon.x, icon.y, icon.width, icon.height].map(Math.round), [45, 170, 48, 48])
     await page.clock.fastForward(29_000)
     await page.getByRole('heading', { name: 'Call ended.', exact: true }).waitFor()
     await page.clock.fastForward(1_000)
     await page.getByRole('button', { name: 'Call an agent', exact: true }).waitFor()
+    assert.equal(await fill('.assistance-action'), 'rgb(255, 255, 255)')
   } finally {
     await browser.close()
   }
@@ -77,7 +104,7 @@ test('browser back prompts before cancelling an active demo call', async () => {
   const origin = 'https://demo.helpbox.live'
   const browser = await chromium.launch()
   try {
-    const page = await browser.newPage({ locale: 'en-US' })
+    const page = await browser.newPage({ locale: 'en-US', viewport: { width: 393, height: 852 } })
     await page.routeWebSocket('wss://signal.test/**', () => {})
     await page.route('**/*', route => {
       const { pathname } = new URL(route.request().url())
@@ -93,13 +120,45 @@ test('browser back prompts before cancelling an active demo call', async () => {
     await page.getByRole('button', { name: 'Call an agent', exact: true }).click()
     await page.getByRole('button', { name: 'Leave call', exact: true }).waitFor()
     await page.evaluate(() => history.back())
-    await page.getByRole('heading', { name: 'Stay on call or cancel?', exact: true }).waitFor()
-    await page.getByRole('button', { name: 'Stay on call', exact: true }).click()
+    await page.getByRole('heading', { name: 'Leave the call?', exact: true }).waitFor()
+    const stay = page.getByRole('button', { name: 'Stay on call', exact: true })
+    const cancel = page.getByRole('dialog').getByRole('button', { name: 'Leave call', exact: true })
+    assert.equal(await stay.evaluate(button => button.offsetTop), await cancel.evaluate(button => button.offsetTop))
+    assert.ok((await cancel.boundingBox()).x < (await stay.boundingBox()).x)
+    assert.match(await stay.evaluate(el => getComputedStyle(el).boxShadow), /inset/)
+    await stay.click()
     await page.getByRole('button', { name: 'Leave call', exact: true }).waitFor()
     await page.evaluate(() => history.back())
-    await page.getByRole('heading', { name: 'Stay on call or cancel?', exact: true }).waitFor()
-    await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await page.getByRole('heading', { name: 'Leave the call?', exact: true }).waitFor()
+    await cancel.click()
     await page.getByRole('heading', { name: 'Call ended.', exact: true }).waitFor()
+    assert.equal(page.url(), origin + '/')
+  } finally {
+    await browser.close()
+  }
+})
+
+test('a recently expired invitation shows only the remaining completion time', async () => {
+  const dist = new URL('../integrations/demo/dist/client/', import.meta.url)
+  const origin = 'https://demo.helpbox.live'
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage({ locale: 'en-US', viewport: { width: 393, height: 852 } })
+    await page.clock.install()
+    await page.route('**/*', route => {
+      const { pathname } = new URL(route.request().url())
+      if (pathname === '/token') return route.fulfill({ status: 410, json: { remainingMs: 8000 } })
+      const file = pathname.startsWith('/assets/') ? pathname.slice(1) : 'index.html'
+      return route.fulfill({ path: fileURLToPath(new URL(file, dist)) })
+    })
+    await page.goto(origin + '/call/' + crypto.randomUUID())
+    const home = page.getByRole('link', { name: 'Return home', exact: true })
+    await home.waitFor()
+    assert.equal(await home.getAttribute('href'), '/')
+    await page.clock.fastForward(7000)
+    assert.ok(await home.isVisible())
+    await page.clock.fastForward(1000)
+    await page.getByRole('button', { name: 'Call an agent', exact: true }).waitFor()
     assert.equal(page.url(), origin + '/')
   } finally {
     await browser.close()

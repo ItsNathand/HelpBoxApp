@@ -1,8 +1,9 @@
+import Icon from '../../webclient/src/Icon.tsx'
 import { download, useCallFiles } from '../../webclient/src/call/use-call-files.ts'
 import { callTitle } from './call-title.ts'
 import Documents from './Documents.tsx'
 import { useState } from 'react'
-import { StartAudio, TrackToggle, VideoTrack } from '@livekit/components-react'
+import { TrackToggle, VideoTrack } from '@livekit/components-react'
 import { Track } from 'livekit-client'
 import { useCall } from '../../webclient/src/call/use-call.ts'
 import type { CallScreenProps } from '../../webclient/src/call/CallRoom.tsx'
@@ -35,11 +36,11 @@ export default function DemoCall({ room, role, leave }: CallScreenProps) {
       </VideoStage>
       <div className="desk-self">
         {call.localVideo ? <VideoTrack trackRef={call.localVideo} playsInline muted /> :
-          <svg viewBox="0 0 24 24"><path d="M3 6h12v12H3Z M15 10l6-3v10l-6-3Z"/></svg>}
+          <Icon name="Camera" />}
       </div>
       <div className="desk-devices">
-        <TrackToggle {...toggle} source={Track.Source.Microphone} aria-label={call.isMicrophoneEnabled ? t.micOff : t.micOn} />
-        <TrackToggle {...toggle} source={Track.Source.Camera} aria-label={call.isCameraEnabled ? t.camOff : t.camOn} />
+        <TrackToggle {...toggle} source={Track.Source.Microphone} aria-label={call.isMicrophoneEnabled ? t.micOff : t.micOn} showIcon={false}><Icon name={call.isMicrophoneEnabled ? "Microphone" : "Microphone off"} /></TrackToggle>
+        <TrackToggle {...toggle} source={Track.Source.Camera} aria-label={call.isCameraEnabled ? t.camOff : t.camOn} showIcon={false}><Icon name={call.isCameraEnabled ? "Camera" : "Camera off"} /></TrackToggle>
       </div>
     </div>
     <aside>
@@ -51,9 +52,8 @@ export default function DemoCall({ room, role, leave }: CallScreenProps) {
       </button>}
     </aside>
     <footer>
-      <button className="desk-end" onClick={leave}><svg viewBox="0 0 24 24"><path d="M2 14l1-3q9-6 18 0l1 3-5 2-2-3q-3-1-6 0l-2 3Z"/></svg>{call.hasPeers ? (french ? 'Raccrocher' : 'End call') : (french ? 'Annuler' : 'Cancel')}</button>
+      <button className="desk-end" onClick={leave}><Icon name="Leave call" />{call.hasPeers ? (french ? 'Raccrocher' : 'End call') : (french ? 'Annuler' : 'Cancel')}</button>
     </footer>
-    <StartAudio label={t.audio} />
     {!call.hasPeers && <InvitePanel call={call} />}
     <p role="status">{call.notice}</p>
   </section>

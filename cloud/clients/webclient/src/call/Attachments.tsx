@@ -1,10 +1,11 @@
+import Icon from '../Icon.tsx'
 import { acceptedFiles, download, sendLabel, useCallFiles } from './use-call-files.ts'
 import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import { t } from '../labels.ts'
 
-const documentIcon = <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h9l5 5v13H5Z M14 3v6h5 M9 15h6 M12 12v6" /></svg>
-const photoIcon = <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3Z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0Z" /></svg>
+const documentIcon = <Icon name="Add document" />
+const photoIcon = <Icon name="Take photo" />
 
 export default function Attachments({ live, combined }: { live: boolean; combined?: boolean }) {
   const transfer = useCallFiles('agent', Boolean(combined))

@@ -16,23 +16,12 @@
 .desk-switch i { padding:4px; background:currentColor; border-radius:30px; width:48px; }
 .desk-switch i::after { content:''; display:block; border-radius:50%; width:20px; height:20px; background:white; }
 .staff-desk .desk-switch[aria-checked=false] { color:#52647a; }
-.desk-account { position:relative; margin-left:24px; padding-left:24px; border-left:1px solid #dce4ef; }
-.desk-account summary { cursor:pointer; display:grid; place-items:center; background:#e6eeff; color:#244fc9; border-radius:50%; width:36px; height:36px; font-size:13px; font-weight:700; }
-.desk-account nav { position:absolute; right:0; top:calc(100% + 6px); white-space:nowrap; padding:6px; background:white; border-radius:12px; box-shadow:0 4px 18px #17263e20; z-index:5; }
-.desk-account nav button { width:100%; min-height:42px; padding-inline:16px; border-radius:8px; }
-.desk-account nav button:hover { background:#f0f4fa; }
 .desk-grid,.desk-call { display:grid; grid-template-columns:minmax(0,508fr) minmax(0,564fr); gap:40px; }
 .staff-desk :is(h1,h2,h3,p) { margin:0; }
 .staff-desk :is(h1,h2) { font-size:32px; line-height:40px; letter-spacing:0; }
 .staff-desk p { color:#52647a; margin-top:8px; font-size:15px; }
-.desk-grid article,.desk-join,.desk-call aside { border:1px solid #dce4ef; background:white; padding:21px 25px; border-radius:18px; margin-top:20px; }
-.desk-grid article:first-of-type { margin-top:40px; }
+.desk-join,.desk-call aside { border:1px solid #dce4ef; background:white; padding:21px 25px; border-radius:18px; margin-top:20px; }
 .desk-join { margin-top:29px; }
-.desk-grid article p { letter-spacing:-.02em; }
-.desk-grid article { min-height:148px; border-radius:16px; }
-.desk-grid article span { display:inline-block; padding:0 10px; line-height:24px; font-size:11px; font-weight:700; color:#924400; background:#fff1d9; border-radius:8px; }
-.desk-grid article:nth-of-type(2) span { color:#244fc9; background:#e9efff; }
-.desk-grid article:nth-of-type(3) span { color:#455975; background:#edf1f7; }
 .desk-grid h3 { font-size:20px; line-height:26px; margin-top:12px; }
 .desk-join input { margin-top:10px; }
 .desk-join button { background:#244fc9; color:white; padding:12px 20px; border-radius:12px; margin-top:16px; }
@@ -82,11 +71,9 @@
   .staff-desk :is(h1,h2) { font-size:26px; }
   .staff-desk header,.desk-grid,.desk-call { padding-inline:16px; }
   .staff-desk .desk-logo,.staff-desk .desk-switch { font-size:14px; gap:8px; }
-  .desk-account { margin-left:8px; padding-left:8px; }
   .desk-self { width:98px; }
 }
 
-.staff-desk .desk-queue { display:flex; align-items:center; gap:12px; color:#17263e; }
 .waiting-calls { display:grid; gap:36px; padding:0; margin:40px 0 0; }
 .waiting-calls li {
   display:flex;
@@ -134,7 +121,7 @@ form.desk-join { box-shadow:0 6px 24px #172a6010; }
 .desk-state[data-connected=true] { background:#e2f5ec; color:#087553; }
 .staff-desk .desk-loading { text-align:center; margin-top:24vh; }
 .desk-switch[aria-checked=true] i::after { margin-left:0; transform:translateX(20px); }
-.staff-desk button:focus-visible,.desk-account summary:focus-visible { outline:3px solid #7396f8; outline-offset:3px; }
+.staff-desk button:focus-visible { outline:3px solid #7396f8; outline-offset:3px; }
 @media (prefers-reduced-motion:no-preference) {
   .staff-desk button,.desk-switch i,.desk-switch i::after,.desk-login-card input,.desk-login-card button,.staff-entry a,.staff-entry button {
     transition:background-color 180ms ease, color 180ms ease, transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
@@ -185,7 +172,7 @@ form.desk-join { box-shadow:0 6px 24px #172a6010; }
 
 /* Keep the action palette separate from video and connection states. */
 
-.desk-grid article,.waiting-calls li,.desk-call aside { box-shadow:0 2px 6px #17263e06 }
+.waiting-calls li,.desk-call aside { box-shadow:0 2px 6px #17263e06 }
 .desk-login-card input { background:white }
 .desk-call textarea:focus { background:white; outline:2px solid #244fc9; outline-offset:1px }
 .staff-desk .waiting-calls button:hover,.desk-join button:hover { background:#193da7 }

@@ -1,8 +1,7 @@
+import Icon from './Icon.tsx'
 import { useEffect, useRef, useState } from 'react'
 import { Track } from 'livekit-client'
 import { StartAudio, TrackToggle, VideoTrack, useRemoteParticipants } from '@livekit/components-react'
-import DeviceActivation from './call/DeviceActivation.tsx'
-import type { Device } from './call/DeviceActivation.tsx'
 import Attachments from './call/Attachments.tsx'
 import { config, localizedUrl } from './config.ts'
 import { locale, t } from './labels.ts'
@@ -23,7 +22,7 @@ function WaitingAds({ ads }: { ads: NonNullable<typeof config.waitingAds> }) {
   const [revealed, setRevealed] = useState(false)
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setRevealed(true), 5_000)
+    const timer = window.setTimeout(() => setRevealed(true), config.demoClient ? 3_000 : 5_000)
     return () => window.clearTimeout(timer)
   }, [])
 
@@ -65,14 +64,13 @@ function WaitingContent() {
   return <div className="video-placeholder"><Phone /><h2>{t.waitingAgent}</h2><p>{t.waitingVideoNote}</p></div>
 }
 
-function ClientCall({ room, role, leave }: CallScreenProps) {
+function ClientCall({ room, role, leave, elapsedMs = 0 }: CallScreenProps) {
   const call = useCall(room, role)
   const [agent] = useRemoteParticipants()
   const connected = call.ready && call.hasPeers && (!config.demoClient || agent?.attributes.role === 'agent')
-  const [started] = useState(Date.now)
+  const [started] = useState(() => Date.now() - elapsedMs)
   const [timedOut, setTimedOut] = useState(false)
   const demo = config.demoClient
-  const [device, setDevice] = useState<Device | null>(null)
   const waitElapsed = connected || timedOut
   const badge = connected ? t.online : call.status === t.reconnecting ? t.reconnecting : t.dialing
   const chimePlayed = useRef(false)
@@ -84,18 +82,20 @@ function ClientCall({ room, role, leave }: CallScreenProps) {
   }, [connected])
 
   useEffect(() => {
-    if (connected || timedOut) return
+    if (demo || connected || timedOut) return
     const delay = Math.max(0, started + waitDuration - Date.now())
     const timer = window.setTimeout(() => setTimedOut(true), delay)
     return () => window.clearTimeout(timer)
-  }, [connected, started, timedOut])
+  }, [demo, connected, started, timedOut])
+
+  const cameraIcon = <Icon name={call.isCameraEnabled ? 'Camera' : 'Camera off'} />
+  const microphoneIcon = <Icon name={call.isMicrophoneEnabled ? 'Microphone' : 'Microphone off'} />
 
   return <div className={`call-screen client-call-screen ${connected ? 'call-live' : 'call-waiting'}`}>
     <div className="call-media" key={connected ? 'video' : 'promo'}>
       {connected ? <VideoStage call={call} showLocal={false} allowFullscreen>
         <div className="video-placeholder">
-          {!connected && <span className="waiting-dots" aria-hidden="true"><i /><i /><i /></span>}
-          <p>{connected ? t.agentCameraOff : t.waitingVideoNote}</p>
+          <p>{t.agentCameraOff}</p>
         </div>
       </VideoStage> : <WaitingContent />}
     </div>
@@ -116,46 +116,36 @@ function ClientCall({ room, role, leave }: CallScreenProps) {
         </details>}
     </div>
     <div className="camera-panel">
-      <div className="camera-preview" data-show-mic={connected || call.isMicrophoneEnabled || call.isCameraEnabled}>
+      <div className="camera-preview" data-camera-enabled={call.isCameraEnabled}>
         {call.localVideo && <VideoTrack className="self-video" trackRef={call.localVideo} playsInline muted />}
-        <TrackToggle onClickCapture={event => {
-          if (demo && !call.isCameraEnabled) {
-            event.stopPropagation()
-            setDevice('camera')
-          }
-        }} source={Track.Source.Camera} className="camera-toggle" showIcon={false}
-          aria-label={call.isCameraEnabled ? t.camOff : t.camOn} disabled={!call.ready || call.requestingMedia} onDeviceError={call.onDeviceError}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h12v12H3Z M15 10l6-3v10l-6-3Z" /></svg>
-        </TrackToggle>
-        <TrackToggle onClickCapture={event => {
-          if (demo && !call.isMicrophoneEnabled) {
-            event.stopPropagation()
-            setDevice('microphone')
-          }
-        }} source={Track.Source.Microphone} className="mic-toggle" showIcon={false}
-          aria-label={call.isMicrophoneEnabled ? t.micOff : t.micOn} disabled={!call.ready || call.requestingMedia} onDeviceError={call.onDeviceError}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <g className="mic-on-icon">
-              <rect x="9" y="3" width="6" height="12" rx="3" />
-              <path d="M6 11v1a6 6 0 0 0 12 0v-1M12 18v3m-3 0h6" />
-            </g>
-            <path className="mic-off-icon" d="M3 3l18 18M9 9v3a3 3 0 0 0 5.1 2.1M15 10V6a3 3 0 0 0-5.8-1M6 11v1a6 6 0 0 0 10.4 4.1M18 11v1m-6 6v3m-3 0h6" />
-          </svg>
-        </TrackToggle>
+        {demo ? <button type="button" className="toggle-media"
+          aria-label={call.mediaActive ? t.disableCameraAndMic : t.enableCameraAndMic} aria-busy={call.requestingMedia} aria-pressed={call.mediaActive}
+          disabled={(!call.ready && !call.mediaActive) || call.requestingMedia} onClick={call.toggleCameraAndMic}>
+          {/* Tracks publish independently. Never show a half-enabled control over the preview. */}
+          {!call.mediaActive && <>{cameraIcon}{microphoneIcon}</>}
+        </button> : <>
+          <TrackToggle source={Track.Source.Camera} className="camera-toggle" showIcon={false}
+            aria-label={call.isCameraEnabled ? t.camOff : t.camOn} disabled={!call.ready || call.requestingMedia} onDeviceError={call.onDeviceError}>
+            {cameraIcon}
+          </TrackToggle>
+          <TrackToggle source={Track.Source.Microphone} className="mic-toggle" showIcon={false}
+            aria-label={call.isMicrophoneEnabled ? t.micOff : t.micOn} disabled={!call.ready || call.requestingMedia} onDeviceError={call.onDeviceError}>
+            {microphoneIcon}
+          </TrackToggle>
+        </>}
       </div>
       <div className="call-actions">
         <Attachments live={demo ? connected : waitElapsed} combined={Boolean(demo)} />
         <button type="button" className="switch-camera" disabled={!call.canFlipCamera} onClick={call.switchCamera}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 0 1 16-5l2 3 M21 4v5h-5 M21 13a9 9 0 0 1-16 5l-2-3 M3 20v-5h5" /></svg>
+          <Icon name="Flip camera" />
           {t.switchCamera}
         </button>
       </div>
     </div>
-    {device && <DeviceActivation device={device} onClose={() => setDevice(null)} />}
-    <StartAudio className="start-audio small-button" label={t.audio} />
-    <p className="call-announcement" role="status">{call.notice}</p>
+    {!demo && <StartAudio className="start-audio small-button" label={t.audio} />}
+    <p className={demo && call.notice === t.device ? 'media-warning' : 'call-announcement'} role="status">{call.notice}</p>
     <button type="button" className="standalone-leave" onClick={leave}>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 14l1-3q9-6 18 0l1 3-5 2-2-3q-3-1-6 0l-2 3Z" /></svg>
+      <Icon name="Leave call" />
       {t.leave}
     </button>
   </div>

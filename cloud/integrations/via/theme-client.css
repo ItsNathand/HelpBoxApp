@@ -11,9 +11,9 @@
   --primary: linear-gradient(140deg, #ffdb42, #f8bd16);
   --tile: #fff2c2;
   --integration-divider: #625a42;
+  --integration-handset-color: #24231f;
   --integration-primary: linear-gradient(140deg, #ffdb42, #f8bd16);
   --integration-primary-text: #24231f;
-  --integration-handset-filter: brightness(0);
   --integration-action-shadow: 0 8px 24px #a8871626;
   --integration-action-hover-shadow: 0 12px 28px #a8871633;
   --integration-status-bg: #fff5cd;

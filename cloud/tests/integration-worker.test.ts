@@ -67,9 +67,11 @@ test('demo client only accepts the homepage and valid call invitations as pages'
   const id = '0b285d20-38ca-42aa-9846-9b03c32f3456'
   Object.assign(env, { LIVEKIT_URL: 'wss://calls.example', LIVEKIT_API_KEY: 'test', LIVEKIT_API_SECRET: 'test-secret-at-least-32-characters-long' })
   let count = 1
+  let created = Date.now()
+  let metadata = ''
   context.mock.method(RoomServiceClient.prototype, 'listRooms', async (names: string[]) => {
     assert.deepEqual(names, ['helpbox-demo-' + id])
-    return count < 0 ? [] : [{ name: names[0], numParticipants: count }]
+    return count < 0 ? [] : [{ name: names[0], numParticipants: count, creationTimeMs: created, metadata }]
   })
   const get = (path: string, method = 'GET', mode = 'navigate') =>
     demo.fetch(new Request(home + path, { method, headers: { 'Sec-Fetch-Mode': mode } }), env, {} as ExecutionContext)
@@ -84,7 +86,7 @@ test('demo client only accepts the homepage and valid call invitations as pages'
     const response = await get(path)
     assert.equal(response.status, 404, path)
     assert.match(response.headers.get('Content-Type')!, /^text\/html/, path)
-    assert.match(await response.text(), /<h1>Call not found<\/h1>/, path)
+    assert.match(await response.text(), /<h1>Call not found<br>or expired<\/h1>/, path)
   }
   assert.equal((await get('client', 'HEAD')).status, 302)
   assert.equal(await (await get('')).text(), '/client/')
@@ -94,15 +96,42 @@ test('demo client only accepts the homepage and valid call invitations as pages'
     body: JSON.stringify({ room_name: 'helpbox-demo-' + id }),
   }), env, {} as ExecutionContext)
   assert.equal((await join()).status, 201)
-  let expiredCallHtml = ''
-  for (count of [0, -1]) {
+  // A refresh temporarily leaves a reserved room empty. Both the URL and
+  // token endpoint must respect the grace period even before room cleanup.
+  count = 0
+  assert.equal((await get('call/' + id)).status, 200)
+  assert.equal((await join()).status, 201)
+  created -= 31_000
+  assert.equal((await get('call/' + id)).status, 200)
+  assert.equal((await join()).status, 410)
+  metadata = 'departed:' + Date.now()
+  assert.equal((await get('call/' + id)).status, 200)
+  metadata = 'departed:' + (Date.now() - 30_000)
+  assert.equal((await get('call/' + id)).status, 200)
+  const expired = await join()
+  assert.equal(expired.status, 410)
+  assert.ok((await expired.json()).remainingMs > 25_000)
+  metadata = 'departed:' + (Date.now() - 60_000)
+  assert.equal((await get('call/' + id)).status, 404)
+  count = 1
+  assert.equal((await get('call/' + id)).status, 200)
+  assert.ok((await (await join()).json()).elapsedMs >= 31_000)
+  metadata = 'ended:' + (Date.now() - 20_000)
+  assert.equal((await get('call/' + id)).status, 200)
+  const recent = await join()
+  assert.equal(recent.status, 410)
+  const { remainingMs } = await recent.json()
+  assert.ok(remainingMs > 0 && remainingMs <= 10_000)
+  metadata = 'ended:' + (Date.now() - 30_000)
+  assert.equal((await get('call/' + id)).status, 404)
+  count = -1
+  {
     const ended = await get('call/' + id)
     assert.equal(ended.status, 404)
     const html = await ended.text()
-    assert.match(html, /<h1>Call not found<\/h1>/)
-    assert.match(html, /<a href="\/">.*Back to home/)
-    if (expiredCallHtml) assert.equal(html, expiredCallHtml)
-    expiredCallHtml = html
+    assert.match(html, /<h1>Call not found<br>or expired<\/h1>/)
+    assert.match(html, /class="missing-start" href="\/">Start new call/)
+    assert.match(html, /Help center/)
     assert.equal(ended.headers.get('Cache-Control'), 'private, no-store')
     assert.equal((await join()).status, 410)
   }

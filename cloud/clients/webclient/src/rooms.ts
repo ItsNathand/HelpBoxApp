@@ -1,3 +1,4 @@
+export const reconnectWindowSeconds = 30
 export type CallRole = 'client' | 'agent'
 export const defaultRoomPrefix = 'helpbox-test-'
 

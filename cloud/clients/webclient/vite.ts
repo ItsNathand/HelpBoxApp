@@ -19,6 +19,7 @@ function integrationAssets(publicDirectories: string[] = [], theme?: string, sta
     name: 'helpbox-integration-assets',
     configResolved(config) {
       directories = [
+        resolve(repository, '..', 'assets'),
         resolve(publicDir),
         resolve(config.root, '../public'),
         resolve(config.root, 'public'),

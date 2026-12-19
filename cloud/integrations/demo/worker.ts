@@ -1,5 +1,6 @@
+import { TokenVerifier } from 'livekit-server-sdk'
 import { callNotFound } from './staff-not-found.ts'
-import { activeCall } from '../../clients/backend/src/queue.ts'
+import { callStatus, roomService } from '../../clients/backend/src/queue.ts'
 import { boxApi } from './box.ts'
 import { createIntegrationWorker } from '../worker.ts'
 import { createRoomCodec } from '../../clients/webclient/src/rooms.ts'
@@ -19,12 +20,26 @@ export default {
   async fetch(...args: Parameters<typeof integration.fetch>) {
     const [request, env, ctx] = args
     const url = new URL(request.url)
+    if (url.pathname === '/call-departure' && request.method === 'POST'
+      && (url.origin === urls.client || url.origin === urls.staff)) {
+      const token = request.headers.get('Authorization')?.match(/^Bearer (.+)$/)?.[1]
+      if (!token) return new Response(null, { status: 401 })
+      const claims = await new TokenVerifier(env.LIVEKIT_API_KEY, env.LIVEKIT_API_SECRET)
+        .verify(token).catch(() => null)
+      const room = claims?.video?.room
+      if (!claims?.video?.roomJoin || !rooms.isRoom(room)) return new Response(null, { status: 403 })
+      // Only a call participant can mark departure. Visiting an invitation
+      // does not modify the room or reset the grace period.
+      const action = url.searchParams.get('ended') === '1' ? 'ended' : 'departed'
+      await roomService(env).updateRoomMetadata(room, action + ':' + Date.now())
+      return new Response(null, { status: 204 })
+    }
     if (url.origin === urls.staff && ['GET', 'HEAD'].includes(request.method)
       && /^\/call(?:\/|$)/.test(url.pathname)) {
       const room = rooms.fromUrl(new URL(url.pathname, urls.staff))
       if (!room) return callNotFound(request, 'staff')
       try {
-        if (!await activeCall(env, room)) return callNotFound(request, 'staff')
+        if (!(await callStatus(env, room, true)).active) return callNotFound(request, 'staff')
       } catch {
         // Let the staff app retry if the call service is temporarily unavailable.
       }
@@ -45,7 +60,7 @@ export default {
 
     // Keep resources available to the app without exposing them as page routes.
     const navigation = request.headers.get('Sec-Fetch-Mode') === 'navigate'
-    if (!navigation && (url.pathname.startsWith('/assets/') || url.pathname === '/health/supabase')) {
+    if (!navigation && (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/icons/') || url.pathname === '/health/supabase')) {
       return integration.fetch(...args)
     }
 
@@ -57,7 +72,8 @@ export default {
     if (!call && (url.pathname !== '/' || url.search)) return Response.redirect(home.href, 302)
     if (call) {
       try {
-        if (!await activeCall(env, call)) {
+        const status = await callStatus(env, call, true)
+        if (!status.active && !status.remaining) {
           return unavailableCall()
         }
       } catch {

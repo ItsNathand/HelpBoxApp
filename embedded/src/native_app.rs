@@ -25,7 +25,7 @@ use std::{
     rc::{Rc, Weak},
     sync::{
         atomic::{AtomicBool, Ordering},
-        mpsc, Arc,
+        mpsc, Arc, Mutex,
     },
     thread,
     time::Duration,
@@ -34,9 +34,19 @@ use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
 
 enum UiEvent {
     Status(String),
-    LocalFrame(u32, u32, Vec<u8>),
-    RemoteFrame(u32, u32, Vec<u8>),
     Finished(String),
+}
+
+#[derive(Default)]
+struct VideoFrames {
+    local: Option<UiFrame>,
+    remote: Option<UiFrame>,
+}
+
+struct UiFrame {
+    width: u32,
+    height: u32,
+    pixels: Vec<u8>,
 }
 
 enum CallCommand {
@@ -72,9 +82,11 @@ impl AppState {
             .set_paintable(None::<&gtk::gdk::Paintable>);
         let (command_tx, command_rx) = tokio::sync::mpsc::unbounded_channel();
         let (event_tx, event_rx) = mpsc::channel();
+        let frames = Arc::new(Mutex::new(VideoFrames::default()));
         *self.command.borrow_mut() = Some(command_tx);
         let client = self.client.clone();
         let api_url = self.api_url.clone();
+        let call_frames = Arc::clone(&frames);
 
         thread::spawn(move || {
             let call = match create_box_call(&client, &api_url) {
@@ -98,7 +110,7 @@ impl AppState {
                     return;
                 }
             };
-            runtime.block_on(run_call(call, command_rx, event_tx));
+            runtime.block_on(run_call(call, command_rx, event_tx, call_frames));
         });
 
         let state: Weak<Self> = Rc::downgrade(self);
@@ -109,16 +121,6 @@ impl AppState {
             while let Ok(event) = event_rx.try_recv() {
                 match event {
                     UiEvent::Status(message) => state.status.set_text(&message),
-                    UiEvent::LocalFrame(width, height, pixels) => {
-                        state
-                            .local_picture
-                            .set_paintable(Some(&texture(width, height, pixels)));
-                    }
-                    UiEvent::RemoteFrame(width, height, pixels) => {
-                        state
-                            .remote_picture
-                            .set_paintable(Some(&texture(width, height, pixels)));
-                    }
                     UiEvent::Finished(message) => {
                         state.status.set_text(&message);
                         state.command.borrow_mut().take();
@@ -128,6 +130,20 @@ impl AppState {
                         return glib::ControlFlow::Break;
                     }
                 }
+            }
+            let (local_frame, remote_frame) = {
+                let mut frames = frames.lock().expect("video frame mailbox poisoned");
+                (frames.local.take(), frames.remote.take())
+            };
+            if let Some(frame) = local_frame {
+                state
+                    .local_picture
+                    .set_paintable(Some(&texture(frame.width, frame.height, frame.pixels)));
+            }
+            if let Some(frame) = remote_frame {
+                state
+                    .remote_picture
+                    .set_paintable(Some(&texture(frame.width, frame.height, frame.pixels)));
             }
             glib::ControlFlow::Continue
         });
@@ -140,6 +156,7 @@ async fn run_call(
     call: BoxCall,
     mut commands: UnboundedReceiver<CallCommand>,
     events: mpsc::Sender<UiEvent>,
+    frames: Arc<Mutex<VideoFrames>>,
 ) {
     let (room, mut room_events) =
         match Room::connect(&call.url, &call.token, RoomOptions::default()).await {
@@ -211,8 +228,9 @@ async fn run_call(
     let stop_camera = Arc::new(AtomicBool::new(false));
     let camera_stop = stop_camera.clone();
     let camera_events = events.clone();
+    let camera_frames = Arc::clone(&frames);
     let camera = tokio::task::spawn_blocking(move || {
-        capture_camera(video_source, camera_stop, camera_events)
+        capture_camera(video_source, camera_stop, camera_events, camera_frames)
     });
 
     let _ = events.send(UiEvent::Status("Waiting for an agent…".to_owned()));
@@ -253,14 +271,13 @@ async fn run_call(
                         participant,
                         ..
                     }) if participant.attributes().get("role").is_some_and(|role| role == "agent") => {
-                        let video_events = events.clone();
+                        let video_frames = Arc::clone(&frames);
                         tokio::spawn(async move {
                             let mut stream = NativeVideoStream::new(track.rtc_track());
                             while let Some(frame) = stream.next().await {
                                 if let Some((width, height, pixels)) = frame_to_rgba(&frame) {
-                                    if video_events.send(UiEvent::RemoteFrame(width, height, pixels)).is_err() {
-                                        break;
-                                    }
+                                    video_frames.lock().expect("video frame mailbox poisoned").remote =
+                                        Some(UiFrame { width, height, pixels });
                                 }
                             }
                         });
@@ -285,8 +302,13 @@ async fn run_call(
     }
 }
 
-fn capture_camera(source: NativeVideoSource, stop: Arc<AtomicBool>, events: mpsc::Sender<UiEvent>) {
-    let result = capture_camera_inner(source, &stop, &events);
+fn capture_camera(
+    source: NativeVideoSource,
+    stop: Arc<AtomicBool>,
+    events: mpsc::Sender<UiEvent>,
+    frames: Arc<Mutex<VideoFrames>>,
+) {
+    let result = capture_camera_inner(source, &stop, &frames);
     if let Err(error) = result {
         if !stop.load(Ordering::Acquire) {
             let _ = events.send(UiEvent::Status(format!("Camera unavailable: {error}")));
@@ -297,7 +319,7 @@ fn capture_camera(source: NativeVideoSource, stop: Arc<AtomicBool>, events: mpsc
 fn capture_camera_inner(
     source: NativeVideoSource,
     stop: &AtomicBool,
-    events: &mpsc::Sender<UiEvent>,
+    frames: &Mutex<VideoFrames>,
 ) -> Result<(), Box<dyn Error + Send + Sync>> {
     gst::init()?;
     let pipeline = gst::parse::launch(
@@ -352,12 +374,8 @@ fn capture_camera_inner(
             }
         }
         source.capture_frame(&VideoFrame::new(VideoRotation::VideoRotation0, yuv));
-        if events
-            .send(UiEvent::LocalFrame(width, height, rgba))
-            .is_err()
-        {
-            break;
-        }
+        frames.lock().expect("video frame mailbox poisoned").local =
+            Some(UiFrame { width, height, pixels: rgba });
     }
 
     let _ = pipeline.set_state(gst::State::Null);
