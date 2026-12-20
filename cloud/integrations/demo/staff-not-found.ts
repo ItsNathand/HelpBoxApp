@@ -24,7 +24,7 @@ export function callNotFound(request: Request, audience: 'staff' | 'client') {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <title>${title} · HelpBox</title>
+  <title>Demo | HelpBox</title>
   <link rel="stylesheet" href="/assets/integration-${staff ? 'layout' : 'theme'}.css">
 </head>
 <body class="call-missing ${staff ? 'missing-staff' : 'missing-client'}">

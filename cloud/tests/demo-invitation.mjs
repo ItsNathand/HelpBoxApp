@@ -67,6 +67,7 @@ test('leaving a demo call shows the completion screen until the caller returns h
     })
     await page.goto(origin)
     await page.getByRole('button', { name: 'Call an agent', exact: true }).click()
+    assert.equal(await page.title(), 'Demo | HelpBox')
     const fill = selector => page.locator(selector).evaluate(el => getComputedStyle(el).backgroundColor)
     const ink = selector => page.locator(selector).evaluate(el => getComputedStyle(el).color)
     const ad = page.locator('.waiting-promo')
@@ -82,6 +83,24 @@ test('leaving a demo call shows the completion screen until the caller returns h
     }
     assert.equal(await ink('.switch-camera svg'), 'rgb(36, 69, 216)')
     assert.equal(await ink('.switch-camera'), 'rgb(21, 27, 52)')
+    // Upload while signaling is still pending, before any agent can join.
+    const uploads = []
+    await page.route(origin + '/documents', route => {
+      uploads.push(route.request())
+      return route.fulfill({ status: uploads.length === 1 ? 503 : 201 })
+    })
+    const picker = page.locator('.combined-attachment input')
+    const pdf = { name: 'réservation.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7') }
+    await picker.setInputFiles(pdf)
+    await page.getByText('Upload failed. Try again.').waitFor()
+    await picker.setInputFiles(pdf)
+    await page.getByText(pdf.name).waitFor()
+    assert.equal(uploads.length, 2)
+    assert.equal(uploads[1].headers().authorization, 'Bearer test-token')
+    assert.equal(decodeURIComponent(uploads[1].headers()['x-file-name']), pdf.name)
+    assert.deepEqual(uploads[1].postDataBuffer(), pdf.buffer)
+    assert.equal(await page.locator('dialog[open]').count(), 0)
+    assert.ok(await page.locator('.standalone-leave').evaluate(el => el.getBoundingClientRect().bottom <= innerHeight))
     await page.getByRole('button', { name: 'Leave call', exact: true }).click()
     await page.getByRole('heading', { name: 'Call ended.', exact: true }).waitFor()
     assert.equal(page.url(), origin + '/')

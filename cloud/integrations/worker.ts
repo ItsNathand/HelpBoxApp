@@ -23,12 +23,12 @@ async function serveApplication(
   const isNavigation = request.headers.get('Sec-Fetch-Mode') === 'navigate'
     || request.headers.get('Accept')?.includes('text/html')
   if (isStaff && isNavigation && !staffHomeOrCall && asset.status === 404) {
-    return Response.redirect(new URL('/', env.AGENT_URL), 302)
+    return Response.redirect(new URL('/', env.AGENT_URL).href, 302)
   }
   if (asset.status !== 404 || /\.[^/]+$/.test(url.pathname)) return asset
 
   if (isStaff && !staffHomeOrCall) {
-    return Response.redirect(new URL('/', env.AGENT_URL), 302)
+    return Response.redirect(new URL('/', env.AGENT_URL).href, 302)
   }
 
   assetUrl.pathname = `/${role}/index.html`

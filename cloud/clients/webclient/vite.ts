@@ -13,7 +13,7 @@ const contentTypes: Record<string, string> = {
 }
 
 // Every app gets common assets, then brand assets, then app-specific overrides.
-function integrationAssets(publicDirectories: string[] = [], theme?: string, staffLayout = false): Plugin {
+function integrationAssets(publicDirectories: string[] = [], theme?: string, staffLayout = false, demo = false): Plugin {
   let directories: string[]
   return {
     name: 'helpbox-integration-assets',
@@ -44,6 +44,7 @@ function integrationAssets(publicDirectories: string[] = [], theme?: string, sta
       })
     },
     transformIndexHtml(html) {
+      if (demo) html = html.replace(/<title>[^<]*<\/title>/, '<title>Demo | HelpBox</title>')
       const styles = [
         ...(staffLayout ? ['<link rel="stylesheet" href="/assets/integration-layout.css">'] : []),
         ...(theme ? ['<link rel="stylesheet" href="/assets/integration-theme.css">'] : []),
@@ -94,7 +95,7 @@ export function frontendConfig(
       outDir: options.outDir,
       emptyOutDir: options.outDir ? true : undefined,
     },
-    plugins: [react(), integrationAssets(options.publicDirectories, options.theme, role === 'staff')],
+    plugins: [react(), integrationAssets(options.publicDirectories, options.theme, role === 'staff', config.demoClient || config.demoStaff)],
     resolve: { dedupe: ['react', 'react-dom', 'livekit-client', '@livekit/components-react'] },
     define: {
       __HELPBOX_CONFIG__: JSON.stringify(config),

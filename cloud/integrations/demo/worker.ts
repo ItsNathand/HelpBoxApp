@@ -1,6 +1,7 @@
 import { TokenVerifier } from 'livekit-server-sdk'
 import { callNotFound } from './staff-not-found.ts'
 import { callStatus, roomService } from '../../clients/backend/src/queue.ts'
+import { documents } from './documents.ts'
 import { boxApi } from './box.ts'
 import { createIntegrationWorker } from '../worker.ts'
 import { createRoomCodec } from '../../clients/webclient/src/rooms.ts'
@@ -20,7 +21,7 @@ export default {
   async fetch(...args: Parameters<typeof integration.fetch>) {
     const [request, env, ctx] = args
     const url = new URL(request.url)
-    if (url.pathname === '/call-departure' && request.method === 'POST'
+    if ((url.pathname === '/documents' || (url.pathname === '/call-departure' && request.method === 'POST'))
       && (url.origin === urls.client || url.origin === urls.staff)) {
       const token = request.headers.get('Authorization')?.match(/^Bearer (.+)$/)?.[1]
       if (!token) return new Response(null, { status: 401 })
@@ -28,6 +29,9 @@ export default {
         .verify(token).catch(() => null)
       const room = claims?.video?.room
       if (!claims?.video?.roomJoin || !rooms.isRoom(room)) return new Response(null, { status: 403 })
+      if (url.pathname === '/documents') {
+        return documents(request, env, room, claims.attributes?.role, claims.sub)
+      }
       // Only a call participant can mark departure. Visiting an invitation
       // does not modify the room or reset the grace period.
       const action = url.searchParams.get('ended') === '1' ? 'ended' : 'departed'
@@ -46,7 +50,7 @@ export default {
     }
     if (url.hostname === 'box.demo.helpbox.live') {
       if (request.method === 'GET' || request.method === 'HEAD') {
-        return Response.redirect(new URL('/', urls.client), 302)
+        return Response.redirect(new URL('/', urls.client).href, 302)
       }
       return boxApi(request, () => integration.fetch(new Request(new URL('/token', urls.client), {
         method: 'POST',

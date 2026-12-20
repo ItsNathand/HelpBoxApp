@@ -13,6 +13,7 @@ export interface CallProps {
 }
 
 export interface CallScreenProps {
+  participantToken: string
   elapsedMs?: number
   room: string
   role: CallRole
@@ -65,7 +66,7 @@ export default function CallRoom({ session, role, onFinish, Screen }: CallProps 
   const peerLeft = useCallback(() => finish('ended', true), [finish])
   return <LiveKitRoom serverUrl={session.server_url} token={session.participant_token}
     onError={() => finish('failed')} onDisconnected={() => finish('failed')}>
-    <Screen elapsedMs={session.elapsedMs} room={session.room_name} role={role} leave={() => finish('ended')} />
+    <Screen participantToken={session.participant_token} elapsedMs={session.elapsedMs} room={session.room_name} role={role} leave={() => finish('ended')} />
     {(config.demoClient || config.demoStaff) && <DemoRoomEvents leave={peerLeft} />}
     <RoomAudioRenderer />
   </LiveKitRoom>

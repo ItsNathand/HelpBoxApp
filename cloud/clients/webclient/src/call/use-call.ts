@@ -35,6 +35,7 @@ export function useCall(room: string, role: CallRole) {
   const inviteTitle = isAgent ? t.clientCallLink : t.inviteAgent
 
   const mediaActive = isCameraEnabled || isMicrophoneEnabled
+  const facing = useRef<CameraFacing>('user')
 
   async function toggleCameraAndMic() {
     if (requestingMedia || (!ready && !mediaActive)) return
@@ -107,7 +108,6 @@ export function useCall(room: string, role: CallRole) {
     }
   }
 
-  const facing = useRef<CameraFacing>('user')
   const [cameras, setCameras] = useState(() => cameraOptions([]))
   const [flipping, setFlipping] = useState(false)
   useEffect(() => {

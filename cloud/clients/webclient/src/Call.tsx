@@ -2,6 +2,7 @@ import Icon from './Icon.tsx'
 import { useEffect, useRef, useState } from 'react'
 import { Track } from 'livekit-client'
 import { StartAudio, TrackToggle, VideoTrack, useRemoteParticipants } from '@livekit/components-react'
+import { useCallFiles } from './call/use-call-files.ts'
 import Attachments from './call/Attachments.tsx'
 import { config, localizedUrl } from './config.ts'
 import { locale, t } from './labels.ts'
@@ -64,13 +65,14 @@ function WaitingContent() {
   return <div className="video-placeholder"><Phone /><h2>{t.waitingAgent}</h2><p>{t.waitingVideoNote}</p></div>
 }
 
-function ClientCall({ room, role, leave, elapsedMs = 0 }: CallScreenProps) {
+function ClientCall({ room, role, leave, participantToken, elapsedMs = 0 }: CallScreenProps) {
   const call = useCall(room, role)
   const [agent] = useRemoteParticipants()
   const connected = call.ready && call.hasPeers && (!config.demoClient || agent?.attributes.role === 'agent')
   const [started] = useState(() => Date.now() - elapsedMs)
   const [timedOut, setTimedOut] = useState(false)
   const demo = config.demoClient
+  const transfer = useCallFiles('agent', Boolean(demo), participantToken)
   const waitElapsed = connected || timedOut
   const badge = connected ? t.online : call.status === t.reconnecting ? t.reconnecting : t.dialing
   const chimePlayed = useRef(false)
@@ -135,12 +137,18 @@ function ClientCall({ room, role, leave, elapsedMs = 0 }: CallScreenProps) {
         </>}
       </div>
       <div className="call-actions">
-        <Attachments live={demo ? connected : waitElapsed} combined={Boolean(demo)} />
+        <Attachments transfer={transfer} live={demo ? connected : waitElapsed} combined={Boolean(demo)} />
         <button type="button" className="switch-camera" disabled={!call.canFlipCamera} onClick={call.switchCamera}>
           <Icon name="Flip camera" />
           {t.switchCamera}
         </button>
       </div>
+      {demo && <div className="upload-list" role="status">
+        {transfer.message && <span>{transfer.message}</span>}
+        {transfer.uploads.map((name, i) => <span key={i} title={name}>
+          <Icon name="Call complete" /><b>{name}</b>
+        </span>)}
+      </div>}
     </div>
     {!demo && <StartAudio className="start-audio small-button" label={t.audio} />}
     <p className={demo && call.notice === t.device ? 'media-warning' : 'call-announcement'} role="status">{call.notice}</p>

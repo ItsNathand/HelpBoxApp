@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRemoteParticipants, useRoomContext } from '@livekit/components-react'
 import { locale } from '../labels.ts'
 
@@ -18,7 +18,7 @@ export function download(file: File) {
   window.setTimeout(() => URL.revokeObjectURL(link.href), 30000)
 }
 
-export function useCallFiles(role: 'agent' | 'client', enabled = true) {
+export function useCallFiles(role: 'agent' | 'client', enabled = true, token = '', connected = false) {
   const room = useRoomContext()
   const peer = useRemoteParticipants().find(p => p.attributes.role === role)
   const [files, setFiles] = useState<File[]>([])
@@ -56,6 +56,79 @@ export function useCallFiles(role: 'agent' | 'client', enabled = true) {
     }
   }, [room, role, enabled])
 
+  // The initial join token expires during longer calls.
+  const bearer = useRef(token)
+  useEffect(() => {
+    bearer.current = token
+    const refresh = (value: string) => { bearer.current = value }
+    const engine = room.engine
+    engine.on('tokenRefreshed', refresh)
+    return () => { engine.off('tokenRefreshed', refresh) }
+  }, [room, token])
+
+  const [stored, setStored] = useState<File[]>([])
+  const [storageError, setStorageError] = useState(false)
+  useEffect(() => {
+    if (!connected || role !== 'client' || !token) return
+    const controller = new AbortController()
+    const { signal } = controller
+    const cache = new Map<string, File>()
+    let timer: number
+    async function sync() {
+      const headers = { Authorization: 'Bearer ' + bearer.current }
+      try {
+        const response = await fetch('/documents', { headers, signal })
+        if (!response.ok) throw Error()
+        const names: string[] = await response.json()
+        for (const name of names) {
+          if (cache.has(name)) continue
+          const result = await fetch('/documents?file=' + encodeURIComponent(name), { headers, signal })
+          if (!result.ok) throw Error()
+          cache.set(name, new File([await result.blob()], name.slice(37), { type: 'application/octet-stream' }))
+        }
+        for (const name of cache.keys()) if (!names.includes(name)) cache.delete(name)
+        if (!signal.aborted) {
+          setStored(names.reverse().map(name => cache.get(name)!))
+          setStorageError(false)
+        }
+      } catch {
+        if (!signal.aborted) setStorageError(true)
+      }
+      if (!signal.aborted) timer = window.setTimeout(sync, 5000)
+    }
+    void sync()
+    return () => { controller.abort(); window.clearTimeout(timer) }
+  }, [connected, role, token])
+
+  const [uploads, setUploads] = useState<string[]>([])
+  async function upload(file: File) {
+    if (sending) return
+    if (!types.includes(file.type) || !file.size || file.size > limit) {
+      setMessage('PNG, JPEG, WebP, PDF · 10 MB max')
+      return
+    }
+    setSending(true)
+    setMessage(fr ? 'Envoi…' : locale === 'pl' ? 'Wysyłanie…' : 'Uploading…')
+    try {
+      const result = await fetch('/documents', {
+        method: 'POST', headers: {
+          Authorization: 'Bearer ' + bearer.current, 'X-File-Name': encodeURIComponent(file.name),
+        }, body: file,
+      })
+      if (result.status === 409) {
+        setMessage(fr ? '5 fichiers maximum' : locale === 'pl' ? 'Maksymalnie 5 plików' : '5 files maximum')
+        return
+      }
+      if (result.status !== 201) throw Error()
+      setUploads(current => [file.name, ...current])
+      setMessage('')
+    } catch {
+      setMessage(fr ? 'Échec. Réessayez.' : locale === 'pl' ? 'Spróbuj ponownie' : 'Upload failed. Try again.')
+    } finally {
+      setSending(false)
+    }
+  }
+
   async function send(file: File) {
     if (!peer || sending) return false
     if (!types.includes(file.type) || !file.size || file.size > limit) {
@@ -75,5 +148,8 @@ export function useCallFiles(role: 'agent' | 'client', enabled = true) {
       setSending(false)
     }
   }
-  return { files, message, setMessage, sending, send, ready: Boolean(peer) }
+  return {
+    files: [...stored, ...files], message: message || (storageError ? error : ''),
+    setMessage, sending, send, upload, uploads, ready: Boolean(peer),
+  }
 }

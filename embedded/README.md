@@ -1,6 +1,6 @@
 # HelpBox embedded kiosk client
 
-The passenger kiosk is a self-contained native GTK 4 application with embedded logo, waiting ads, and Cairo-drawn vector icons. It connects to the Box API and uses the LiveKit Rust SDK for audio/video calls and document transfers; GStreamer provides webcam capture. Firefox, Node.js, and the web client's JavaScript dependencies are not needed for `--kiosk` or `--windowed`.
+The passenger kiosk uses GTK 4.6 or newer. It connects to the Box API and uses the LiveKit Rust SDK for audio, video, and document transfers. GStreamer captures webcam video.
 
 ## Debian 12 / 13 setup
 
@@ -46,14 +46,13 @@ Useful options:
 
 - `HELPBOX_BOX_API_URL` overrides the default Box API (`https://box.demo.helpbox.live`).
 - `--kiosk` launches fullscreen; `--windowed` launches in a normal window.
-- `--serve` runs the legacy browser kiosk on loopback for development (`node tests/kiosk.mjs` with Playwright Chromium).
 - `--help` / `--version` print CLI usage and version.
 
 ### Controls
 
-- **Call an agent:** press the blue bezel button (or tap the **Call an agent** dock, or press `Space`/`Enter`).
-- **End or cancel call:** short-press the red bezel button.
-- **Scan a document:** once an agent is connected and the camera is active, hold the bezel button for at least 0.8 seconds (the ring turns green when ready) and release. Short-press to capture, short-press again to send as JPEG over LiveKit (`helpbox-files`), or hold (or press `Esc`) to cancel.
+- **Call an agent:** tap **Call an agent** or press `Space` or `Enter`.
+- **End or cancel call:** short-press the red button.
+- **Scan a document:** once an agent is connected and the camera is active, hold the call button for at least 0.8 seconds (the ring turns green when ready) and release. Short-press to capture, short-press again to send as JPEG over LiveKit (`helpbox-files`), or hold (or press `Esc`) to cancel.
 - **Admin shortcuts:** `F11` toggles fullscreen; `Ctrl+Q` exits cleanly.
 
 If the camera or microphone is unavailable on a device, the kiosk degrades gracefully instead of aborting the call (showing **Camera off** or **Mic off**).

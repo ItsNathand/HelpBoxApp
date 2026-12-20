@@ -1,6 +1,7 @@
 @import './integration-layout.css';
 
 :root {
+  --integration-file-bg: #edf1ff;
   --integration-divider: #000;
   --panel: #fff;
   --primary: #2145e6;
@@ -35,14 +36,6 @@
 .missing-client .missing-start { box-shadow: var(--integration-action-shadow); }
 .standalone-leave { box-shadow: var(--leave-depth), var(--leave-depth), inset var(--leave-depth); }
 .camera-preview .toggle-media:disabled { opacity: 1; }
-.camera-panel dialog { background: white; color: #151b34; }
-.camera-panel dialog::backdrop { background: rgb(21 27 52 / 47%); }
-.camera-panel dialog [role="status"] { color: #52617a; }
-.camera-panel dialog .small-button:not(.send-file) {
-  color: var(--primary);
-  background: #edf1ff;
-  border-color: transparent;
-}
 .waiting-ad-slide { object-fit: contain; }
 .waiting-ad-toggle { display: none; }
 

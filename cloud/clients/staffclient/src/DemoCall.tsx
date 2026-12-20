@@ -11,12 +11,12 @@ import VideoStage from '../../webclient/src/call/VideoStage.tsx'
 import InvitePanel from '../../webclient/src/call/InvitePanel.tsx'
 import { t } from '../../webclient/src/labels.ts'
 
-export default function DemoCall({ room, role, leave }: CallScreenProps) {
+export default function DemoCall({ room, role, leave, participantToken }: CallScreenProps) {
   const call = useCall(room, role)
   const french = navigator.language.startsWith('fr')
   const toggle = { disabled: !call.ready, onDeviceError: call.onDeviceError }
 
-  const transfer = useCallFiles('client')
+  const transfer = useCallFiles('client', true, participantToken, call.ready)
   const [notes, setNotes] = useState('')
 
   return <section className="desk-call">

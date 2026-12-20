@@ -1,5 +1,4 @@
 mod icons;
-mod kiosk;
 mod media;
 mod native_app;
 
@@ -37,13 +36,12 @@ pub(crate) fn create_box_call(client: &Client, api_url: &str) -> Result<BoxCall,
 }
 
 const USAGE: &str = "\
-Usage: helpbox-embedded [--kiosk | --windowed | --serve | --help | --version]
+Usage: helpbox-embedded [--kiosk | --windowed | --help | --version]
 
 Modes:
   (none)       Create one Box API call session and print JSON to stdout
   --kiosk      Launch the native GTK 4 kiosk app fullscreen
   --windowed   Launch the native GTK 4 kiosk app in a window
-  --serve      Run the legacy browser kiosk server on loopback
 
 Environment:
   HELPBOX_BOX_API_URL   Override Box API base URL (default: https://box.demo.helpbox.live)
@@ -51,7 +49,7 @@ Environment:
 
 fn run() -> Result<(), Box<dyn Error>> {
     let args = env::args().skip(1).collect::<Vec<_>>();
-    match args.as_slice() {
+    let fullscreen = match args.as_slice() {
         [flag] if flag == "--help" || flag == "-h" => {
             print!("{USAGE}");
             return Ok(());
@@ -60,9 +58,11 @@ fn run() -> Result<(), Box<dyn Error>> {
             println!("helpbox-embedded {}", env!("CARGO_PKG_VERSION"));
             return Ok(());
         }
-        [] | [_] => {}
-        _ => return Err("Usage: helpbox-embedded [--kiosk | --windowed | --serve]".into()),
-    }
+        [] => None,
+        [mode] if mode == "--kiosk" => Some(true),
+        [mode] if mode == "--windowed" => Some(false),
+        _ => return Err(USAGE.into()),
+    };
 
     let api_url = match env::var("HELPBOX_BOX_API_URL") {
         Ok(url) => {
@@ -79,18 +79,8 @@ fn run() -> Result<(), Box<dyn Error>> {
         .connect_timeout(Duration::from_secs(5))
         .timeout(Duration::from_secs(15))
         .build()?;
-    match args.as_slice() {
-        [] => (),
-        [mode] if mode == "--kiosk" => {
-            return native_app::run(client, api_url, true);
-        }
-        [mode] if mode == "--windowed" => {
-            return native_app::run(client, api_url, false);
-        }
-        [mode] if mode == "--serve" => {
-            return kiosk::run(client, api_url, false);
-        }
-        _ => return Err("Usage: helpbox-embedded [--kiosk | --windowed | --serve]".into()),
+    if let Some(fullscreen) = fullscreen {
+        return native_app::run(client, api_url, fullscreen);
     }
     let call = create_box_call(&client, &api_url)?;
 

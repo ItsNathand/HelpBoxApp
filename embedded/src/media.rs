@@ -91,6 +91,9 @@ pub fn lock_frames(frames: &Mutex<VideoFrames>) -> std::sync::MutexGuard<'_, Vid
 /// Returns `None` gracefully when an optional format decoder (such as WebP on
 /// minimal Debian installs) is not present.
 pub fn decode_embedded_image(bytes: &'static [u8]) -> Option<gdk::Texture> {
+    if let Ok(texture) = gdk::Texture::from_bytes(&glib::Bytes::from_static(bytes)) {
+        return Some(texture);
+    }
     let pixbuf = Pixbuf::from_read(Cursor::new(bytes)).ok()?;
     Some(gdk::Texture::for_pixbuf(&pixbuf))
 }
@@ -388,7 +391,6 @@ mod tests {
 
     #[test]
     fn decodes_embedded_png_logo() {
-        gtk::init().ok();
         let png = include_bytes!("../../cloud/clients/webclient/public/assets/helpbox-logo.png");
         let texture = decode_embedded_image(png);
         assert!(texture.is_some());

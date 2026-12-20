@@ -1,4 +1,4 @@
-use crate::icons::{draw_bezel_icon, make_camera_lens, make_chevron, make_speaker_grille, BezelIcon, ChevronTone};
+use crate::icons::{draw_bezel_icon, BezelIcon};
 use crate::media::{
     capture_camera_loop, decode_embedded_image, lock_frames, new_video_source,
     remote_frame_to_rgb, RgbFrame, VideoFrames,
@@ -41,8 +41,6 @@ const FILE_TOPIC: &str = "helpbox-files";
 const DOCUMENT_FILENAME: &str = "document.jpg";
 const JPEG_QUALITY: u8 = 92;
 
-const LOGO_PNG: &[u8] =
-    include_bytes!("../../cloud/clients/webclient/public/assets/helpbox-logo.png");
 const AD_COCA_COLA: &[u8] =
     include_bytes!("../../cloud/integrations/demo/public/assets/ads/coca-cola.png");
 const AD_EUROSTAR: &[u8] =
@@ -51,272 +49,84 @@ const AD_MCDONALDS: &[u8] =
     include_bytes!("../../cloud/integrations/demo/public/assets/ads/mcdonalds.webp");
 
 const KIOSK_CSS: &str = "
+window.kiosk-window button { transition: none; }
 window.kiosk-window {
-  background: linear-gradient(160deg, #aeb8c6 0%, #7d8897 58%, #545f6d 100%);
-  color: #141a32;
-  font-family: sans-serif;
+  font-family: 'DM Sans', sans-serif;
+  background: #f3f6ff;
+  color: #101f46;
 }
-
-.kiosk-shell {
-  padding: 20px;
-}
-
-.device-frame {
-  border-radius: 36px;
-  padding: 0 24px;
-  border: 2px solid #969fa9;
-  background: linear-gradient(122deg, #4b5058 0%, #24282e 24%, #101318 68%, #272c33 100%);
-  box-shadow: 0 22px 48px rgba(10, 15, 24, 0.45);
-}
-
-.bezel-top {
-  min-height: 44px;
-}
-
-.bezel-bottom {
-  min-height: 118px;
-}
-
-.kiosk-screen {
-  border-radius: 14px;
-  border: 5px solid #090b0f;
-  background: #002157;
-  color: #002157;
-}
-
 .home-screen {
-  background: #ffffff;
+  background: linear-gradient(180deg, #fcfdff 0%, #f3f6ff 60%, #e4ecff 100%);
+  padding: 32px 56px 44px;
 }
-
-.lockup {
-  color: #141a32;
-}
-
-.lockup-brand {
-  font-size: 26px;
-  font-weight: 700;
-  letter-spacing: -0.6px;
-  color: #080c13;
-}
-
-.lockup-divider {
-  min-width: 1px;
-  min-height: 30px;
-  background: #bac4d3;
-}
-
-.home-title {
-  font-size: 40px;
-  font-weight: 700;
-  letter-spacing: -0.8px;
-  color: #080c13;
-}
-
-.home-guide {
-  min-width: 320px;
-  padding: 22px 34px 12px 34px;
-  border-radius: 36px 36px 0 0;
+.brand { font-size: 30px; font-weight: 800; letter-spacing: -1px; }
+.brand-demo { font-size: 19px; font-weight: 600; color: #45557b; padding-left: 18px; border-left: 2px solid #cbd6ee; }
+.clock { font-size: 23px; font-weight: 600; color: #35466e; }
+.home-title { font-size: 68px; font-weight: 800; letter-spacing: -3px; }
+.home-sub { font-size: 25px; font-weight: 500; color: #44567b; margin: 12px 0 34px; }
+.wide .agent-name, .wide .self-title, .wide .scan-notice { font-size: 28px; }
+.wide .badge, .wide .camera-message, .wide .hint-text { font-size: 22px; }
+.wide .hardware-button { font-size: 30px; padding: 22px 50px; }
+.wide .self-panel { min-width: 470px; }
+.wide .status-bar { padding: 20px 10px 12px; }
+.wide .home-screen { padding: 52px 96px 72px; }
+.wide .home-title { font-size: 124px; letter-spacing: -5px; }
+.wide .home-sub { font-size: 36px; margin: 16px 0 54px; }
+.wide .brand { font-size: 40px; }
+.wide .brand-demo, .wide .clock { font-size: 26px; }
+.home-guide, .hardware-button {
+  padding: 18px 36px;
+  min-height: 42px;
   border: 0;
-  background: #002157;
-  color: #ffffff;
-  box-shadow: 0 8px 20px rgba(0, 24, 63, 0.25);
-}
-
-.home-guide:hover {
-  background: #082e6e;
-}
-
-.home-guide-title {
-  font-size: 28px;
-  font-weight: 500;
-  color: #ffffff;
-}
-
-.home-guide-sub {
-  font-size: 18px;
-  font-weight: 400;
-  color: #d3e4ff;
-}
-
-.call-screen {
-  padding: 18px 18px 0 18px;
-  background: #002157;
-}
-
-.panel-card {
-  border-radius: 26px;
-  background: #f4f6fa;
-}
-
-.media-stage {
-  border-radius: 24px 24px 0 0;
-  background: #ffffff;
-  min-width: 180px;
-  min-height: 180px;
-}
-
-.media-stage-dark {
-  background: #0f172a;
-}
-
-.status-bar {
-  min-height: 56px;
-  padding: 8px 18px;
-  border-radius: 0 0 26px 26px;
-  background: #f4f6fa;
-}
-
-.agent-name {
-  font-size: 20px;
-  font-weight: 600;
-  color: #002157;
-}
-
-.self-title {
-  font-size: 18px;
-  font-weight: 600;
-  color: #002157;
-}
-
-.badge {
-  padding: 5px 12px;
   border-radius: 999px;
-  background: #ffffff;
-  color: #2046c5;
-  font-size: 14px;
-  font-weight: 600;
-  box-shadow: 0 2px 8px rgba(0, 24, 63, 0.12);
-}
-
-.badge-online {
-  color: #168824;
-}
-
-.badge-warn {
-  color: #a42540;
-}
-
-.camera-message {
-  font-size: 17px;
-  font-weight: 500;
-  color: #52647a;
-}
-
-.audio-only-pill {
-  padding: 10px 18px;
-  border-radius: 999px;
-  background: #edf7f3;
-  color: #0d5c46;
-  font-size: 18px;
-  font-weight: 600;
-}
-
-.hint-dock {
-  min-height: 68px;
-  padding: 10px 28px 8px 28px;
-  border-radius: 26px 26px 0 0;
-  background: #f4f6fa;
-}
-
-.hint-text {
-  font-size: 18px;
-  font-weight: 600;
-  color: #002157;
-}
-
-.hint-text-muted {
-  color: #52647a;
-  font-weight: 500;
-}
-
-.scan-screen {
-  padding: 20px 24px 18px 24px;
-  background: #002157;
-}
-
-.scan-heading {
-  font-size: 24px;
+  background: #234ce6;
+  color: white;
   font-weight: 700;
-  color: #ffffff;
+  font-size: 26px;
+  box-shadow: 0 10px 24px rgba(34, 73, 218, 0.22);
 }
-
-.scan-stage {
-  border-radius: 22px;
-  border: 2px solid rgba(255, 255, 255, 0.25);
-  background: #0b1220;
+.wide .home-guide { font-size: 38px; padding: 30px 64px; }
+.home-guide:hover, .hardware-button:hover { background: #173dc5; }
+.home-guide:active, .hardware-button.pressed { opacity: 0.82; }
+.home-guide:focus-visible, .hardware-button:focus-visible { outline: 4px solid #e89b12; outline-offset: 6px; }
+.hardware-button.action-call { background: #ce254d; box-shadow: 0 8px 20px rgba(174,30,67,0.2); }
+.hardware-button.holding { outline: 5px solid #8a9ffc; outline-offset: 6px; }
+.hardware-button.hold-ready { outline: 6px solid #14986c; outline-offset: 6px; }
+.call-screen, .scan-screen { padding: 28px 32px 0; }
+.panel-card, .farewell-card {
+  background: white;
+  border: 1px solid #dee5f5;
+  border-radius: 30px;
+  padding: 12px;
+  box-shadow: 0 8px 20px rgba(20,40,92,0.07);
 }
-
-.scan-notice {
-  padding: 8px 20px;
-  border-radius: 999px;
-  background: #f4f6fa;
-  color: #002157;
+.media-stage, .media-stage-dark, .scan-stage {
+  min-height: 150px;
+  border-radius: 21px;
+  background: #edf2ff;
+}
+.media-stage-dark, .scan-stage { background: #101e3c; }
+.status-bar { padding: 14px 10px 4px; min-height: 48px; }
+.agent-name, .self-title { font-size: 22px; font-weight: 700; }
+.badge, .audio-only-pill {
   font-size: 17px;
   font-weight: 600;
-}
-
-.result-screen {
-  background: #002157;
-  padding: 24px;
-}
-
-.farewell-card {
-  padding: 36px 46px;
-  border-radius: 28px;
-  background: #f4f6fa;
-  box-shadow: 0 12px 32px rgba(0, 12, 36, 0.26);
-}
-
-.farewell-title {
-  font-size: 36px;
-  font-weight: 700;
-  color: #002157;
-}
-
-.farewell-detail {
-  font-size: 20px;
-  font-weight: 400;
-  color: #52647a;
-}
-
-.farewell-error .farewell-title {
-  color: #a42540;
-}
-
-.hardware-button {
-  min-width: 82px;
-  min-height: 82px;
-  padding: 0;
+  color: #234ac9;
+  background: #eaf0ff;
   border-radius: 999px;
-  border: 4px solid #9deaff;
-  background: linear-gradient(155deg, #438dff 0%, #2145e6 60%, #122585 100%);
-  box-shadow: 0 0 16px rgba(75, 170, 255, 0.7), 0 6px 18px rgba(0, 0, 0, 0.65);
+  padding: 8px 16px;
 }
-
-.hardware-button:focus-visible {
-  outline: 3px solid #ffa500;
-  outline-offset: 6px;
-}
-
-.hardware-button.action-call {
-  border-color: #ffbec9;
-  background: linear-gradient(145deg, #fa697e 0%, #ba173c 100%);
-  box-shadow: 0 0 16px rgba(250, 105, 126, 0.55), 0 6px 18px rgba(0, 0, 0, 0.65);
-}
-
-.hardware-button.pressed {
-  opacity: 0.88;
-}
-
-.hardware-button.holding {
-  outline: 5px solid #ffffff;
-  outline-offset: 7px;
-}
-
-.hardware-button.hold-ready {
-  outline: 7px solid #54ffcf;
-  outline-offset: 7px;
-}
+.badge-online { background: #dcf8ef; color: #086345; }
+.badge-warn { background: #ffe6eb; color: #ac1c40; }
+.camera-message, .hint-text, .scan-notice { font-size: 21px; font-weight: 500; color: #45577c; }
+.hint-dock { padding: 4px 16px; }
+.scan-heading { font-size: 32px; font-weight: 700; }
+.scan-stage { border: 3px solid #95afff; }
+.result-screen { padding: 24px; }
+.farewell-card { padding: 52px 68px; }
+.farewell-title { font-size: 46px; font-weight: 750; letter-spacing: -1px; }
+.farewell-detail { font-size: 24px; color: #485e80; }
+.farewell-error .farewell-title { color: #b31b41; }
 ";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -440,8 +250,6 @@ struct AppState {
     self_status_badge: gtk::Label,
     mic_badge: gtk::Label,
     hint_dock: gtk::Box,
-    hint_tap_label: gtk::Label,
-    hint_arrow: gtk::DrawingArea,
     hint_hold_label: gtk::Label,
     // Scan UI
     scan_heading: gtk::Label,
@@ -454,6 +262,7 @@ struct AppState {
     result_title: gtk::Label,
     result_detail: gtk::Label,
     // Bezel button
+    action_label: gtk::Label,
     hardware_button: gtk::Button,
     hardware_icon: gtk::DrawingArea,
     icon_state: Cell<BezelIcon>,
@@ -483,6 +292,8 @@ impl AppState {
         self.stack.set_visible_child_name(page);
 
         let (icon, is_call_red, label) = button_appearance(screen);
+        self.hardware_button.set_visible(!matches!(screen, Screen::Home | Screen::Result));
+        self.action_label.set_text(label);
         self.icon_state.set(icon);
         self.hardware_icon.queue_draw();
         if is_call_red {
@@ -527,7 +338,8 @@ impl AppState {
         self.hint_dock.set_visible(true);
 
         if call.had_agent {
-            self.hint_tap_label.set_text("Press to end call");
+            self.action_label.set_text("End call");
+            self.hardware_button.update_property(&[gtk::accessible::Property::Label("End call")]);
             let show_sent = call
                 .doc_sent_until
                 .is_some_and(|until| Instant::now() < until);
@@ -541,12 +353,13 @@ impl AppState {
                 self.hint_hold_label.set_text("");
                 self.hint_hold_label.set_visible(false);
             }
-            self.hint_arrow.set_visible(true);
+            self.hint_dock.set_visible(self.hint_hold_label.is_visible());
         } else {
-            self.hint_tap_label.set_text("Press to cancel call");
+            self.action_label.set_text("Cancel call");
+            self.hardware_button.update_property(&[gtk::accessible::Property::Label("Cancel call")]);
             self.hint_hold_label.set_text("");
             self.hint_hold_label.set_visible(false);
-            self.hint_arrow.set_visible(true);
+            self.hint_dock.set_visible(self.hint_hold_label.is_visible());
         }
     }
 
@@ -1429,66 +1242,64 @@ fn build_home_screen() -> (gtk::Box, gtk::Button) {
     home.set_hexpand(true);
     home.set_vexpand(true);
 
-    // Top spacer + brand lockup
-    let top_area = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    top_area.set_vexpand(true);
-    top_area.set_valign(gtk::Align::Center);
-    top_area.set_halign(gtk::Align::Center);
+    let header = gtk::Box::new(gtk::Orientation::Horizontal, 18);
+    let brand = gtk::Label::new(None);
+    brand.set_markup("Help<span foreground='#244de5'>Box</span>");
+    brand.add_css_class("brand");
+    header.append(&brand);
+    let demo = gtk::Label::new(Some("Demo"));
+    demo.add_css_class("brand-demo");
+    demo.set_valign(gtk::Align::Center);
+    header.append(&demo);
 
-    let lockup = gtk::Box::new(gtk::Orientation::Horizontal, 16);
-    lockup.add_css_class("lockup");
-    lockup.set_halign(gtk::Align::Center);
-    lockup.set_valign(gtk::Align::Center);
+    let clock = gtk::Label::new(None);
+    clock.add_css_class("clock");
+    clock.set_hexpand(true);
+    clock.set_halign(gtk::Align::End);
+    let update_clock = |label: &gtk::Label| {
+        if let Ok(time) = glib::DateTime::now_local().and_then(|now| now.format("%H:%M")) {
+            label.set_text(&time);
+        }
+    };
+    update_clock(&clock);
+    let weak_clock = clock.downgrade();
+    glib::timeout_add_seconds_local(10, move || {
+        let Some(clock) = weak_clock.upgrade() else { return glib::ControlFlow::Break };
+        update_clock(&clock);
+        glib::ControlFlow::Continue
+    });
+    header.append(&clock);
+    home.append(&header);
 
-    let brand = gtk::Label::new(Some("Demo"));
-    brand.add_css_class("lockup-brand");
-    lockup.append(&brand);
-
-    let divider = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    divider.add_css_class("lockup-divider");
-    divider.set_valign(gtk::Align::Center);
-    lockup.append(&divider);
-
-    if let Some(logo_tex) = decode_embedded_image(LOGO_PNG) {
-        let logo = gtk::Picture::for_paintable(&logo_tex);
-        logo.set_can_shrink(true);
-        logo.set_keep_aspect_ratio(true);
-        logo.set_size_request(140, 56);
-        lockup.append(&logo);
-    } else {
-        let fallback = gtk::Label::new(Some("HelpBox"));
-        fallback.add_css_class("lockup-brand");
-        lockup.append(&fallback);
-    }
-
-    top_area.append(&lockup);
-    home.append(&top_area);
-
-    let title = gtk::Label::new(Some("NEED HELP?"));
+    let copy = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    copy.set_vexpand(true);
+    copy.set_halign(gtk::Align::Center);
+    copy.set_valign(gtk::Align::Center);
+    let title = gtk::Label::new(None);
+    title.set_markup("Need help<span foreground='#244de5'>?</span>");
+    title.set_halign(gtk::Align::Center);
     title.add_css_class("home-title");
-    title.set_margin_bottom(24);
-    home.append(&title);
+    copy.append(&title);
+    let description = gtk::Label::new(Some("Speak with an agent by video."));
+    description.add_css_class("home-sub");
+    description.set_halign(gtk::Align::Center);
+    description.set_wrap(true);
+    description.set_justify(gtk::Justification::Center);
+    copy.append(&description);
 
     let guide_button = gtk::Button::new();
     guide_button.add_css_class("home-guide");
     guide_button.set_halign(gtk::Align::Center);
-    guide_button.set_valign(gtk::Align::End);
-    guide_button.set_can_focus(false);
-
-    let guide_box = gtk::Box::new(gtk::Orientation::Vertical, 4);
-    guide_box.set_halign(gtk::Align::Center);
-    let guide_title = gtk::Label::new(Some("Call an agent"));
-    guide_title.add_css_class("home-guide-title");
-    let guide_sub = gtk::Label::new(Some("Press the button below"));
-    guide_sub.add_css_class("home-guide-sub");
-    let chevron = make_chevron(64, 54, ChevronTone::Blue);
-    chevron.set_margin_top(6);
-    guide_box.append(&guide_title);
-    guide_box.append(&guide_sub);
-    guide_box.append(&chevron);
-    guide_button.set_child(Some(&guide_box));
-
-    home.append(&guide_button);
+    let action = gtk::Box::new(gtk::Orientation::Horizontal, 16);
+    let phone = gtk::DrawingArea::new();
+    phone.set_content_width(42);
+    phone.set_content_height(42);
+    phone.set_draw_func(|_, cr, w, h| draw_bezel_icon(cr, w.into(), h.into(), BezelIcon::Call));
+    action.append(&phone);
+    action.append(&gtk::Label::new(Some("Call an agent")));
+    guide_button.set_child(Some(&action));
+    copy.append(&guide_button);
+    home.append(&copy);
     (home, guide_button)
 }
 
@@ -1510,32 +1321,29 @@ fn build_window(app: &gtk::Application, client: Client, api_url: String, fullscr
         .default_height(700)
         .build();
     window.add_css_class("kiosk-window");
+    window.connect_realize(|win| {
+        if let Some(surface) = win.surface() {
+            let weak = win.downgrade();
+            surface.connect_layout(move |_, width, _| {
+                let Some(win) = weak.upgrade() else { return };
+                if width >= 1500 {
+                    win.add_css_class("wide");
+                } else {
+                    win.remove_css_class("wide");
+                }
+            });
+        }
+    });
 
     let shell = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    shell.add_css_class("kiosk-shell");
-    shell.set_hexpand(true);
-    shell.set_vexpand(true);
-
-    let device_frame = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    device_frame.add_css_class("device-frame");
-    device_frame.set_hexpand(true);
-    device_frame.set_vexpand(true);
-
-    // Top bezel
-    let bezel_top = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-    bezel_top.add_css_class("bezel-top");
-    bezel_top.set_halign(gtk::Align::Center);
-    bezel_top.set_valign(gtk::Align::Center);
-    bezel_top.append(&make_camera_lens());
-    device_frame.append(&bezel_top);
 
     // Screen stack
     let stack = gtk::Stack::new();
     stack.add_css_class("kiosk-screen");
     stack.set_hexpand(true);
     stack.set_vexpand(true);
-    stack.set_transition_type(gtk::StackTransitionType::Crossfade);
-    stack.set_transition_duration(180);
+    stack.set_transition_type(gtk::StackTransitionType::None);
+    stack.set_transition_duration(0);
 
     // 1. Home screen
     let (home_screen, guide_button) = build_home_screen();
@@ -1612,7 +1420,8 @@ fn build_window(app: &gtk::Application, client: Client, api_url: String, fullscr
     // Self preview panel
     let self_panel = gtk::Box::new(gtk::Orientation::Vertical, 0);
     self_panel.add_css_class("panel-card");
-    self_panel.set_size_request(250, -1);
+    self_panel.add_css_class("self-panel");
+    self_panel.set_size_request(310, -1);
     self_panel.set_vexpand(true);
 
     let local_stage_stack = gtk::Stack::new();
@@ -1623,6 +1432,22 @@ fn build_window(app: &gtk::Application, client: Client, api_url: String, fullscr
     let local_msg_box = gtk::Box::new(gtk::Orientation::Vertical, 0);
     local_msg_box.set_halign(gtk::Align::Center);
     local_msg_box.set_valign(gtk::Align::Center);
+    let avatar = gtk::DrawingArea::new();
+    avatar.set_content_height(110);
+    avatar.set_margin_bottom(20);
+    avatar.set_draw_func(|_, cr, w, _| {
+        let x = f64::from(w) / 2.0;
+        cr.set_source_rgb(0.85, 0.89, 1.0);
+        cr.arc(x, 55.0, 55.0, 0.0, std::f64::consts::TAU);
+        let _ = cr.fill();
+        cr.set_source_rgb(0.27, 0.39, 0.76);
+        cr.arc(x, 40.0, 17.0, 0.0, std::f64::consts::TAU);
+        let _ = cr.fill();
+        cr.move_to(x - 31.0, 85.0);
+        cr.curve_to(x - 31.0, 53.0, x + 31.0, 53.0, x + 31.0, 85.0);
+        let _ = cr.fill();
+    });
+    local_msg_box.append(&avatar);
     let local_status_label = gtk::Label::new(Some("Starting camera…"));
     local_status_label.add_css_class("camera-message");
     local_status_label.set_wrap(true);
@@ -1666,24 +1491,18 @@ fn build_window(app: &gtk::Application, client: Client, api_url: String, fullscr
     panels.append(&self_panel);
     call_screen.append(&panels);
 
-    // Bottom hint dock pointing at the hardware button
+    // Show contextual document actions only when available.
     let hint_dock = gtk::Box::new(gtk::Orientation::Horizontal, 16);
     hint_dock.add_css_class("hint-dock");
     hint_dock.set_halign(gtk::Align::Center);
     hint_dock.set_valign(gtk::Align::End);
 
-    let hint_tap_label = gtk::Label::new(Some("Press to cancel call"));
-    hint_tap_label.add_css_class("hint-text");
-    hint_tap_label.set_halign(gtk::Align::End);
-    let hint_arrow = make_chevron(42, 42, ChevronTone::Red);
     let hint_hold_label = gtk::Label::new(None);
     hint_hold_label.add_css_class("hint-text");
-    hint_hold_label.add_css_class("hint-text-muted");
+
     hint_hold_label.set_halign(gtk::Align::Start);
     hint_hold_label.set_visible(false);
 
-    hint_dock.append(&hint_tap_label);
-    hint_dock.append(&hint_arrow);
     hint_dock.append(&hint_hold_label);
     call_screen.append(&hint_dock);
     stack.add_named(&call_screen, Some("call"));
@@ -1735,6 +1554,7 @@ fn build_window(app: &gtk::Application, client: Client, api_url: String, fullscr
     farewell_card.add_css_class("farewell-card");
     farewell_card.set_halign(gtk::Align::Center);
     farewell_card.set_valign(gtk::Align::Center);
+    farewell_card.set_vexpand(true);
     let result_title = gtk::Label::new(Some("Call ended."));
     result_title.add_css_class("farewell-title");
     let result_detail = gtk::Label::new(Some("Have a great day"));
@@ -1744,21 +1564,15 @@ fn build_window(app: &gtk::Application, client: Client, api_url: String, fullscr
     result_detail.set_max_width_chars(44);
     farewell_card.append(&result_title);
     farewell_card.append(&result_detail);
+    let retry = gtk::Button::with_label("Call again");
+    retry.add_css_class("home-guide");
+    retry.set_halign(gtk::Align::Center);
+    retry.set_margin_top(24);
+    farewell_card.append(&retry);
     result_screen.append(&farewell_card);
     stack.add_named(&result_screen, Some("result"));
 
-    device_frame.append(&stack);
-
-    // Bottom bezel with speaker grilles and tactile hardware button
-    let bezel_bottom = gtk::Box::new(gtk::Orientation::Horizontal, 24);
-    bezel_bottom.add_css_class("bezel-bottom");
-    bezel_bottom.set_halign(gtk::Align::Fill);
-    bezel_bottom.set_valign(gtk::Align::Center);
-
-    let left_grille_wrap = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-    left_grille_wrap.set_hexpand(true);
-    left_grille_wrap.set_halign(gtk::Align::Center);
-    left_grille_wrap.append(&make_speaker_grille());
+    shell.append(&stack);
 
     let hardware_button = gtk::Button::new();
     hardware_button.add_css_class("hardware-button");
@@ -1771,19 +1585,15 @@ fn build_window(app: &gtk::Application, client: Client, api_url: String, fullscr
     hardware_icon.set_content_height(44);
     hardware_icon.set_halign(gtk::Align::Center);
     hardware_icon.set_valign(gtk::Align::Center);
-    hardware_button.set_child(Some(&hardware_icon));
+    let controls = gtk::Box::new(gtk::Orientation::Horizontal, 14);
+    let action_label = gtk::Label::new(None);
+    controls.append(&hardware_icon);
+    controls.append(&action_label);
+    hardware_button.set_child(Some(&controls));
 
-    let right_grille_wrap = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-    right_grille_wrap.set_hexpand(true);
-    right_grille_wrap.set_halign(gtk::Align::Center);
-    right_grille_wrap.append(&make_speaker_grille());
-
-    bezel_bottom.append(&left_grille_wrap);
-    bezel_bottom.append(&hardware_button);
-    bezel_bottom.append(&right_grille_wrap);
-    device_frame.append(&bezel_bottom);
-
-    shell.append(&device_frame);
+    hardware_button.set_margin_top(16);
+    hardware_button.set_margin_bottom(20);
+    shell.append(&hardware_button);
     window.set_child(Some(&shell));
 
     let state = Rc::new(AppState {
@@ -1799,8 +1609,6 @@ fn build_window(app: &gtk::Application, client: Client, api_url: String, fullscr
         self_status_badge,
         mic_badge,
         hint_dock,
-        hint_tap_label,
-        hint_arrow,
         hint_hold_label,
         scan_heading,
         scan_stage_stack,
@@ -1810,6 +1618,7 @@ fn build_window(app: &gtk::Application, client: Client, api_url: String, fullscr
         farewell_card,
         result_title,
         result_detail,
+        action_label,
         hardware_button: hardware_button.clone(),
         hardware_icon: hardware_icon.clone(),
         icon_state: Cell::new(BezelIcon::Call),
@@ -1833,7 +1642,12 @@ fn build_window(app: &gtk::Application, client: Client, api_url: String, fullscr
         draw_bezel_icon(cr, f64::from(w), f64::from(h), icon);
     });
 
-    // Home guide dock starts a call on click.
+    let retry_state = Rc::downgrade(&state);
+    retry.connect_clicked(move |_| {
+        if let Some(state) = retry_state.upgrade() {
+            state.start_call();
+        }
+    });
     let weak: Weak<AppState> = Rc::downgrade(&state);
     guide_button.connect_clicked(move |_| {
         if let Some(state) = weak.upgrade() {
@@ -1867,6 +1681,7 @@ fn build_window(app: &gtk::Application, client: Client, api_url: String, fullscr
     // Keyboard support: Space / Enter operate bezel button (with hold support),
     // Esc cancels document scan, F11 toggles fullscreen, Ctrl+Q quits cleanly.
     let key_ctrl = gtk::EventControllerKey::new();
+    key_ctrl.set_propagation_phase(gtk::PropagationPhase::Capture);
     let weak_kp: Weak<AppState> = Rc::downgrade(&state);
     let win_weak = window.downgrade();
     let key_held_down = Rc::new(Cell::new(false));
@@ -1934,13 +1749,12 @@ fn build_window(app: &gtk::Application, client: Client, api_url: String, fullscr
     });
 
     // Cleanly stop any active call & camera pipeline when closing the window.
-    let close_weak: Weak<AppState> = Rc::downgrade(&state);
+    // Window owns the state for as long as its controls are interactive.
+    let session = Rc::clone(&state);
     window.connect_close_request(move |_| {
-        if let Some(state) = close_weak.upgrade() {
-            state.cancel_reset_timer();
-            state.reset_press();
-            state.end_call(true);
-        }
+        session.cancel_reset_timer();
+        session.reset_press();
+        session.end_call(true);
         glib::Propagation::Proceed
     });
 
@@ -1949,7 +1763,7 @@ fn build_window(app: &gtk::Application, client: Client, api_url: String, fullscr
         window.fullscreen();
     }
     window.present();
-    hardware_button.grab_focus();
+
 }
 
 pub fn run(client: Client, api_url: String, fullscreen: bool) -> Result<(), Box<dyn Error>> {
@@ -1992,7 +1806,7 @@ mod tests {
     }
 
     #[test]
-    fn formats_call_outcomes_matching_web_kiosk() {
+    fn formats_call_outcomes() {
         assert_eq!(
             CallOutcome::finished(true, None),
             CallOutcome {
