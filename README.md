@@ -29,7 +29,7 @@ Use the `backend` workspace for the shared backend used by the core apps. Each i
 
 For focused testing, run `npm --prefix cloud run test:cloud` for cloud unit and browser checks, `npm --prefix cloud run test:embedded` for the Rust client tests, or `npm --prefix cloud run test:all` for both. The embedded tests use a local mock API and do not create real calls.
 
-Run the fullscreen Rust kiosk with `cargo run --release --manifest-path embedded/Cargo.toml -- --kiosk` after installing the cloud dependencies and Firefox. See [embedded](embedded/README.md) for browser testing.
+Run the fullscreen native Rust kiosk with `cargo run --release --locked --manifest-path embedded/Cargo.toml -- --kiosk` (or `--windowed` for desktop testing). See [embedded](embedded/README.md) for Debian dependencies and setup.
 
 Run the command-line client with `cargo run --release --manifest-path embedded/Cargo.toml`. It prints the call response as JSON; the short-lived token is on stdout, so keep it in memory and out of logs.
 
