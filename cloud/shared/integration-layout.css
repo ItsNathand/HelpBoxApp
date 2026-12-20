@@ -490,7 +490,7 @@
   justify-content: center;
   gap: 16px;
   border-radius: 16px;
-  box-shadow: 0 6px 26px #1d335f18;
+  box-shadow: var(--primary-shadow);
 }
 .staff-entry[data-demo=true] .desk-support {
   margin: 0 0 20px;
@@ -716,3 +716,82 @@
 }
 .upload-list b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: inherit; }
 .upload-list svg { width: 16px; height: 16px; flex: none; }
+
+/* HelpBoxControls: use a consistent light source across client and staff actions. */
+:root {
+  --control-shadow: 4px 4px 8px #42567f36, -4px -4px 8px #ffffffeb,
+    inset 2px 2px 4px #fffffff2, inset -2px -2px 5px #42567f1c;
+  --primary-shadow: 5px 5px 10px #10258042, -5px -5px 10px #ffffffeb,
+    inset 2px 2px 4px #ffffff3d, inset -2px -2px 5px #10258052;
+  --leave-shadow: 4px 4px 8px #94233936, -4px -4px 8px #ffffffeb,
+    inset 2px 2px 4px #fffffff2, inset -2px -2px 5px #9423391c;
+}
+.completion-actions .assistance-action { margin-inline: 0; }
+.call-leave-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.call-leave-actions button { border-radius: 14px; }
+.call-leave-actions .call-leave-stay, .return-home {
+  box-shadow: var(--integration-action-shadow, var(--primary-shadow));
+}
+.standalone-leave, .call-leave-actions .call-leave-cancel, .staff-desk footer .desk-end {
+  box-shadow: var(--leave-shadow);
+}
+.camera-panel .combined-attachment, .camera-panel .switch-camera,
+.attachments label, .received-files button, .missing-staff main a {
+  box-shadow: var(--control-shadow);
+}
+.received-files button {
+  min-height: 48px;
+  margin-top: 8px;
+  background: var(--control-surface, var(--panel));
+  border: none;
+  border-radius: 13px;
+  color: inherit;
+}
+.staff-entry[data-demo=true] button, .desk-login[data-demo=true] .staff-auth-submit,
+.staff-desk .waiting-calls button, .staff-desk .desk-join button {
+  background: #2145e6;
+  color: white;
+  box-shadow: var(--primary-shadow);
+}
+.staff-entry[data-demo=true] .desk-support, .desk-login[data-demo=true] .desk-back,
+.staff-desk header > button, .staff-desk .desk-manual, .staff-desk .desk-file,
+.staff-desk .desk-docs button:not(.doc-title), .staff-desk .doc-reader button,
+.staff-desk .desk-devices button {
+  border: 0;
+  background: #f4f6fb;
+  color: #162340;
+  box-shadow: var(--control-shadow);
+}
+.desk-login[data-demo=true] .desk-back {
+  width: min(160px, 100%);
+  min-height: 44px;
+  margin-inline: auto;
+  border-radius: 13px;
+}
+.staff-desk header > button { padding: 10px 14px; border-radius: 16px; }
+.staff-desk .desk-manual {
+  padding: 10px 20px;
+  min-height: 54px;
+  min-width: min(200px, 100%);
+  border-radius: 15px;
+}
+.staff-desk .desk-switch i { box-shadow: inset 1px 2px 4px #16234040; }
+.staff-desk .desk-switch i::after { box-shadow: 1px 2px 4px #16234038; }
+.staff-desk .desk-devices button {
+  border-radius: 12px;
+  color: #2145e6;
+  box-shadow: 2px 3px 6px #10152352, inset 2px 2px 4px white, inset -2px -2px 5px #42567f1c;
+}
+.staff-desk .desk-devices button[data-lk-enabled=false] { color: #b3213a; background: #fff0f2; }
+.staff-desk .desk-docs button:not(.doc-title), .staff-desk .doc-reader button {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.staff-desk .desk-docs article div { gap: 12px; }
+:is(.app, .staff-desk, .desk-login, .staff-entry, .call-missing)
+  :is(button:not(:disabled, .toggle-media, .desk-switch, .doc-title), .assistance-action,
+      .desk-support, .return-home, .attachments label, .missing-start, .missing-help):active {
+  box-shadow: inset 3px 3px 6px #16255640, inset -3px -3px 6px #ffffff50;
+}

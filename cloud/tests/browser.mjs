@@ -113,6 +113,13 @@ try {
     })
     if (pair.name === 'core') staffEntryLayout = entryLayout
     else if (pair.name !== 'demo') assert.deepEqual(entryLayout, staffEntryLayout, `${pair.name}: staff entry layout should match core`)
+    if (pair.name === 'demo') {
+      for (const selector of ['.home-call-action', '.assistance-action', '.staff-entry section button', '.desk-support']) {
+        const page = selector.startsWith('.staff') || selector === '.desk-support' ? staff : client
+        const shadow = await page.locator(selector).evaluate(el => getComputedStyle(el).boxShadow)
+        assert.equal(shadow.match(/inset/g)?.length, 2, selector)
+      }
+    }
     const entryButton = await staff.locator('.staff-entry button').evaluate(button => {
       const style = getComputedStyle(button)
       return { backgroundImage: style.backgroundImage, color: style.color }

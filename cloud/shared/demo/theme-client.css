@@ -10,17 +10,15 @@
   --integration-control-icon: #2445d8;
   --integration-control-label: #151b34;
   --integration-help-end: #f4f6fb;
-  --help-depth: 0 4px 12px rgb(36 57 98 / 8%);
-  --icon-depth: 0 2px 6px rgb(36 57 98 / 7%);
-  --control-depth: 0 3px 10px rgb(38 57 97 / 9%);
-  --leave-depth: 0 3px 10px rgb(153 55 71 / 7%);
-  --raised: var(--control-depth), var(--control-depth), inset var(--control-depth);
+  --control-surface: #f4f6fb;
+  --icon-depth: 2px 3px 8px #50618b26;
+  --raised: var(--control-shadow);
+  --integration-action-shadow: var(--primary-shadow);
+  --integration-action-hover-shadow: var(--primary-shadow);
   --integration-online: #168824;
   --integration-online-dot: #11781d;
   --integration-sweep: linear-gradient(110deg, #2445e6 12%, #6864f6 46%, #c4b8ff 68%, #edf1ff 82%, #fff0 100%);
   --integration-primary: var(--primary);
-  --integration-action-shadow: 0 6px 16px rgb(33 69 230 / 18%), inset 0 6px 16px rgb(33 69 230 / 18%);
-  --integration-action-hover-shadow: 2px 6px 16px #2145e644, inset 0 2px 3px #ffffff33;
 }
 
 .home-handset {
@@ -28,13 +26,14 @@
   background: url('/assets/handset.svg') center / contain no-repeat;
 }
 .assistance-action, .missing-client .missing-help {
-  box-shadow: var(--help-depth), var(--help-depth), inset var(--help-depth);
+  background: var(--control-surface);
+  box-shadow: var(--control-shadow);
 }
 .assistance-icon, .missing-help span:first-child {
-  box-shadow: var(--icon-depth), var(--icon-depth), inset var(--icon-depth);
+  box-shadow: var(--icon-depth);
 }
 .missing-client .missing-start { box-shadow: var(--integration-action-shadow); }
-.standalone-leave { box-shadow: var(--leave-depth), var(--leave-depth), inset var(--leave-depth); }
+.camera-panel :is(.combined-attachment, .switch-camera) { background: var(--control-surface); }
 .camera-preview .toggle-media:disabled { opacity: 1; }
 .waiting-ad-slide { object-fit: contain; }
 .waiting-ad-toggle { display: none; }

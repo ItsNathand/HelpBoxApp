@@ -78,8 +78,13 @@ test('leaving a demo call shows the completion screen until the caller returns h
     await page.clock.fastForward(600)
     await ad.waitFor({ state: 'visible' })
     assert.equal(await ad.getAttribute('data-revealed'), 'true')
-    for (const selector of ['.camera-panel', '.combined-attachment', '.switch-camera']) {
-      assert.equal(await fill(selector), 'rgb(255, 255, 255)')
+    assert.equal(await fill('.camera-panel'), 'rgb(255, 255, 255)')
+    for (const selector of ['.combined-attachment', '.switch-camera', '.standalone-leave']) {
+      const shadow = await page.locator(selector).evaluate(el => getComputedStyle(el).boxShadow)
+      assert.equal(shadow.match(/inset/g)?.length, 2, selector)
+    }
+    for (const selector of ['.combined-attachment', '.switch-camera']) {
+      assert.equal(await fill(selector), 'rgb(244, 246, 251)')
     }
     assert.equal(await ink('.switch-camera svg'), 'rgb(36, 69, 216)')
     assert.equal(await ink('.switch-camera'), 'rgb(21, 27, 52)')
@@ -112,7 +117,7 @@ test('leaving a demo call shows the completion screen until the caller returns h
     await page.getByRole('heading', { name: 'Call ended.', exact: true }).waitFor()
     await page.clock.fastForward(1_000)
     await page.getByRole('button', { name: 'Call an agent', exact: true }).waitFor()
-    assert.equal(await fill('.assistance-action'), 'rgb(255, 255, 255)')
+    assert.equal(await fill('.assistance-action'), 'rgb(244, 246, 251)')
   } finally {
     await browser.close()
   }
