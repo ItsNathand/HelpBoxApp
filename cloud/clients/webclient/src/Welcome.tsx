@@ -45,7 +45,7 @@ export default function Welcome({ controller }: { controller: SessionController 
     </div>
     {config.demoClient && <div className="completion-actions">
       {assistance}
-      <a className="return-home" href="/">{t.returnHome}</a>
+      <a className="return-home" href="/">{t.returnHome}<Icon name="Home" /></a>
     </div>}
   </section>
   return <form ref={form} className={manualJoin ? 'welcome' : 'welcome welcome-home'} onSubmit={submit}>

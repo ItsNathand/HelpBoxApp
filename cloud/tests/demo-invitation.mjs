@@ -65,7 +65,14 @@ test('leaving a demo call shows the completion screen until the caller returns h
       const file = pathname.startsWith('/assets/') ? pathname.slice(1) : 'index.html'
       return route.fulfill({ path: fileURLToPath(new URL(file, dist)) })
     })
+    // Penpot Client frames at 393 × 852.
+    const checkSize = async (selector, width, height) => {
+      const size = await page.locator(selector).evaluate(el => [el.offsetWidth, el.offsetHeight])
+      assert.deepEqual(size, [width, height], selector)
+    }
     await page.goto(origin)
+    await checkSize('.assistance-action', 337, 94)
+    await checkSize('.home-call-action', 337, 111)
     await page.getByRole('button', { name: 'Call an agent', exact: true }).click()
     assert.equal(await page.title(), 'Demo | HelpBox')
     const fill = selector => page.locator(selector).evaluate(el => getComputedStyle(el).backgroundColor)
@@ -78,6 +85,10 @@ test('leaving a demo call shows the completion screen until the caller returns h
     await page.clock.fastForward(600)
     await ad.waitFor({ state: 'visible' })
     assert.equal(await ad.getAttribute('data-revealed'), 'true')
+    await checkSize('.camera-preview', 158, 152)
+    await checkSize('.switch-camera', 149, 54)
+    await checkSize('.combined-attachment', 149, 88)
+    await checkSize('.standalone-leave', 337, 54)
     assert.equal(await fill('.camera-panel'), 'rgb(255, 255, 255)')
     for (const selector of ['.combined-attachment', '.switch-camera', '.standalone-leave']) {
       const shadow = await page.locator(selector).evaluate(el => getComputedStyle(el).boxShadow)
@@ -111,6 +122,10 @@ test('leaving a demo call shows the completion screen until the caller returns h
     assert.equal(page.url(), origin + '/')
     assert.equal(await page.locator('.complete-icon circle').evaluate(circle => getComputedStyle(circle).strokeDasharray), 'none')
     assert.equal(await fill('.assistance-action'), 'rgb(244, 246, 251)')
+    await checkSize('.assistance-action', 337, 94)
+    await checkSize('.return-home', 337, 111)
+    const home = await page.locator('.return-home svg').boundingBox()
+    assert.deepEqual([home.width, home.height], [36, 36])
     const icon = await page.locator('.complete-icon').boundingBox()
     assert.deepEqual([icon.x, icon.y, icon.width, icon.height].map(Math.round), [45, 170, 48, 48])
     await page.clock.fastForward(29_000)
