@@ -2,6 +2,8 @@
 
 The passenger kiosk uses GTK 4.6 or newer. It connects to the Box API and uses the LiveKit Rust SDK for audio, video, and document transfers. GStreamer captures webcam video.
 
+The build embeds `shared/kiosk.css` and the waiting ads in `../cloud/shared/demo/ads/`. Rebuild after changing either.
+
 ## Debian 12 / 13 setup
 
 Install build dependencies:

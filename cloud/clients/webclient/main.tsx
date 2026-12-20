@@ -1,5 +1,5 @@
 import { mount } from './src/mount.tsx'
-import './src/index.css'
+import '../../shared/client.css'
 import App from './src/App.tsx'
 
 mount(App)

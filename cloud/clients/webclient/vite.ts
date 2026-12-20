@@ -2,72 +2,64 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import type { Plugin } from 'vite'
 import { fileURLToPath } from 'node:url'
-import { readFile, readdir } from 'node:fs/promises'
-import { resolve, extname, sep } from 'node:path'
+import { readdirSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
+import { resolve, extname } from 'node:path'
 import type { AppConfig, AppUrls } from './src/schema.ts'
 
 const repository = fileURLToPath(new URL('../../', import.meta.url))
-const publicDir = fileURLToPath(new URL('./public/', import.meta.url))
+const shared = resolve(repository, 'shared')
+type Brand = 'demo' | 'sncf' | 'via'
 const contentTypes: Record<string, string> = {
-  '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.txt': 'text/plain', '.png': 'image/png', '.webp': 'image/webp',
+  '.css': 'text/css', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.txt': 'text/plain', '.png': 'image/png', '.webp': 'image/webp',
 }
 
-// Every app gets common assets, then brand assets, then app-specific overrides.
-function integrationAssets(publicDirectories: string[] = [], theme?: string, staffLayout = false, demo = false): Plugin {
-  let directories: string[]
+// Keep each integration's files out of the other builds.
+function integrationAssets(brand: Brand | undefined, role: 'client' | 'staff', demo = false): Plugin {
+  const files = new Map<string, string>()
+  function addAssets(directory: string, prefix = 'assets') {
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+      const file = resolve(directory, entry.name)
+      const url = `${prefix}/${entry.name}`
+      if (entry.isDirectory() && entry.name === 'ads') addAssets(file, url)
+      if (!entry.isFile() || !contentTypes[extname(entry.name)]) continue
+      if (entry.name === `theme-${role}.css`) files.set('assets/integration-theme.css', file)
+      else if (!entry.name.endsWith('.css') || entry.name === 'integration-layout.css') files.set(url, file)
+    }
+  }
+  addAssets(shared)
+  if (brand) addAssets(resolve(shared, brand))
+
   return {
     name: 'helpbox-integration-assets',
-    configResolved(config) {
-      directories = [
-        resolve(repository, '..', 'assets'),
-        resolve(publicDir),
-        resolve(config.root, '../public'),
-        resolve(config.root, 'public'),
-        ...publicDirectories.map(directory => resolve(directory)),
-      ]
+    config() {
+      // These URLs are emitted verbatim by generateBundle, including references in CSS.
+      const external = Array.from(files.keys(), name => '/' + name)
+      return { build: { rolldownOptions: { external } } }
     },
     configureServer(server) {
       server.middlewares.use(async (request, response, next) => {
         try {
           const pathname = new URL(request.url || '/', 'http://localhost').pathname
-          for (const directory of [...directories].reverse()) {
-            const path = resolve(directory, '.' + decodeURIComponent(pathname))
-            if (!path.startsWith(directory + sep)) continue
-            const bytes = await readFile(path).catch(() => undefined)
-            if (!bytes) continue
-            response.setHeader('Content-Type', contentTypes[extname(path)] || 'application/octet-stream')
-            response.end(bytes)
-            return
-          }
-          next()
-        } catch { next() }
+          const path = files.get(decodeURIComponent(pathname.slice(1)))
+          if (!path) return next()
+          const bytes = await readFile(path)
+          response.setHeader('Content-Type', contentTypes[extname(path)])
+          response.end(bytes)
+        } catch (error) { next(error) }
       })
     },
     transformIndexHtml(html) {
       if (demo) html = html.replace(/<title>[^<]*<\/title>/, '<title>Demo | HelpBox</title>')
       const styles = [
-        ...(staffLayout ? ['<link rel="stylesheet" href="/assets/integration-layout.css">'] : []),
-        ...(theme ? ['<link rel="stylesheet" href="/assets/integration-theme.css">'] : []),
+        ...(role === 'staff' ? ['<link rel="stylesheet" href="/assets/integration-layout.css">'] : []),
+        ...(files.has('assets/integration-theme.css') ? ['<link rel="stylesheet" href="/assets/integration-theme.css">'] : []),
       ]
       return styles.length ? html.replace('</head>', `${styles.join('')}</head>`) : html
     },
     async generateBundle() {
-      const files = new Map<string, string>()
-      for (const directory of directories) {
-        const entries = await readdir(directory, { recursive: true, withFileTypes: true }).catch(() => [])
-        for (const entry of entries) {
-          if (!entry.isFile()) continue
-          const path = resolve(entry.parentPath, entry.name)
-          files.set(path.slice(directory.length + 1).split(sep).join('/'), path)
-        }
-      }
-      for (const [fileName, path] of files) this.emitFile({ type: 'asset', fileName, source: await readFile(path) })
-      if (theme) {
-        this.emitFile({
-          type: 'asset',
-          fileName: 'assets/integration-theme.css',
-          source: await readFile(theme),
-        })
+      for (const [fileName, path] of files) {
+        this.emitFile({ type: 'asset', fileName, source: await readFile(path) })
       }
     },
   }
@@ -76,8 +68,7 @@ function integrationAssets(publicDirectories: string[] = [], theme?: string, sta
 interface FrontendOptions {
   root?: string
   outDir?: string
-  publicDirectories?: string[]
-  theme?: string
+  brand?: Brand
 }
 
 export function frontendConfig(
@@ -89,13 +80,12 @@ export function frontendConfig(
   const development = process.env.NODE_ENV === 'development'
   return defineConfig({
     root: options.root,
-    publicDir,
+    publicDir: false,
     build: {
-      copyPublicDir: false,
       outDir: options.outDir,
       emptyOutDir: options.outDir ? true : undefined,
     },
-    plugins: [react(), integrationAssets(options.publicDirectories, options.theme, role === 'staff', config.demoClient || config.demoStaff)],
+    plugins: [react(), integrationAssets(options.brand, role, config.demoClient || config.demoStaff)],
     resolve: { dedupe: ['react', 'react-dom', 'livekit-client', '@livekit/components-react'] },
     define: {
       __HELPBOX_CONFIG__: JSON.stringify(config),
@@ -119,8 +109,7 @@ export function integrationViteConfig(input: {
   client: Partial<AppConfig>
   staff: Partial<AppConfig>
   urls: AppUrls
-  clientTheme?: string
-  staffTheme?: string
+  brand: Brand
 }) {
   return defineConfig(({ mode }) => {
     const role = mode === 'staff' ? 'staff' : 'client'
@@ -131,8 +120,7 @@ export function integrationViteConfig(input: {
       {
         root: resolve(repository, role === 'client' ? 'clients/webclient' : 'clients/staffclient'),
         outDir: resolve(input.root, 'dist', role),
-        publicDirectories: [resolve(input.root, 'public')],
-        theme: role === 'client' ? input.clientTheme : input.staffTheme,
+        brand: input.brand,
       },
     )
   })

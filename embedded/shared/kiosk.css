@@ -1,0 +1,78 @@
+window.kiosk-window button { transition: none; }
+window.kiosk-window {
+  font-family: 'DM Sans', sans-serif;
+  background: #f3f6ff;
+  color: #101f46;
+}
+.home-screen {
+  background: linear-gradient(180deg, #fcfdff 0%, #f3f6ff 60%, #e4ecff 100%);
+  padding: 32px 56px 44px;
+}
+.brand { font-size: 30px; font-weight: 800; letter-spacing: -1px; }
+.brand-demo { font-size: 19px; font-weight: 600; color: #45557b; padding-left: 18px; border-left: 2px solid #cbd6ee; }
+.clock { font-size: 23px; font-weight: 600; color: #35466e; }
+.home-title { font-size: 68px; font-weight: 800; letter-spacing: -3px; }
+.home-sub { font-size: 25px; font-weight: 500; color: #44567b; margin: 12px 0 34px; }
+.wide .agent-name, .wide .self-title, .wide .scan-notice { font-size: 28px; }
+.wide .badge, .wide .camera-message, .wide .hint-text { font-size: 22px; }
+.wide .hardware-button { font-size: 30px; padding: 22px 50px; }
+.wide .self-panel { min-width: 470px; }
+.wide .status-bar { padding: 20px 10px 12px; }
+.wide .home-screen { padding: 52px 96px 72px; }
+.wide .home-title { font-size: 124px; letter-spacing: -5px; }
+.wide .home-sub { font-size: 36px; margin: 16px 0 54px; }
+.wide .brand { font-size: 40px; }
+.wide .brand-demo, .wide .clock { font-size: 26px; }
+.home-guide, .hardware-button {
+  padding: 18px 36px;
+  min-height: 42px;
+  border: 0;
+  border-radius: 999px;
+  background: #234ce6;
+  color: white;
+  font-weight: 700;
+  font-size: 26px;
+  box-shadow: 0 10px 24px rgba(34, 73, 218, 0.22);
+}
+.wide .home-guide { font-size: 38px; padding: 30px 64px; }
+.home-guide:hover, .hardware-button:hover { background: #173dc5; }
+.home-guide:active, .hardware-button.pressed { opacity: 0.82; }
+.home-guide:focus-visible, .hardware-button:focus-visible { outline: 4px solid #e89b12; outline-offset: 6px; }
+.hardware-button.action-call { background: #ce254d; box-shadow: 0 8px 20px rgba(174,30,67,0.2); }
+.hardware-button.holding { outline: 5px solid #8a9ffc; outline-offset: 6px; }
+.hardware-button.hold-ready { outline: 6px solid #14986c; outline-offset: 6px; }
+.call-screen, .scan-screen { padding: 28px 32px 0; }
+.panel-card, .farewell-card {
+  background: white;
+  border: 1px solid #dee5f5;
+  border-radius: 30px;
+  padding: 12px;
+  box-shadow: 0 8px 20px rgba(20,40,92,0.07);
+}
+.media-stage, .media-stage-dark, .scan-stage {
+  min-height: 150px;
+  border-radius: 21px;
+  background: #edf2ff;
+}
+.media-stage-dark, .scan-stage { background: #101e3c; }
+.status-bar { padding: 14px 10px 4px; min-height: 48px; }
+.agent-name, .self-title { font-size: 22px; font-weight: 700; }
+.badge, .audio-only-pill {
+  font-size: 17px;
+  font-weight: 600;
+  color: #234ac9;
+  background: #eaf0ff;
+  border-radius: 999px;
+  padding: 8px 16px;
+}
+.badge-online { background: #dcf8ef; color: #086345; }
+.badge-warn { background: #ffe6eb; color: #ac1c40; }
+.camera-message, .hint-text, .scan-notice { font-size: 21px; font-weight: 500; color: #45577c; }
+.hint-dock { padding: 4px 16px; }
+.scan-heading { font-size: 32px; font-weight: 700; }
+.scan-stage { border: 3px solid #95afff; }
+.result-screen { padding: 24px; }
+.farewell-card { padding: 52px 68px; }
+.farewell-title { font-size: 46px; font-weight: 750; letter-spacing: -1px; }
+.farewell-detail { font-size: 24px; color: #485e80; }
+.farewell-error .farewell-title { color: #b31b41; }

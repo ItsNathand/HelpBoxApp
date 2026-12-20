@@ -6,8 +6,8 @@ const root = fileURLToPath(new URL('.', import.meta.url))
 
 export default integrationViteConfig({
   root,
+  brand: 'demo',
   client: clientConfig,
   staff: staffConfig,
   urls,
-  clientTheme: fileURLToPath(new URL('./theme-client.css', import.meta.url)),
 })

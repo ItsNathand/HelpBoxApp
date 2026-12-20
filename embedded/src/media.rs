@@ -391,7 +391,7 @@ mod tests {
 
     #[test]
     fn decodes_embedded_png_logo() {
-        let png = include_bytes!("../../cloud/clients/webclient/public/assets/helpbox-logo.png");
+        let png = include_bytes!("../../cloud/shared/helpbox-logo.png");
         let texture = decode_embedded_image(png);
         assert!(texture.is_some());
     }

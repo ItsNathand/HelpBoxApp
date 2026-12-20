@@ -1,4 +1,4 @@
-import { iconPaths } from './icon-paths.ts'
+import { iconPaths } from '../../../shared/icon-paths.ts'
 
 export default function Icon({ name, className }: { name: keyof typeof iconPaths; className?: string }) {
   return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor"

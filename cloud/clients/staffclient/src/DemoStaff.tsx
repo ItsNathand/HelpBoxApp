@@ -2,7 +2,7 @@ import { lazy, Suspense, useState } from 'react'
 import { useSession } from '../../webclient/src/use-session.ts'
 import { t } from '../../webclient/src/labels.ts'
 import CallQueue from './CallQueue.tsx'
-import './demo.css'
+import '../../../shared/demo/staff.css'
 
 const Call = lazy(() => import('./Call.tsx'))
 const french = navigator.language.startsWith('fr')

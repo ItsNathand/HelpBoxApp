@@ -13,8 +13,8 @@
 .home-handset {
   display: block;
   background-color: var(--integration-handset-color, #fff);
-  -webkit-mask: url('/icons/phone-handset.svg') no-repeat center / contain;
-  mask: url('/icons/phone-handset.svg') no-repeat center / contain;
+  -webkit-mask: url('/assets/handset.svg') no-repeat center / contain;
+  mask: url('/assets/handset.svg') no-repeat center / contain;
 }
 .client-call-status { background: var(--integration-status-bg, #eee8ff); }
 .call-badge {

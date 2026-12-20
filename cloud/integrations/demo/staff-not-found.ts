@@ -1,4 +1,4 @@
-import { iconPaths } from '../../clients/webclient/src/icon-paths.ts'
+import { iconPaths } from '../../shared/icon-paths.ts'
 import { clientConfig } from './config.ts'
 
 function icon(name: keyof typeof iconPaths, size: number) {

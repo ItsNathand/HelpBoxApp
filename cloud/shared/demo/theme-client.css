@@ -25,7 +25,7 @@
 
 .home-handset {
   mask: none;
-  background: url('/assets/demo-handset.svg') center / contain no-repeat;
+  background: url('/assets/handset.svg') center / contain no-repeat;
 }
 .assistance-action, .missing-client .missing-help {
   box-shadow: var(--help-depth), var(--help-depth), inset var(--help-depth);

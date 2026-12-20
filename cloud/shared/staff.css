@@ -1,4 +1,4 @@
-@import '../../webclient/src/base.css';
+@import './base.css';
 :root {
   font: 16px/1.5 'DM Sans', system-ui, sans-serif;
   color: #002157;

@@ -2,15 +2,17 @@
 
 Simple layout:
 
-- `cloud/clients/webclient/`: core customer app, reusable frontend logic, common assets, Vite helper, and Worker proxy.
+- `cloud/clients/webclient/`: core customer app, reusable frontend logic, Vite helper, and Worker proxy.
 - `cloud/clients/staffclient/`: staff screens using the reusable client modules.
 - `cloud/clients/boxclient/`: physical box API client.
 - `cloud/clients/backend/`: token API implementation and deployment configuration.
 - `embedded/`: Rust kiosk client for creating a call through the box API.
-- `cloud/integrations/sncf/`, `cloud/integrations/via/`, and `cloud/integrations/demo/`: one brand config and logo with thin launchers for the shared apps.
+- `cloud/integrations/sncf/`, `cloud/integrations/via/`, and `cloud/integrations/demo/`: brand configuration and thin launchers for the shared apps.
 - `cloud/tests/`: API, room, translation, proxy, and browser checks.
 
-Common frontend modules live in `cloud/clients/webclient/src/`; room and session utilities there are also reused by the backend. Common assets live in `cloud/clients/webclient/public/`; each integration supplies only its logo.
+Common frontend modules live in `cloud/clients/webclient/src/`; room and session utilities there are also reused by the backend. Shared images, fonts, styles, and icon paths live directly in `cloud/shared/`. Each brand keeps its themes and public files under `cloud/shared/<brand>/`. Vite serves common and selected brand assets at `/assets/`.
+
+The GTK stylesheet lives in `embedded/shared/kiosk.css`. The kiosk embeds the same waiting ads as the Demo web client from `cloud/shared/demo/ads/`.
 
 From the repository root:
 
@@ -23,7 +25,7 @@ npm --prefix cloud run dev --workspace staff
 
 Run those dev commands in separate terminals. Customer/staff ports are 4182/4183; `/token` proxies to port 8787 or `HELPBOX_BACKEND_URL`. Put `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `SUPABASE_URL`, and `SUPABASE_SECRET_KEY` in `cloud/clients/backend/.dev.vars`. The backend exposes `/health/supabase` to check the Supabase REST API connection. Keep the Supabase key server-side.
 
-Use the `backend` workspace for the shared backend used by the core apps. Each integration workspace contains only its brand configuration, assets, and one Cloudflare Worker that serves the shared client/staff apps and its configured backend. Staff sign-in uses Supabase email/password authentication; create staff accounts in Supabase Auth. Demo runs at `demo.helpbox.live` with staff at `staff.demo.helpbox.live`.
+Use the `backend` workspace for the shared backend used by the core apps. Each integration workspace contains only its brand configuration and one Cloudflare Worker that serves the shared client/staff apps and its configured backend. Staff sign-in uses Supabase email/password authentication; create staff accounts in Supabase Auth. Demo runs at `demo.helpbox.live` with staff at `staff.demo.helpbox.live`.
 
 `npm --prefix cloud run check` runs lint, automated tests, workspace builds and typechecks, and frontend deployment dry runs. `npm --prefix cloud run test:browser` checks layout, assets, translations, demo invitations, and error recovery. Use `HELPBOX_LIVE_TESTS=1 npm --prefix cloud run test:browser` for real LiveKit calls.
 
