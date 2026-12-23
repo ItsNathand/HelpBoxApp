@@ -254,8 +254,6 @@ summary::-webkit-details-marker { display: none; }
   .waiting-dots i, summary.call-badge::before { animation: pulse 1.6s ease-in-out infinite; }
   .waiting-dots i:nth-child(2) { animation-delay: .18s; }
   .waiting-dots i:nth-child(3) { animation-delay: .36s; }
-  .attachments label, .switch-camera, .standalone-leave, .assistance-action { transition: transform 160ms ease; }
-  .attachments label:active, .assistance-action:active, .standalone-leave:active { transform: scale(.98); }
 }
 @keyframes arrive {
   from { opacity: 0; transform: translateY(12px) scale(.985); }

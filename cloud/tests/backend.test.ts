@@ -64,30 +64,40 @@ test('one backend app creates rooms for each configured integration prefix', asy
 })
 
 test('demo checks staff approval for queue access and agent tokens', async context => {
-  const hash = Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id))).toString('hex')
-  const app = createTokenApp('helpbox-demo-', [hash])
+  const origin = 'https://staff.demo.helpbox.live'
+  const app = createTokenApp('helpbox-demo-', { origin })
   const env = { ...credentials, SUPABASE_URL: 'https://auth.example', SUPABASE_SECRET_KEY: 'test' }
-  const headers = { Authorization: 'Bearer session', 'Content-Type': 'application/json' }
-  const agent = () => app.request('/token', { method: 'POST', headers, body: JSON.stringify({ role: 'agent' }) }, env)
-  let user = { id: 'new', user_metadata: { staff: true }, app_metadata: {} }
+  const headers = { Origin: origin, Cookie: '__Host-helpbox-staff=session', 'Content-Type': 'application/json' }
+  const agent = (answer = true) => app.request(origin + '/token', { method: 'POST', headers, body: JSON.stringify(
+    answer ? { role: 'agent', room_name: 'helpbox-demo-' + id, answer } : { role: 'agent' }) }, env)
+  context.mock.method(RoomServiceClient.prototype, 'listRooms', async () => [
+    { name: 'helpbox-demo-' + id, numParticipants: 1, creationTimeMs: BigInt(Date.now()) },
+  ])
+  context.mock.method(RoomServiceClient.prototype, 'listParticipants', async () => [{ attributes: { role: 'client' } }])
+  let user = { id: 'new', email_confirmed_at: '2026-01-01', user_metadata: { staff: true }, app_metadata: {} }
   context.mock.method(globalThis, 'fetch', async () => Response.json(user))
-  assert.equal((await app.request('/calls', { headers }, env)).status, 401)
+  assert.equal((await app.request(origin + '/calls', { headers }, env)).status, 401)
   assert.equal((await agent()).status, 401)
   user.app_metadata = { staff: true }
+  assert.equal((await agent(false)).status, 400)
   assert.equal((await agent()).status, 201)
   user = { ...user, id, app_metadata: {} }
-  assert.equal((await agent()).status, 201)
+  assert.equal((await agent()).status, 401)
   user.app_metadata = { staff: false }
   assert.equal((await agent()).status, 401)
 })
 
 test('demo clients receive a client role and permission to send files', async context => {
   const reserve = context.mock.method(RoomServiceClient.prototype, 'createRoom', async () => ({}))
-  const app = createTokenApp('helpbox-demo-', [])
+  const app = createTokenApp('helpbox-demo-', { origin: 'https://staff.demo.helpbox.live' })
+  const writes = context.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 204 }))
   const response = await app.request('/token', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
-  }, credentials)
+  }, { ...credentials, SUPABASE_URL: 'https://storage.invalid', SUPABASE_SECRET_KEY: 'test' })
   const { participant_token, room_name } = await response.json()
+  assert.equal(writes.mock.callCount(), 1)
+  assert.equal(String(writes.mock.calls[0].arguments[0]), 'https://storage.invalid/rest/v1/rpc/save_demo_call')
+  assert.equal(JSON.parse(writes.mock.calls[0].arguments[1].body).p_room, room_name)
   assert.deepEqual(reserve.mock.calls[0].arguments[0], {
     name: room_name, emptyTimeout: 60, departureTimeout: 60, maxParticipants: 2,
   })
@@ -100,14 +110,72 @@ test('a refreshed caller keeps the original queue time ahead of newer callers', 
   const { waitingCalls } = await import('../clients/backend/src/queue.ts')
   const rooms = [
     { name: 'newer', creationTimeMs: 20000n, numParticipants: 1 },
+    { name: 'reserved', creationTimeMs: BigInt(Date.now()), numParticipants: 0 },
     { name: 'refreshed', creationTimeMs: 10000n, numParticipants: 1 },
     { name: 'ended', creationTimeMs: 5000n, numParticipants: 1, metadata: 'ended:30000' },
+    { name: 'left', creationTimeMs: BigInt(Date.now()), numParticipants: 0, metadata: 'departed:' + Date.now() },
   ]
   context.mock.method(RoomServiceClient.prototype, 'listRooms', async () => rooms)
-  context.mock.method(RoomServiceClient.prototype, 'listParticipants', async (name: string) => [
-    { joinedAt: name === 'refreshed' ? 30n : 20n, attributes: { role: 'client' } },
-  ])
-  assert.deepEqual(await waitingCalls(credentials, () => true), [
-    { room: 'refreshed', joinedAt: 10000 }, { room: 'newer', joinedAt: 20000 },
-  ])
+  context.mock.method(RoomServiceClient.prototype, 'listParticipants', async (name: string) => name === 'reserved'
+    ? []
+    : [{ joinedAt: name === 'refreshed' ? 30n : 20n, attributes: { role: 'client' } }])
+  const waiting = await waitingCalls(credentials, () => true)
+  assert.deepEqual(waiting.map(call => call.room), ['refreshed', 'newer', 'reserved'])
+  assert.equal(waiting[0].joinedAt, 10000)
+  assert.equal(waiting[1].joinedAt, 20000)
+})
+
+test('staff session exchange, origin checks, revocation and logout', async t => {
+  const origin = 'https://staff.demo.helpbox.live'
+  const app = createTokenApp('helpbox-demo-', { origin })
+  const env = { ...credentials, SUPABASE_URL: 'https://auth.example', SUPABASE_SECRET_KEY: 'test' }
+  const auth = { Authorization: 'Bearer verified.session.token', Origin: origin }
+  const session = (method: string, headers: Record<string, string>) =>
+    app.request(origin + '/staff-session', { method, headers }, env)
+  let user = { id, email_confirmed_at: '', app_metadata: { staff: true }, is_anonymous: false }
+  let loggedOut = false
+  let offline = false
+  const verify = t.mock.method(globalThis, 'fetch', async (url, init) => {
+    assert.equal(new Headers(init.headers).get('authorization'), auth.Authorization)
+    if (String(url) === env.SUPABASE_URL + '/auth/v1/logout?scope=local') {
+      loggedOut = true
+      return new Response(null, { status: 204 })
+    }
+    assert.equal(String(url), env.SUPABASE_URL + '/auth/v1/user')
+    return offline ? new Response(null, { status: 503 }) : Response.json(user)
+  })
+  assert.equal((await session('POST', { ...auth, Origin: 'https://demo.helpbox.live' })).status, 403)
+  assert.equal((await session('POST', { Authorization: auth.Authorization })).status, 403)
+  assert.equal((await session('GET', auth)).status, 401)
+  assert.equal((await app.request(origin + '/calls', { headers: auth }, env)).status, 401)
+  assert.equal(verify.mock.callCount(), 0)
+  assert.equal((await session('POST', auth)).status, 401)
+  user.email_confirmed_at = '2026-01-01'
+  user.is_anonymous = true
+  assert.equal((await session('POST', auth)).status, 401)
+  user.is_anonymous = false
+  const login = await session('POST', auth)
+  assert.equal(login.status, 204)
+  assert.equal(await login.text(), '')
+  const cookie = login.headers.get('Set-Cookie')!
+  for (const attr of ['Secure', 'HttpOnly', 'SameSite=Strict', 'Path=/']) assert.ok(cookie.includes(attr), attr)
+  assert.doesNotMatch(cookie, /Domain=/i)
+  const headers = { Cookie: cookie.split(';')[0], Origin: origin }
+  assert.equal((await session('GET', headers)).status, 204)
+  assert.equal((await session('DELETE', { ...headers, Origin: 'https://demo.helpbox.live' })).status, 403)
+  assert.equal(loggedOut, false)
+  assert.equal((await app.request('https://demo.helpbox.live/token', {
+    method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ role: 'agent' }),
+  }, env)).status, 403)
+  offline = true
+  assert.equal((await session('GET', headers)).status, 503)
+  offline = false
+  user.app_metadata.staff = false
+  assert.equal((await session('GET', headers)).status, 401)
+  assert.equal((await app.request(origin + '/calls', { headers }, env)).status, 401)
+  const logout = await session('DELETE', headers)
+  assert.equal(logout.status, 204)
+  assert.match(logout.headers.get('set-cookie')!, /Max-Age=0/i)
+  assert.ok(loggedOut)
 })

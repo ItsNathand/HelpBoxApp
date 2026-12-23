@@ -1,13 +1,14 @@
 @import './integration-layout.css';
 
 :root {
+  --integration-intro: #2145e6;
   --integration-file-bg: #edf1ff;
   --integration-divider: #000;
   --panel: #fff;
   --primary: #2145e6;
-  --integration-preview-panel: #f3f5fb;
-  --integration-preview-shadow: 0 5px 14px rgb(33 69 230 / 18%);
-  --integration-control-icon: #2445d8;
+  --integration-preview-panel: #fff;
+  --integration-preview-shadow: var(--media-shadow);
+  --integration-control-icon: #2145e6;
   --integration-control-label: #151b34;
   --integration-help-end: #f4f6fb;
   --control-surface: #f4f6fb;
@@ -27,18 +28,28 @@
 }
 .assistance-action, .missing-client .missing-help {
   background: var(--control-surface);
-  box-shadow: var(--control-shadow);
+  box-shadow: var(--large-control-shadow);
 }
+.assistance-title, .missing-client .missing-help { color: #162340; }
+.assistance-note, .missing-help small { color: #536581; font-weight: 500; }
+.assistance-arrow, .missing-help span:last-child { color: #536581; }
 .assistance-icon, .missing-help span:first-child {
   box-shadow: var(--icon-depth);
 }
 .missing-client .missing-start { box-shadow: var(--integration-action-shadow); }
-.camera-panel :is(.combined-attachment, .switch-camera) { background: var(--control-surface); }
+.camera-panel :is(.combined-attachment, .switch-camera) { background: #fff; }
+.standalone-leave { background: #fff0f2; }
 .camera-preview .toggle-media:disabled { opacity: 1; }
 .waiting-ad-slide { object-fit: contain; }
 .waiting-ad-toggle { display: none; }
 
-.client-call-status { padding-inline-end: 18px; }
+.client-call-status { padding-inline-end: 18px; border-radius: 15px; }
+.camera-panel {
+  border-radius: 15px;
+  box-shadow: inset 0 3px 10px rgb(38 57 97 / 9%);
+}
+.camera-panel .camera-preview[data-camera-enabled="true"] { background: #152139; }
+.camera-panel :is(.combined-attachment, .switch-camera:enabled) { color: #162340; }
 .switch-camera { padding-inline-start: clamp(9px, 5vw, 21px); }
 
 .demo-connecting {
@@ -61,8 +72,23 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .demo-connecting::before { animation: demo-spin 750ms linear infinite; }
-  .screen-start .demo-connecting { animation: demo-fade 140ms ease-out both; }
-  .client-call-screen { animation: demo-fade 220ms ease-out both; }
+  .screen-start .demo-connecting { animation: demo-fade var(--motion-control) ease-out both; }
+  .client-call-screen, .call-ended { animation: demo-fade var(--motion-panel) ease-out; }
+  .client-call-screen:not(.call-live) .call-media, .client-call-screen .status-copy,
+  .client-call-screen .remote-video, .client-call-screen .camera-panel {
+    animation-duration: var(--motion-page);
+    animation-timing-function: var(--motion-ease);
+  }
 }
 @keyframes demo-spin { to { transform: rotate(1turn); } }
 @keyframes demo-fade { from { opacity: 0; } }
+.camera-panel .switch-camera:disabled,
+.camera-panel .switch-camera:disabled svg { color: #737d90; }
+.waiting-promo figcaption { font-size: 12px; }
+
+@media (hover: hover) {
+  .app .call-action:enabled:hover { transform: none; }
+  .app :is(.call-action:enabled, .assistance-action, .return-home, .learn-more, .standalone-leave, .call-leave-actions button:enabled):hover:not(:active) {
+    filter: brightness(.97);
+  }
+}

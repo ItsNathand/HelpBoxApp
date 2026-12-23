@@ -1,4 +1,4 @@
-import { createTokenApp } from '../clients/backend/src/app.ts'
+import { createTokenApp, type StaffPolicy } from '../clients/backend/src/app.ts'
 import { createRoomCodec } from '../clients/webclient/src/rooms.ts'
 
 interface WorkerBindings extends Env {
@@ -35,15 +35,15 @@ async function serveApplication(
   return env.ASSETS.fetch(new Request(assetUrl, request))
 }
 
-export function createIntegrationWorker(roomPrefix: string, existingStaff?: string[]) {
-  const api = createTokenApp(roomPrefix, existingStaff)
+export function createIntegrationWorker(roomPrefix: string, staff?: StaffPolicy) {
+  const api = createTokenApp(roomPrefix, staff)
   const rooms = createRoomCodec(roomPrefix)
 
   return {
     async fetch(request: Request, env: WorkerBindings, ctx: ExecutionContext) {
       const url = new URL(request.url)
       const isStaff = url.hostname === new URL(env.AGENT_URL).hostname
-      if (existingStaff && (url.pathname === '/calls' || url.pathname === '/staff-session')) {
+      if (staff && (url.pathname === '/calls' || url.pathname === '/staff-session')) {
         if (!isStaff) return new Response(null, { status: 404 })
         return api.fetch(request, env, ctx)
       }
@@ -67,7 +67,20 @@ export function createIntegrationWorker(roomPrefix: string, existingStaff?: stri
         return Response.redirect(target.href, 307)
       }
 
-      return serveApplication(request, env, url, isStaff, rooms)
+      if (!staff || !isStaff) return serveApplication(request, env, url, isStaff, rooms)
+
+      const assetRequest = new Request(request)
+      assetRequest.headers.delete('Cookie')
+      assetRequest.headers.delete('Authorization')
+      const asset = await serveApplication(assetRequest, env, url, isStaff, rooms)
+      if (!asset.headers.get('Content-Type')?.includes('text/html')) return asset
+      const response = new Response(asset.body, asset)
+      response.headers.set('Cache-Control', 'private, no-store')
+      response.headers.set('Content-Security-Policy', "base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; worker-src 'self' blob:")
+      response.headers.set('Referrer-Policy', 'no-referrer')
+      response.headers.set('X-Content-Type-Options', 'nosniff')
+      response.headers.set('X-Frame-Options', 'DENY')
+      return response
     },
   }
 }

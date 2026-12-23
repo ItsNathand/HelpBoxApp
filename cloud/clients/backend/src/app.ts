@@ -1,10 +1,12 @@
+import { saveDemoCall } from './call-history.ts'
 import { Hono } from 'hono'
+import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { bodyLimit } from 'hono/body-limit'
 import { cors } from 'hono/cors'
-import { callStatus, demoRoomOptions, roomService, waitingCalls, waitingClient } from './queue.ts'
+import { callStatus, demoRoomOptions, roomService, roomStillWaiting, waitingCalls, waitingClient } from './queue.ts'
 import { AccessToken, RoomConfiguration } from 'livekit-server-sdk'
 import { createRoomCodec } from '../../webclient/src/rooms.ts'
-import { checkSupabaseConnection, verifySupabaseAccessToken } from './supabase.ts'
+import { checkSupabaseConnection, revokeStaffSession, verifySupabaseAccessToken } from './supabase.ts'
 
 type TokenRequest = {
   role: 'client' | 'agent'
@@ -59,8 +61,20 @@ function parseTokenRequest(
   }
 }
 
-export function createTokenApp(roomPrefix: string | string[], existingStaff?: string[]) {
-  const queueEnabled = existingStaff !== undefined
+export type StaffPolicy = { origin: string }
+
+const sessionCookie = '__Host-helpbox-staff'
+const sessionOptions = { httpOnly: true, secure: true, sameSite: 'Strict', path: '/' } as const
+
+function fromStaff(request: Request, policy: StaffPolicy) {
+  const origin = request.headers.get('Origin')
+  const site = request.headers.get('Sec-Fetch-Site')
+  return new URL(request.url).origin === policy.origin && (!site || site === 'same-origin')
+    && (origin === policy.origin || (origin === null && request.method === 'GET'))
+}
+
+export function createTokenApp(roomPrefix: string | string[], staff?: StaffPolicy) {
+  const queueEnabled = staff !== undefined
   const app = new Hono<{ Bindings: Env }>()
   const roomPrefixes = Array.isArray(roomPrefix) ? roomPrefix : [roomPrefix]
   if (roomPrefixes.length === 0) throw new Error('At least one room prefix is required')
@@ -76,13 +90,32 @@ export function createTokenApp(roomPrefix: string | string[], existingStaff?: st
 
   if (queueEnabled) {
     const { isRoom } = createRoomCodec(defaultRoomPrefix)
-    app.on('GET', ['/staff-session', '/calls'], async c => {
+    app.on(['GET', 'POST', 'DELETE'], '/staff-session', async c => {
       c.header('Cache-Control', 'private, no-store')
-      const token = c.req.header('Authorization')?.match(/^Bearer\s+(.+)$/i)?.[1]
-      if (!token || !await verifySupabaseAccessToken(c.env, token, existingStaff)) {
-        return c.json({ error: 'A valid staff session is required' }, 401)
+      if (!fromStaff(c.req.raw, staff)) return c.body(null, 403)
+      const current = getCookie(c, sessionCookie)
+      if (c.req.method === 'DELETE') {
+        deleteCookie(c, sessionCookie, sessionOptions)
+        if (current) await revokeStaffSession(c.env, current).catch(() => undefined)
+        return c.body(null, 204)
       }
-      if (c.req.path === '/staff-session') return c.body(null, 204)
+      const login = c.req.method === 'POST'
+      const token = login ? c.req.header('Authorization')?.match(/^Bearer ([A-Za-z0-9._-]+)$/)?.[1] : current
+      if (!token || token.length > 3800) return c.body(null, 401)
+      const agent = await verifySupabaseAccessToken(c.env, token)
+      if (agent === undefined) return c.body(null, 503)
+      if (!agent) return c.body(null, 401)
+      if (login) setCookie(c, sessionCookie, token, sessionOptions)
+      return c.body(null, 204)
+    })
+    app.get('/calls', async c => {
+      c.header('Cache-Control', 'private, no-store')
+      if (!fromStaff(c.req.raw, staff)) return c.body(null, 403)
+      const token = getCookie(c, sessionCookie)
+      if (!token) return c.body(null, 401)
+      const agent = await verifySupabaseAccessToken(c.env, token)
+      if (agent === undefined) return c.body(null, 503)
+      if (!agent) return c.body(null, 401)
       try {
         return c.json({ calls: await waitingCalls(c.env, isRoom) })
       } catch {
@@ -91,7 +124,7 @@ export function createTokenApp(roomPrefix: string | string[], existingStaff?: st
     })
   }
 
-  app.use('/token', cors({
+  if (!queueEnabled) app.use('/token', cors({
     allowMethods: ['POST'],
     allowHeaders: ['Content-Type', 'Authorization'],
   }))
@@ -116,11 +149,17 @@ export function createTokenApp(roomPrefix: string | string[], existingStaff?: st
     if ('error' in roleResult) return c.json({ error: roleResult.error }, roleResult.status)
     const role = roleResult.value
 
+    let agentId: string | undefined
     if (role === 'agent') {
-      const accessToken = c.req.header('Authorization')?.match(/^Bearer\s+(.+)$/i)?.[1]
-      if (!accessToken || !await verifySupabaseAccessToken(c.env, accessToken, existingStaff)) {
+      if (staff && !fromStaff(c.req.raw, staff)) return c.body(null, 403)
+      const accessToken = staff ? getCookie(c, sessionCookie) : c.req.header('Authorization')?.match(/^Bearer\s+(.+)$/i)?.[1]
+      if (!accessToken) return c.body(null, 401)
+      const agent = await verifySupabaseAccessToken(c.env, accessToken)
+      if (agent === undefined) return c.body(null, 503)
+      if (!agent) {
         return c.json({ error: 'A valid staff session is required' }, 401)
       }
+      agentId = agent.id
     }
 
     const parsed = parseTokenRequest(body, role, codecs, defaultRoomPrefix)
@@ -128,22 +167,28 @@ export function createTokenApp(roomPrefix: string | string[], existingStaff?: st
     const { room, name, hasRoomName, answersCall } = parsed.value
 
     // A new call gets a fresh room; invitations join an existing room in this integration.
+    let started = Date.now()
     let elapsedMs: number | undefined
     if (queueEnabled && role === 'client' && hasRoomName) {
       try {
         const status = await callStatus(c.env, room, true)
         if (!status.active) return c.json({ error: 'Call ended', remainingMs: status.remaining }, 410)
-        elapsedMs = Math.max(0, Date.now() - status.started)
+        started = status.started
+        elapsedMs = Math.max(0, Date.now() - started)
       } catch {
         return c.json({ error: 'Call status unavailable' }, 503)
       }
     }
 
-    if (queueEnabled && role === 'agent' && answersCall) {
+    if (queueEnabled && role === 'agent') {
+      if (!hasRoomName || !answersCall) return c.json({ error: 'Answer a waiting call from the queue' }, 400)
       try {
-        if (!await waitingClient(roomService(c.env), room)) {
+        const status = await callStatus(c.env, room)
+        const listed = (await roomService(c.env).listRooms([room])).find(item => item.name === room)
+        if (!status.active || !listed || !roomStillWaiting(listed) || !await waitingClient(roomService(c.env), room)) {
           return c.json({ error: 'Call no longer available' }, 409)
         }
+        started = status.started
       } catch {
         return c.json({ error: 'Queue unavailable' }, 503)
       }
@@ -154,9 +199,18 @@ export function createTokenApp(roomPrefix: string | string[], existingStaff?: st
     if (queueEnabled && role === 'client' && !hasRoomName) {
       try {
         const reserved = await roomService(c.env).createRoom({ name: room, ...demoRoomOptions })
-        elapsedMs = Math.max(0, Date.now() - (Number(reserved.creationTimeMs) || Date.now()))
+        started = Number(reserved.creationTimeMs) || Date.now()
+        elapsedMs = Math.max(0, Date.now() - started)
       } catch {
         return c.json({ error: 'Call service unavailable' }, 503)
+      }
+    }
+
+    if (queueEnabled) {
+      try {
+        await saveDemoCall(c.env, room, started, agentId)
+      } catch {
+        return c.json({ error: 'Call history unavailable' }, 503)
       }
     }
 

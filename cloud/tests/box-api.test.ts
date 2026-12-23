@@ -5,7 +5,9 @@ import { test } from 'node:test'
 test('box API redirects browsers and creates sessions in the demo worker', async context => {
   context.mock.method(RoomServiceClient.prototype, 'createRoom', async () => ({}))
   const { default: demo } = await import('../integrations/demo/worker.ts')
+  const writes = context.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 204 }))
   const env = {
+    SUPABASE_URL: 'https://storage.invalid', SUPABASE_SECRET_KEY: 'test',
     LIVEKIT_URL: 'wss://calls.example',
     LIVEKIT_API_KEY: 'test',
     LIVEKIT_API_SECRET: 'test-secret-at-least-32-characters-long',
@@ -31,6 +33,8 @@ test('box API redirects browsers and creates sessions in the demo worker', async
   const { id, url, token } = await response.json()
   assert.equal(url, env.LIVEKIT_URL)
   const claims = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString())
+  assert.equal(writes.mock.callCount(), 1)
+  assert.equal(JSON.parse(writes.mock.calls[0].arguments[1].body).p_room, 'helpbox-demo-' + id)
   assert.equal(claims.attributes.role, 'client')
   assert.equal(claims.video.room, 'helpbox-demo-' + id)
 })

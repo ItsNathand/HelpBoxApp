@@ -9,7 +9,7 @@ import { config } from '../config.ts'
 import { t } from '../labels.ts'
 import type { CallRole } from '../rooms.ts'
 
-export function useCall(room: string, role: CallRole) {
+export function useCall(room: string, role: CallRole, autoStartMedia = config.demoClient && role === 'client') {
   const state = useConnectionState()
   const roomContext = useRoomContext()
   const peers = useRemoteParticipants()
@@ -79,7 +79,7 @@ export function useCall(room: string, role: CallRole) {
     if (isCameraEnabled !== isMicrophoneEnabled && !requestingMedia) void toggleCameraAndMic()
   })
   useEffect(() => {
-    if (!config.demoClient || isAgent || requestingMedia || isCameraEnabled === isMicrophoneEnabled) return
+    if (!(isAgent ? config.demoStaff : config.demoClient) || requestingMedia || isCameraEnabled === isMicrophoneEnabled) return
     const timer = window.setTimeout(stopUnpairedMedia, 0)
     return () => window.clearTimeout(timer)
   }, [isAgent, requestingMedia, isCameraEnabled, isMicrophoneEnabled])
@@ -90,10 +90,10 @@ export function useCall(room: string, role: CallRole) {
   })
   useEffect(() => {
     // A reconnect must respect a denial or a manual switch-off.
-    if (!config.demoClient || isAgent || !ready || attemptedRoom.current === room) return
+    if (!autoStartMedia || !ready || attemptedRoom.current === room) return
     attemptedRoom.current = room
     activateOnEntry()
-  }, [isAgent, ready, room])
+  }, [autoStartMedia, ready, room])
 
   async function copy() {
     try { await navigator.clipboard.writeText(invite.href); setNotice(t.copied) }

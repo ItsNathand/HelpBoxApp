@@ -1,3 +1,4 @@
+import StaffDialog from './StaffDialog.tsx'
 import { useEffect, useRef, useState } from 'react'
 import type { PDFDocumentProxy, PDFDocumentLoadingTask, RenderTask } from 'pdfjs-dist'
 import { acceptedFiles, download, sendLabel, type useCallFiles } from '../../webclient/src/call/use-call-files.ts'
@@ -104,7 +105,8 @@ function Viewer({ file, close }: { file: File, close: () => void }) {
 export default function Documents({ transfer }: { transfer: Transfer }) {
   const input = useRef<HTMLInputElement>(null)
   const [local, setLocal] = useState<File[]>([])
-  const [sent, setSent] = useState<File[]>([])
+  const [pending, setPending] = useState<File[]>([])
+  const [sharing, setSharing] = useState(false)
   const [open, setOpen] = useState<File>()
   const files = [...transfer.files].reverse().concat(local)
   function add(list: FileList) {
@@ -114,7 +116,17 @@ export default function Documents({ transfer }: { transfer: Transfer }) {
       return
     }
     transfer.setMessage('')
-    setLocal([...selected, ...local])
+    setPending(selected)
+  }
+  async function share() {
+    setSharing(true)
+    try {
+      for (const file of pending) {
+        if (!await transfer.send(file)) break
+        setLocal(prev => [file, ...prev])
+        setPending(prev => prev.slice(1))
+      }
+    } finally { setSharing(false) }
   }
   return <section id="documents" className="desk-docs" tabIndex={-1}
     onDragOver={e => e.preventDefault()} onDrop={e => {e.preventDefault(); add(e.dataTransfer.files)}}>
@@ -125,18 +137,21 @@ export default function Documents({ transfer }: { transfer: Transfer }) {
     {transfer.message && <small role="status">{transfer.message}</small>}
     {files.map((file,i) => {
       const mine = local.includes(file)
-      const shared = sent.includes(file)
       return <article key={i}>
         <button className="doc-title" onClick={() => setOpen(file)}>{file.name}</button>
-        <small>{mine ? shared ? tr('Sent','Envoyé') : tr('Only you','Privé') : tr('Received','Reçu')} · {Math.ceil(file.size/1024)} {tr('KB','Ko')}</small>
+        <small>{mine ? tr('Sent','Envoyé') : tr('Received','Reçu')} · {Math.ceil(file.size/1024)} {tr('KB','Ko')}</small>
         <div><button onClick={() => setOpen(file)}>{tr('View','Voir')}</button>
-          {mine ? <>{!shared && <button disabled={!transfer.ready || transfer.sending} onClick={async () => {
-            if (await transfer.send(file)) setSent(prev => [...prev,file])
-          }}>{sendLabel}</button>}
-            <button disabled={transfer.sending} onClick={() => {setLocal(local.filter(f=>f!==file));setSent(sent.filter(f=>f!==file))}}>{tr('Remove','Retirer')}</button></> :
+          {mine ? <button onClick={() => setLocal(local.filter(f => f !== file))}>{tr('Remove','Retirer')}</button> :
             <button onClick={() => download(file)}>{tr('Download','Télécharger')}</button>}</div>
       </article>
     })}
+    {pending.length > 0 && <StaffDialog kind="share" title={tr('Share document', 'Partager un document')}
+      cancel={() => { setPending([]); transfer.setMessage('') }} confirm={share} busy={sharing}
+      disabled={!transfer.ready} confirmLabel={sharing ? tr('Sending…', 'Envoi…') : pending.length === 1 ? sendLabel : tr('Send files', 'Envoyer')}>
+      <div className="selected-files">{pending.map((file, i) => <strong key={i}>{file.name}</strong>)}</div>
+      {!transfer.ready && <p role="status">{tr('Waiting for the passenger to connect.', 'En attente du voyageur.')}</p>}
+      {transfer.message && <p role="status">{transfer.message}</p>}
+    </StaffDialog>}
     {open && <Viewer file={open} close={() => setOpen(undefined)} />}
   </section>
 }

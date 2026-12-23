@@ -1,0 +1,38 @@
+import { roomService } from './queue.ts'
+
+async function write(env: Env, operation: string, values: Record<string, unknown>) {
+  const key = env.SUPABASE_SECRET_KEY
+  const headers = new Headers({ apikey: key, 'Content-Type': 'application/json' })
+  if (key.startsWith('eyJ')) headers.set('Authorization', 'Bearer ' + key)
+  // All writes are idempotent, including retries after a lost response.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const response = await fetch(new URL('/rest/v1/rpc/' + operation, env.SUPABASE_URL), {
+      method: 'POST', headers, body: JSON.stringify(values), signal: AbortSignal.timeout(4000),
+    }).catch(() => null)
+    if (response?.ok) return
+    if (response && response.status < 500 && response.status !== 429) {
+      throw new Error('Supabase ' + operation + ' failed with HTTP ' + response.status)
+    }
+  }
+  throw new Error('Supabase call history unavailable: ' + operation)
+}
+
+export function saveDemoCall(env: Env, room: string, started: number, userId?: string) {
+  return write(env, 'save_demo_call', {
+    p_room: room, p_started_at: new Date(started).toISOString(), p_user: userId ?? null,
+  })
+}
+
+export function endDemoCall(env: Env, room: string, ended: number) {
+  return write(env, 'end_demo_calls', { p_rooms: [room], p_ended_at: new Date(ended).toISOString() })
+}
+
+// A closed browser or a disconnected kiosk may never send an explicit end.
+// LiveKit retains empty rooms through the reconnect window. Never treat a
+// failed listing as an empty list, or close a room created during the scan.
+export async function reconcileDemoCalls(env: Env) {
+  const checkedAt = new Date().toISOString()
+  const rooms = await roomService(env).listRooms()
+  const active = rooms.filter(r => r.name.startsWith('helpbox-demo-') && !r.metadata?.startsWith('ended:'))
+  await write(env, 'reconcile_demo_calls', { p_active: active.map(r => r.name), p_checked_at: checkedAt })
+}

@@ -1,7 +1,12 @@
-import { lazy, Suspense, useState } from 'react'
+import { Management, DeskNav, Glyph, type Tab } from './Management.tsx'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useSession } from '../../webclient/src/use-session.ts'
+import type { SessionController } from '../../webclient/src/use-session.ts'
 import { t } from '../../webclient/src/labels.ts'
+import { callTitle } from './call-title.ts'
+import StaffDialog from './StaffDialog.tsx'
 import CallQueue from './CallQueue.tsx'
+import { armPendingRing, releasePendingRing } from './pending-ring.ts'
 import '../../../shared/demo/staff.css'
 
 const Call = lazy(() => import('./Call.tsx'))
@@ -10,59 +15,132 @@ function Logo() {
   return <span className="desk-logo">Demo<img src="/assets/helpbox-logo.png" alt="HelpBox" /></span>
 }
 
-export function StaffDesk({ token, signOut }: { token: string; signOut: () => void }) {
-  const controller = useSession('agent', token)
-  const { session, finish, code, setCode, busy, submit, message } = controller
-  const [manual, setManual] = useState(Boolean(code))
+function EndCallDialog({ controller }: { controller: SessionController }) {
+  const [ending, setEnding] = useState(false)
+  const [failed, setFailed] = useState(false)
+  async function end() {
+    setFailed(false)
+    setEnding(true)
+    if (!await controller.endStaffCall()) {
+      setFailed(true)
+      setEnding(false)
+    }
+  }
+  return <StaffDialog kind="end" title={french ? 'Raccrocher ?' : 'End this call?'}
+    cancelLabel={t.stayOnCall} cancel={controller.stayOnCall} confirm={end} busy={ending}
+    confirmLabel={ending ? (french ? 'Fermeture…' : 'Ending…') : french ? 'Raccrocher' : 'End call'}>
+    <p>{french ? 'Vous reviendrez à la file d’attente.' : 'You will return to the call queue.'}</p>
+    {failed && <p role="alert">{french ? 'Impossible de raccrocher. Réessayez.' : 'Couldn’t end the call. Try again.'}</p>}
+  </StaffDialog>
+}
+
+export function StaffDesk({ expired, signOut }: { expired: () => void; signOut: () => Promise<boolean> }) {
   const [available, setAvailable] = useState(true)
-  const status = available ? (french ? 'Disponible' : 'Available') : (french ? 'Absent' : 'Away')
+  const [tab, setTab] = useState<Tab>('calls')
+  const [superstaff, setSuperstaff] = useState(false)
+  useEffect(() => {
+    fetch('/manage').then(r => { if (r.ok && r.headers.get('content-type')?.includes('application/json')) setSuperstaff(true) }).catch(() => {})
+  }, [])
+  const [logout, setLogout] = useState<'idle' | 'busy' | 'failed'>('idle')
+  const [confirmSignOut, setConfirmSignOut] = useState(false)
+  const [mediaAccess, setMediaAccess] = useState<'pending' | 'allowed' | 'unavailable'>('pending')
+  const [dismissed, setDismissed] = useState(false)
+  useEffect(() => {
+    const unlock = () => armPendingRing()
+    unlock()
+    window.addEventListener('pointerdown', unlock)
+    window.addEventListener('keydown', unlock)
+    return () => {
+      window.removeEventListener('pointerdown', unlock)
+      window.removeEventListener('keydown', unlock)
+      releasePendingRing()
+    }
+  }, [])
+  useEffect(() => {
+    // Ask once per authenticated desk mount. Never keep a preview running in the queue.
+    let active = true
+    async function checkDevices() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+        stream.getTracks().forEach(track => track.stop())
+        if (active) setMediaAccess('allowed')
+      } catch {
+        if (active) setMediaAccess('unavailable')
+      }
+    }
+    const timer = window.setTimeout(checkDevices, 0)
+    return () => {
+      active = false
+      window.clearTimeout(timer)
+    }
+  }, [])
+  const controller = useSession('agent', undefined, expired)
+  const { session, finish } = controller
   return <main className="staff-desk">
     <header>
-      {session ? <Logo /> : <button title={french ? 'Se déconnecter' : 'Sign out'}
-        onClick={() => { if (window.confirm(french ? 'Se déconnecter ?' : 'Sign out?')) signOut() }}>
+      {session || superstaff ? <Logo /> : <button title={french ? 'Se déconnecter' : 'Sign out'}
+        disabled={controller.busy} onClick={() => setConfirmSignOut(true)}>
         <Logo />
       </button>}
+      {!session && superstaff && <DeskNav tab={tab} change={setTab} busy={controller.busy} logout={() => setConfirmSignOut(true)} />}
     </header>
     {session ? <Suspense fallback={<p className="desk-loading" role="status">{t.connecting}</p>}>
-      <Call session={session} role="agent" onFinish={finish} />
-    </Suspense> : <div className="desk-grid">
-      <section id="queue" tabIndex={-1}>
-        <div className="queue-heading">
-          <h1>{french ? 'Répondre aux appels' : 'Answer calls'}</h1>
-          <button className="desk-switch" disabled={busy} role="switch" aria-checked={available}
-            onClick={() => setAvailable(!available)}>{status}<i /></button>
-        </div>
-        {!available ? <>
-          <p>{french ? 'Vous êtes absent' : 'You’re away'}</p>
-          <div className="desk-join">
-            <h3>{french ? 'Appels en pause' : 'Calls paused'}</h3>
-            <p>{french ? 'Passez en mode disponible pour répondre aux appels.' : 'Set your status to available to join a call.'}</p>
-            <button onClick={() => setAvailable(true)}>{french ? 'Passer en mode disponible' : 'Set available'}</button>
-          </div>
-        </> : manual ? <>
-          <p>{french ? 'Utilisez un lien d’invitation ou un code' : 'Join with an invitation link or room code'}</p>
-          <form className="desk-join" onSubmit={submit}>
-            <h3>{t.joinClient}</h3>
-            <label>{french ? 'Lien d’invitation ou code' : 'Invitation link or room code'}
-              <input required autoCapitalize="none" spellCheck={false} value={code}
-                placeholder={french ? 'Collez un lien ou saisissez un code' : 'Paste a link or enter a code'}
-                aria-describedby="join-message" aria-invalid={message === t.invalid}
-                onChange={event => setCode(event.target.value)} />
-            </label>
-            <p id="join-message" role="status">{message}</p>
-            <button disabled={busy || !code.trim()}>{busy ? t.connecting : french ? 'Rejoindre' : 'Join call'}</button>
-          </form>
-          <button className="desk-manual" disabled={busy} onClick={() => { setManual(false); setCode('') }}>
-            ← {french ? 'File d’attente' : 'Call queue'}
-          </button>
-        </> : <>
-          <CallQueue token={token} disabled={busy} answer={controller.answer} />
-          {message && <p className="desk-inline-status" role="status">{message}</p>}
-          <button className="desk-manual join-by-code" disabled={busy} onClick={() => setManual(true)}>
-            {french ? 'Rejoindre avec un code' : 'Join by code'}
-          </button>
-        </>}
-      </section>
-    </div>}
+      <Call autoStartMedia={mediaAccess === 'allowed'} session={session} role="agent" onFinish={finish} onRequestEnd={controller.requestEnd} onTokenRefresh={controller.refreshToken} />
+    </Suspense> : superstaff && tab !== 'calls' ? <Management key={tab} tab={tab} expired={expired} /> : <StaffQueue available={available} setAvailable={setAvailable} controller={controller} expired={expired}
+      mediaAccess={dismissed ? undefined : mediaAccess} dismissNotice={() => setDismissed(true)} />}
+    {!session && confirmSignOut && <StaffDialog kind="signout" title={french ? 'Se déconnecter ?' : 'Sign out?'}
+      cancel={() => { setConfirmSignOut(false); setLogout('idle') }}
+      busy={logout === 'busy'} confirm={async () => {
+        setLogout('busy')
+        if (!await signOut()) setLogout('failed')
+      }} confirmLabel={french ? 'Se déconnecter' : 'Sign out'}>
+      {logout === 'failed' && <p role="alert">{french ? 'Déconnexion impossible. Réessayez.' : 'Could not sign out. Try again.'}</p>}
+    </StaffDialog>}
+    {session && controller.leavePrompt && <EndCallDialog controller={controller} />}
   </main>
+}
+
+function StaffQueue({ controller, expired, mediaAccess, dismissNotice, available, setAvailable }: {
+  available: boolean
+  setAvailable: (next: boolean) => void
+  controller: SessionController
+  expired: () => void
+  mediaAccess?: 'pending' | 'allowed' | 'unavailable'
+  dismissNotice: () => void
+}) {
+  const { busy, message } = controller
+  const status = available ? (french ? 'Disponible' : 'Available') : (french ? 'Absent' : 'Away')
+  return <div className="desk-grid">
+    <section id="queue" tabIndex={-1}>
+      <div className="queue-heading">
+        <h1>{french ? 'Répondre aux appels' : 'Answer calls'}</h1>
+        <button className="desk-switch" disabled={busy} role="switch" aria-checked={available}
+          onClick={() => setAvailable(!available)}>{status}<i /></button>
+      </div>
+      {!available ? <>
+        <div className="desk-away"><Glyph name="Availability" />
+          <h3>{french ? 'Appels en pause' : 'Calls paused'}</h3>
+          <p>{french ? 'Passez en mode disponible pour répondre aux appels.' : 'Set your status to available to join a call.'}</p>
+          <button onClick={() => setAvailable(true)}><Glyph name="Call" />{french ? 'Passer en mode disponible' : 'Set available'}</button>
+        </div>
+      </> : <>
+        {mediaAccess === 'pending' && <div className="desk-inline-status" role="status" data-pending>
+          {french ? 'Autorisez la caméra et le micro dans votre navigateur pour les activer en appel.'
+            : 'Allow camera and microphone access in your browser to use both on calls.'}
+        </div>}
+        {mediaAccess === 'unavailable' && <div className="desk-inline-status" role="status">
+          {french ? 'Vérifiez les autorisations de la caméra et du micro. Vous pouvez toujours répondre.'
+            : 'Check camera and microphone permissions. You can still answer calls.'}
+          <button type="button" aria-label={t.close} onClick={dismissNotice}>×</button>
+        </div>}
+        {message && <div className="desk-inline-status" role="status" data-ended={message === t.callEndedTitle}>
+          {message === t.callEndedTitle
+            ? callTitle(controller.endedRoom) + (french ? ' terminé.' : ' ended.')
+            : message}
+          <button type="button" aria-label={t.close} onClick={controller.clearMessage}>×</button>
+        </div>}
+        <CallQueue endedRoom={controller.endedRoom} expired={expired} disabled={busy} answer={controller.answer} />
+      </>}
+    </section>
+  </div>
 }

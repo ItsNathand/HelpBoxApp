@@ -6,9 +6,15 @@ const topic = 'helpbox-files'
 const types = ['image/png', 'image/jpeg', 'image/webp', 'application/pdf']
 const limit = 10 * 1024 * 1024
 export const acceptedFiles = types.join(',')
-const fr = locale === 'fr'
-const error = fr ? 'Échec du transfert' : 'Transfer failed'
-export const sendLabel = fr ? 'Envoyer' : 'Send file'
+const fileCopy = {
+  en: { sending: 'Uploading…', maximum: '5 files maximum', failed: 'Upload failed. Try again.', transfer: 'Transfer failed', send: 'Send file', sent: 'File sent' },
+  fr: { sending: 'Envoi en cours…', maximum: '5 fichiers maximum', failed: 'Échec de l’envoi. Réessayez.', transfer: 'Échec du transfert', send: 'Envoyer le fichier', sent: 'Fichier envoyé' },
+  pl: { sending: 'Wysyłanie…', maximum: 'Maksymalnie 5 plików', failed: 'Spróbuj ponownie', transfer: 'Transfer failed', send: 'Send file', sent: 'File sent' },
+  es: { sending: 'Enviando…', maximum: 'Máximo 5 archivos', failed: 'Error al enviar. Inténtelo de nuevo.', transfer: 'Error de transferencia', send: 'Enviar archivo', sent: 'Archivo enviado' },
+  de: { sending: 'Wird gesendet…', maximum: 'Höchstens 5 Dateien', failed: 'Senden fehlgeschlagen. Bitte erneut versuchen.', transfer: 'Übertragung fehlgeschlagen', send: 'Datei senden', sent: 'Datei gesendet' },
+}[locale]
+const error = fileCopy.transfer
+export const sendLabel = fileCopy.send
 
 export function download(file: File) {
   const link = document.createElement('a')
@@ -108,7 +114,7 @@ export function useCallFiles(role: 'agent' | 'client', enabled = true, token = '
       return
     }
     setSending(true)
-    setMessage(fr ? 'Envoi…' : locale === 'pl' ? 'Wysyłanie…' : 'Uploading…')
+    setMessage(fileCopy.sending)
     try {
       const result = await fetch('/documents', {
         method: 'POST', headers: {
@@ -116,14 +122,14 @@ export function useCallFiles(role: 'agent' | 'client', enabled = true, token = '
         }, body: file,
       })
       if (result.status === 409) {
-        setMessage(fr ? '5 fichiers maximum' : locale === 'pl' ? 'Maksymalnie 5 plików' : '5 files maximum')
+        setMessage(fileCopy.maximum)
         return
       }
       if (result.status !== 201) throw Error()
       setUploads(current => [file.name, ...current])
       setMessage('')
     } catch {
-      setMessage(fr ? 'Échec. Réessayez.' : locale === 'pl' ? 'Spróbuj ponownie' : 'Upload failed. Try again.')
+      setMessage(fileCopy.failed)
     } finally {
       setSending(false)
     }
@@ -139,7 +145,7 @@ export function useCallFiles(role: 'agent' | 'client', enabled = true, token = '
     setMessage('…')
     try {
       await room.localParticipant.sendFile(file, { topic, destinationIdentities: [peer.identity] })
-      setMessage(fr ? 'Fichier envoyé' : 'File sent')
+      setMessage(fileCopy.sent)
       return true
     } catch {
       setMessage(error)

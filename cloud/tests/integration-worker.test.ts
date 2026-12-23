@@ -53,11 +53,13 @@ test('one integration worker serves client and staff apps on their configured ho
   ])
 })
 
-test('demo client only accepts the homepage and valid call invitations as pages', async context => {
+test('demo client accepts the homepage, about, terms and valid call invitations as pages', async context => {
   const { default: demo } = await import('../integrations/demo/worker.ts')
   const home = 'https://demo.helpbox.live/'
+  const saves = context.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 204 }))
   const env = {
     AGENT_URL: 'https://staff.demo.helpbox.live',
+    SUPABASE_URL: 'https://storage.invalid', SUPABASE_SECRET_KEY: 'test',
     ASSETS: { async fetch(request: Request) {
       const path = new URL(request.url).pathname
       if (path === '/client/index.html') return Response.redirect('https://demo.helpbox.live/client/', 307)
@@ -90,7 +92,23 @@ test('demo client only accepts the homepage and valid call invitations as pages'
   }
   assert.equal((await get('client', 'HEAD')).status, 302)
   assert.equal(await (await get('')).text(), '/client/')
+  assert.equal(await (await get('about')).text(), '/client/')
+  assert.equal(await (await get('terms')).text(), '/client/')
+  assert.equal(await (await get('help')).text(), '/client/')
+  assert.equal(await (await get('fr')).text(), '/client/')
+  assert.equal(await (await get('fr/about')).text(), '/client/')
+  assert.equal(await (await get('es/terms')).text(), '/client/')
+  assert.equal(await (await get('de/help')).text(), '/client/')
   assert.equal(await (await get('call/' + id)).text(), '/client/')
+  assert.equal(await (await get('fr/call/' + id)).text(), '/client/')
+  const frenchHome = await demo.fetch(new Request(home, {
+    headers: { 'Sec-Fetch-Mode': 'navigate', 'Accept-Language': 'fr-FR,fr;q=0.9' },
+  }), env, {} as ExecutionContext)
+  assert.equal(frenchHome.status, 302)
+  assert.equal(frenchHome.headers.get('Location'), home + 'fr')
+  const frenchMissing = await get('fr/call/invalid')
+  assert.equal(frenchMissing.status, 404)
+  assert.match(await frenchMissing.text(), /Appel introuvable/)
   const join = () => demo.fetch(new Request(home + 'token', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ room_name: 'helpbox-demo-' + id }),
@@ -101,6 +119,12 @@ test('demo client only accepts the homepage and valid call invitations as pages'
   count = 0
   assert.equal((await get('call/' + id)).status, 200)
   assert.equal((await join()).status, 201)
+  assert.equal(saves.mock.callCount(), 2)
+  for (const call of saves.mock.calls) {
+    const data = JSON.parse(call.arguments[1].body)
+    assert.equal(data.p_room, 'helpbox-demo-' + id)
+    assert.equal(data.p_started_at, new Date(created).toISOString())
+  }
   created -= 31_000
   assert.equal((await get('call/' + id)).status, 200)
   assert.equal((await join()).status, 410)
@@ -131,6 +155,7 @@ test('demo client only accepts the homepage and valid call invitations as pages'
     const html = await ended.text()
     assert.match(html, /<h1>Call not found<br>or expired<\/h1>/)
     assert.match(html, /class="missing-start" href="\/">Start new call/)
+    assert.match(html, /class="missing-help" href="\/help"/)
     assert.match(html, /Help center/)
     assert.equal(ended.headers.get('Cache-Control'), 'private, no-store')
     assert.equal((await join()).status, 410)

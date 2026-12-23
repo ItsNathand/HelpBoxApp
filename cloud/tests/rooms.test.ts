@@ -11,7 +11,7 @@ for (const prefix of ['helpbox-test-', 'helpbox-via-']) {
   const room = prefix + id
 
   test(`${prefix}: invitations round trip through every supported input`, () => {
-    for (const input of [id, id.toUpperCase(), room, `  ${room}  `, `/call/${id}`, `/agent/call/${id}/`, `${origin}/call/${id}`, `${origin}/?room=${room}`]) {
+    for (const input of [id, id.toUpperCase(), room, `  ${room}  `, `/call/${id}`, `/fr/call/${id}`, `/agent/call/${id}/`, `${origin}/call/${id}`, `${origin}/fr/call/${id}`, `${origin}/?room=${room}`]) {
       assert.equal(rooms.fromInput(input, origin), room, input)
     }
     assert.equal(rooms.fromUrl(new URL(rooms.path(room), origin)), room)

@@ -15,7 +15,7 @@
     "build": "npm run build --workspaces",
     "check": "npm run lint && npm test && npm run check --workspaces",
     "test": "node --test tests/*.test.ts",
-    "test:browser": "node tests/browser.mjs && node --test tests/demo-invitation.mjs",
+    "test:browser": "node tests/browser.mjs && node --test tests/demo-invitation.mjs tests/demo-staff.mjs",
     "test:cloud": "npm test && npm run build --workspace=client --workspace=staff --workspace=demo-integration --workspace=sncf-integration --workspace=via-integration && npm run test:browser",
     "test:embedded": "cargo test --locked --manifest-path ../embedded/Cargo.toml",
     "test:all": "npm run test:cloud && npm run test:embedded",

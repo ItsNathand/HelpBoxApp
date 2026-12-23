@@ -85,7 +85,7 @@ try {
       await context.route('**/auth/v1/user', route => route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: '{}',
+        body: JSON.stringify({ id: 'agent', email_confirmed_at: '2026-01-01', app_metadata: { staff: true } }),
       }))
     }
     const client = await context.newPage(), staff = await context.newPage()
@@ -93,7 +93,14 @@ try {
     for (const page of [client, staff]) {
       page.on('pageerror', error => errors.push(error.message))
       page.on('response', response => {
-        if (response.status() >= 400 && new URL(response.url()).pathname !== '/token') assetErrors.push(response.url())
+        if (response.status() >= 400 && !['/token', '/staff-session'].includes(new URL(response.url()).pathname)) assetErrors.push(response.url())
+      })
+    }
+    if (pair.name === 'demo') {
+      await staff.route('**/staff-session', route => {
+        if (route.request().method() === 'GET') return route.fulfill({ status: 401 })
+        assert.equal(route.request().headers().authorization, 'Bearer offline-browser-test')
+        return route.fulfill({ status: 204 })
       })
     }
     await client.goto(clientBase)
@@ -118,6 +125,14 @@ try {
         const page = selector.startsWith('.staff') || selector === '.desk-support' ? staff : client
         const shadow = await page.locator(selector).evaluate(el => getComputedStyle(el).boxShadow)
         assert.equal(shadow.match(/inset/g)?.length, 2, selector)
+        const control = page.locator(selector)
+        await control.hover()
+        await page.mouse.down()
+        assert.equal(await control.evaluate(el => getComputedStyle(el).boxShadow), 'none', selector)
+        await page.mouse.move(1, 1)
+        await page.mouse.up()
+        await control.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)))
+        assert.equal(await control.evaluate(el => getComputedStyle(el).boxShadow), shadow, selector)
       }
     }
     const entryButton = await staff.locator('.staff-entry button').evaluate(button => {
@@ -151,7 +166,6 @@ try {
     }
     if (!live) {
       if (pair.name === 'demo') {
-        await staff.route('**/staff-session', route => route.fulfill({ status: 204 }))
         await staff.route('**/calls', route => route.fulfill({ json: {
           calls: [{ room: pair.prefix + crypto.randomUUID(), joinedAt: Date.now() - 15000 }],
         } }))
@@ -184,10 +198,10 @@ try {
       await staff.getByRole('heading', { name: 'Answer calls' }).waitFor()
       if (!live) {
         await staff.locator('.waiting-calls button').waitFor()
+        assert.equal(await staff.evaluate(() => sessionStorage.getItem('helpbox.staff.access-token')), null)
         await staff.getByRole('switch').click()
         await staff.getByRole('button', { name: 'Set available' }).click()
-        await staff.getByRole('button', { name: 'Join by code' }).click()
-        assert.ok(await staff.locator('.desk-join button').isDisabled())
+        assert.equal(await staff.locator('#queue input').count(), 0)
       }
     } else {
       await staff.getByRole('heading', { name: 'Ready to help.' }).waitFor()
@@ -208,14 +222,23 @@ try {
       }
       await page.setViewportSize({ width: 390, height: 844 })
     }
-    const joinForm = pair.name === 'demo' ? '.desk-join' : '.agent-join'
-    if (live && pair.name === 'demo') await staff.getByRole('button', { name: 'Join by code' }).click()
-    await staff.locator(joinForm + ' input').fill('invalid')
-    await staff.locator(joinForm + ' button[type=submit], ' + joinForm + ' button:not([type])').first().click()
-    await staff.getByText('Check the room code and try again.', { exact: true }).waitFor()
+    if (pair.name !== 'demo') {
+      await staff.locator('.agent-join input').fill('invalid')
+      await staff.locator('.agent-join button[type=submit], .agent-join button:not([type])').first().click()
+      await staff.getByText('Check the room code and try again.', { exact: true }).waitFor()
+    }
     await client.getByRole('button', { name: 'Call an agent', exact: true }).click()
 
-    if (live) {
+    if (live && pair.name === 'demo') {
+      await client.locator('.client-call-screen').waitFor()
+      const suffix = new URL(client.url()).pathname.slice(-6).toUpperCase()
+      await staff.getByRole('button', { name: 'Answer Call ' + suffix }).click()
+      await staff.locator('.desk-state[data-connected=true]').waitFor()
+      await staff.locator('.desk-end').click()
+      await staff.getByRole('dialog').getByRole('button', { name: 'End call' }).click()
+      await staff.locator('#queue').waitFor()
+      await client.locator('.call-ended').waitFor()
+    } else if (live) {
       await client.getByText('Waiting for your agent', { exact: true }).first().waitFor({ timeout: 30000 })
       const callPath = new URL(client.url()).pathname
       assert.match(callPath, /^\/call\//)
@@ -246,12 +269,17 @@ try {
     assert.deepEqual(assetErrors, [], pair.name + ': missing assets')
     await context.close()
 
-    for (const locale of ['fr-FR', 'pl-PL']) {
+    for (const locale of ['fr-FR', 'pl-PL', 'es-ES', 'de-DE']) {
       const localized = await browser.newContext({ locale })
       const page = await localized.newPage()
       await page.goto(clientBase)
+      if (pair.name === 'demo') await page.waitForURL(url => new URL(url).pathname === '/' + locale.slice(0, 2))
       await page.locator('.home-call-action').waitFor()
       assert.equal(await page.locator('html').getAttribute('lang'), locale.slice(0, 2))
+      if (pair.name === 'demo') {
+        assert.equal(new URL(page.url()).pathname, '/' + locale.slice(0, 2))
+        assert.equal(await page.locator('.demo-language, .demo-info select').count(), 0)
+      }
       await localized.close()
     }
     console.log(`PASS ${pair.name}: layout, assets, translations, validation${live ? ', real LiveKit video/audio controls, invitations, leave' : ', backend error recovery'}`)

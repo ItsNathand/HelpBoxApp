@@ -1,25 +1,56 @@
 import { iconPaths } from '../../shared/icon-paths.ts'
+import { languageFromPath, withLanguagePrefix } from '../../clients/webclient/src/language.ts'
 import { clientConfig } from './config.ts'
 
 function icon(name: keyof typeof iconPaths, size: number) {
   return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${iconPaths[name]}"/></svg>`
 }
 
+const copy = {
+  en: {
+    title: 'Call not found', detail: 'The call may have ended or the link may be incorrect.',
+    back: 'Back to call queue', expired: 'or expired', help: 'Help center', start: 'Start new call',
+    about: 'About', terms: 'Terms and conditions',
+  },
+  fr: {
+    title: 'Appel introuvable', detail: 'L’appel est peut-être terminé ou le lien est peut-être incorrect.',
+    back: 'Retour à la file d’attente', expired: 'ou expiré', help: 'Centre d’aide', start: 'Démarrer un nouvel appel',
+    about: 'À propos', terms: 'Conditions générales',
+  },
+  es: {
+    title: 'Llamada no encontrada', detail: 'La llamada puede haber terminado o el enlace puede ser incorrecto.',
+    back: 'Volver a la cola de llamadas', expired: 'o caducada', help: 'Centro de ayuda', start: 'Iniciar una llamada nueva',
+    about: 'Acerca de', terms: 'Términos y condiciones',
+  },
+  de: {
+    title: 'Anruf nicht gefunden', detail: 'Der Anruf ist vielleicht beendet oder der Link ist falsch.',
+    back: 'Zurück zur Anrufwarteschlange', expired: 'oder abgelaufen', help: 'Hilfezentrum', start: 'Neuen Anruf starten',
+    about: 'Über uns', terms: 'Nutzungsbedingungen',
+  },
+} as const
+
+function pageLanguage(header: string | null) {
+  const value = header ?? ''
+  if (/^fr\b/i.test(value)) return 'fr'
+  if (/^es\b/i.test(value)) return 'es'
+  if (/^de\b/i.test(value)) return 'de'
+  return 'en'
+}
+
 export function callNotFound(request: Request, audience: 'staff' | 'client') {
-  const french = /^fr\b/i.test(request.headers.get('Accept-Language') ?? '')
-  const title = french ? 'Appel introuvable' : 'Call not found'
-  const detail = french
-    ? 'L’appel est peut-être terminé ou le lien est incorrect.'
-    : 'The call may have ended or the link may be incorrect.'
+  const pathLanguage = audience === 'client' ? languageFromPath(new URL(request.url).pathname) : ''
+  const lang = pathLanguage || pageLanguage(request.headers.get('Accept-Language'))
+  const text = copy[lang as keyof typeof copy] ?? copy.en
   const staff = audience === 'staff'
-  const back = french ? 'Retour à la file d’attente' : 'Back to call queue'
-  const expired = french ? 'ou expiré' : 'or expired'
-  const help = french ? 'Centre d’aide' : 'Help center'
-  const start = french ? 'Nouvel appel' : 'Start new call'
-  const lang = french ? 'fr' : 'en'
+  const helpPath = clientConfig.assistanceUrl[lang as keyof typeof clientConfig.assistanceUrl] ?? clientConfig.assistanceUrl.en
+  const helpUrl = pathLanguage ? withLanguagePrefix(helpPath, pathLanguage) : helpPath
+  const homeUrl = pathLanguage ? withLanguagePrefix('/', pathLanguage) : '/'
+  const aboutUrl = pathLanguage ? withLanguagePrefix('/about', pathLanguage) : '/about'
+  const termsUrl = pathLanguage ? withLanguagePrefix('/terms', pathLanguage) : '/terms'
+  const helpNote = clientConfig.labels?.[lang]?.generalAssistanceNote ?? clientConfig.labels?.en?.generalAssistanceNote ?? ''
 
   return new Response(request.method === 'HEAD' ? null : `<!doctype html>
-<html lang="${french ? 'fr' : 'en'}">
+<html lang="${lang}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -28,19 +59,24 @@ export function callNotFound(request: Request, audience: 'staff' | 'client') {
   <link rel="stylesheet" href="/assets/integration-${staff ? 'layout' : 'theme'}.css">
 </head>
 <body class="call-missing ${staff ? 'missing-staff' : 'missing-client'}">
-  <header>Demo<img src="/assets/helpbox-logo.png" width="40" height="40" alt="HelpBox"></header>
+  <header>Demo<img src="/assets/helpbox-logo.png" width="40" height="40" alt="HelpBox">
+    ${staff ? '' : `<div class="demo-info">
+      <a href="${aboutUrl}">${text.about}</a>
+      <a href="${termsUrl}">${text.terms}</a>
+    </div>`}
+  </header>
   <main>
     ${icon('Call unavailable', 48)}
-    ${staff ? `<h1>${title}</h1>
-    <p>${detail}</p>
-    <a href="/">${icon('Back', 18)}${back}</a>` :
-    `<h1>${title}<br>${expired}</h1>
-    <a class="missing-help" href="${clientConfig.assistanceUrl[lang]}">
+    ${staff ? `<h1>${text.title}</h1>
+    <p>${text.detail}</p>
+    <a href="/">${icon('Back', 18)}${text.back}</a>` :
+    `<h1>${text.title}<br>${text.expired}</h1>
+    <a class="missing-help" href="${helpUrl}">
       <span aria-hidden="true">${icon('Help', 26)}</span>
-      <span>${help}<small>${clientConfig.labels[lang].generalAssistanceNote}</small></span>
+      <span>${text.help}<small>${helpNote}</small></span>
       <span aria-hidden="true">${icon('External link', 22)}</span>
     </a>
-    <a class="missing-start" href="/">${start}<span class="home-handset" aria-hidden="true"></span></a>
+    <a class="missing-start" href="${homeUrl}">${text.start}<span class="home-handset" aria-hidden="true"></span></a>
     <script>
       document.querySelector('.missing-start').addEventListener('click', event => {
         if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return

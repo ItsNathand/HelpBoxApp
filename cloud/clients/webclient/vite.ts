@@ -11,7 +11,7 @@ const repository = fileURLToPath(new URL('../../', import.meta.url))
 const shared = resolve(repository, 'shared')
 type Brand = 'demo' | 'sncf' | 'via'
 const contentTypes: Record<string, string> = {
-  '.css': 'text/css', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.txt': 'text/plain', '.png': 'image/png', '.webp': 'image/webp',
+  '.css': 'text/css', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.txt': 'text/plain', '.png': 'image/png', '.webp': 'image/webp', '.mp3': 'audio/mpeg',
 }
 
 // Keep each integration's files out of the other builds.

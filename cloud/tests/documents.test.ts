@@ -28,12 +28,17 @@ test('private Demo documents are restricted to the signed room and the attending
   const names: string[] = []
   const storage = t.mock.method(globalThis, 'fetch', async (url, init) => {
     assert.equal(new Headers(init.headers).get('apikey'), 'secret')
-    if (url.endsWith('/list/helpbox-demo-documents')) {
+    const root = env.SUPABASE_URL + '/storage/v1/object/'
+    if (url === root + 'list/calls') {
       assert.equal(JSON.parse(init.body).prefix, room + '/')
       return Response.json(names.map(name => ({ name })))
     }
-    assert.ok(url.includes('/helpbox-demo-documents/' + room + '/'))
-    if (init.method === 'POST') names.push(url.split('/').pop())
+    if (init.method === 'POST') {
+      assert.ok(url.startsWith(root + 'calls/' + room + '/'))
+      names.push(url.split('/').pop())
+    } else {
+      assert.equal(url, root + 'authenticated/calls/' + room + '/' + names[0])
+    }
     return new Response('file')
   })
   assert.equal((await request('client', 'GET')).status, 403)

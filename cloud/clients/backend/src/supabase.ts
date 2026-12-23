@@ -22,26 +22,38 @@ export async function checkSupabaseConnection(env: SupabaseCredentials): Promise
   }
 }
 
-export async function verifySupabaseAccessToken(env: SupabaseCredentials, accessToken: string, existingStaff?: string[]): Promise<boolean> {
-  if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY || !accessToken) return false
+// A rejected credential returns null. A transient Auth outage returns undefined
+// so a temporary failure does not sign out an approved agent.
+export async function verifySupabaseAccessToken(env: SupabaseCredentials, accessToken: string): Promise<{ id: string; superstaff: boolean } | null | undefined> {
+  if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY || !accessToken) return null
 
   try {
     const url = new URL('/auth/v1/user', env.SUPABASE_URL)
+    if (url.protocol !== 'https:') return null
     const response = await fetch(url, {
+      redirect: 'manual', signal: AbortSignal.timeout(6000),
       headers: {
         apikey: env.SUPABASE_SECRET_KEY,
         Authorization: `Bearer ${accessToken}`,
       },
       cache: 'no-store',
     })
-    if (!response.ok || !existingStaff) return response.ok
-    const user = await response.json<{ id: string; app_metadata?: { staff?: boolean } }>()
-    if (user.app_metadata?.staff !== undefined) return user.app_metadata.staff === true
-    if (!user.id) return false
-    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(user.id))
-    const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
-    return existingStaff.includes(hash)
+    if (response.status === 429 || response.status >= 500) return undefined
+    if (!response.ok) return null
+    const user = await response.json<{ id: string; email?: string; email_confirmed_at?: string; is_anonymous?: boolean; app_metadata?: { staff?: boolean; superstaff?: boolean } }>()
+    // Only Supabase administrators can set app_metadata. Never trust user_metadata.
+    if (!user.id || !user.email_confirmed_at || user.is_anonymous || user.app_metadata?.staff !== true) return null
+    return { id: user.id, superstaff: user.app_metadata.superstaff === true && user.email?.toLowerCase() === 'root@example.test' }
   } catch {
-    return false
+    return undefined
   }
+}
+
+export async function revokeStaffSession(env: SupabaseCredentials, token: string) {
+  const url = new URL('/auth/v1/logout?scope=local', env.SUPABASE_URL)
+  if (url.protocol !== 'https:') return
+  await fetch(url, {
+    method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(5000),
+    headers: { apikey: env.SUPABASE_SECRET_KEY, Authorization: 'Bearer ' + token },
+  })
 }

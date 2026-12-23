@@ -4,7 +4,7 @@ Send an empty POST to `https://box.demo.helpbox.live/calls` once when a passenge
 
 Opening the API host in a browser redirects to `https://demo.helpbox.live/`.
 
-A 201 response contains three strings. Use `url` and `token` to connect with the LiveKit SDK. The `id` is the UUID for the call. The call appears in the staff queue once the kiosk connects. Enable the microphone and camera with the passenger’s consent. Disconnect from LiveKit when the passenger ends the call.
+A 201 response contains three strings. Use `url` and `token` to connect with the LiveKit SDK. The `id` is the UUID for the call. The call appears in the staff queue as soon as it is created, before the kiosk connects and before the passenger allows the microphone and camera. Enable those devices with the passenger’s consent. Disconnect from LiveKit when the passenger ends the call.
 
 Keep the token in memory and out of logs. The backend issues it for ten minutes. A 503 response means the service is unavailable. Offer a retry. Each successful request creates a fresh session.
 

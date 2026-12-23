@@ -1,7 +1,7 @@
 import { callStatus, roomService } from '../../clients/backend/src/queue.ts'
 import { urls } from './config.ts'
 
-const bucket = 'helpbox-demo-documents'
+const bucket = 'calls'
 const extensions = new Map([
   ['image/png', 'png'], ['image/jpeg', 'jpg'], ['image/webp', 'webp'], ['application/pdf', 'pdf'],
 ])

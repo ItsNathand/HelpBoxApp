@@ -1,0 +1,98 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { AccessToken, RoomServiceClient } from 'livekit-server-sdk'
+import demo from '../integrations/demo/worker.ts'
+import { reconcileDemoCalls } from '../clients/backend/src/call-history.ts'
+import { urls } from '../integrations/demo/config.ts'
+
+const room = 'helpbox-demo-' + crypto.randomUUID()
+const env = {
+  LIVEKIT_URL: 'wss://calls.invalid', LIVEKIT_API_KEY: 'test', LIVEKIT_API_SECRET: 'test-secret-at-least-32-characters-long',
+  SUPABASE_URL: 'https://storage.invalid', SUPABASE_SECRET_KEY: 'server-key', AGENT_URL: urls.staff,
+} as Env & { AGENT_URL: string, ASSETS: { fetch(request: Request): Promise<Response> } }
+
+test('a demo call is saved before issuing a token, with the same room on retries', async t => {
+  t.mock.method(RoomServiceClient.prototype, 'createRoom', async () => ({ creationTimeMs: 1234000n }))
+  const ids: string[] = []
+  const write = t.mock.method(globalThis, 'fetch', async (url, init) => {
+    assert.equal(String(url), env.SUPABASE_URL + '/rest/v1/rpc/save_demo_call')
+    assert.equal(new Headers(init.headers).get('apikey'), 'server-key')
+    const data = JSON.parse(init.body)
+    assert.equal(data.p_started_at, new Date(1234000).toISOString())
+    assert.equal(data.p_user, null)
+    ids.push(data.p_room)
+    return new Response(null, { status: ids.length === 2 ? 204 : 503 })
+  })
+  const start = () => demo.fetch(new Request(urls.client + '/token', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
+  }), env, {} as ExecutionContext)
+  const first = await start()
+  assert.equal(first.status, 201)
+  const { room_name } = await first.json()
+  assert.deepEqual(ids, [room_name, room_name])
+  const failed = await start()
+  assert.equal(failed.status, 503)
+  assert.equal((await failed.json()).participant_token, undefined)
+  assert.equal(write.mock.callCount(), 4)
+})
+
+test('agent assignment uses Supabase identity and explicit hang-ups only end the signed room', async t => {
+  let metadata = ''
+  let assigned = false
+  t.mock.method(RoomServiceClient.prototype, 'listRooms', async () => [
+    { name: room, creationTimeMs: BigInt(Date.now() - 15000), numParticipants: 1, metadata },
+  ])
+  t.mock.method(RoomServiceClient.prototype, 'listParticipants', async () => assigned
+    ? [{ attributes: { role: 'client' } }, { attributes: { role: 'agent' } }]
+    : [{ attributes: { role: 'client' } }])
+  const agent = crypto.randomUUID()
+  const writes: [string, Record<string, unknown>][] = []
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    if (String(url).endsWith('/auth/v1/user')) return Response.json({ id: agent, email_confirmed_at: '2026-01-01', app_metadata: { staff: true } })
+    writes.push([new URL(url).pathname, JSON.parse(init.body)])
+    return new Response(null, { status: 204 })
+  })
+  t.mock.method(RoomServiceClient.prototype, 'updateRoomMetadata', async () => ({}))
+  const join = (answer: boolean) => demo.fetch(new Request(urls.staff + '/token', {
+    method: 'POST', headers: { Origin: urls.staff, Cookie: '__Host-helpbox-staff=test', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ role: 'agent', room_name: room, answer, agent_id: crypto.randomUUID() }),
+  }), env, {} as ExecutionContext)
+  metadata = 'ended:' + Date.now()
+  assert.equal((await join(true)).status, 409)
+  assert.equal((await join(false)).status, 400)
+  metadata = ''
+  assigned = true
+  assert.equal((await join(true)).status, 409)
+  assert.equal((await join(false)).status, 400)
+  assert.equal(writes.length, 0)
+  assigned = false
+  assert.equal((await join(true)).status, 201)
+  assert.equal(writes[0][1].p_user, agent)
+  const token = new AccessToken(env.LIVEKIT_API_KEY, env.LIVEKIT_API_SECRET, { identity: 'test' })
+  token.addGrant({ roomJoin: true, room })
+  const auth = 'Bearer ' + await token.toJwt()
+  const ctx = {} as ExecutionContext
+  const leave = (query: string) => demo.fetch(new Request(urls.client + '/call-departure' + query, {
+    method: 'POST', headers: { Authorization: auth },
+  }), env, ctx)
+  await leave('')
+  assert.equal(writes.length, 1)
+  assert.equal((await leave('?ended=1')).status, 204)
+  assert.equal(writes[1][0], '/rest/v1/rpc/end_demo_calls')
+  assert.deepEqual(writes[1][1].p_rooms, [room])
+})
+
+test('reconciliation ignores other integrations and never closes calls on a LiveKit outage', async t => {
+  const list = t.mock.method(RoomServiceClient.prototype, 'listRooms', async () => [
+    { name: room }, { name: 'other' }, { name: 'helpbox-demo-ended', metadata: 'ended:123' },
+  ])
+  const write = t.mock.method(globalThis, 'fetch', async (url, init) => {
+    assert.equal(String(url), env.SUPABASE_URL + '/rest/v1/rpc/reconcile_demo_calls')
+    assert.deepEqual(JSON.parse(init.body).p_active, [room])
+    return new Response(null, { status: 204 })
+  })
+  await reconcileDemoCalls(env)
+  list.mock.mockImplementation(async () => { throw Error('offline') })
+  await assert.rejects(reconcileDemoCalls(env), /offline/)
+  assert.equal(write.mock.callCount(), 1)
+})

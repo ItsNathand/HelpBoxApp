@@ -3,33 +3,31 @@ import type { FormEvent } from 'react'
 import { config } from '../../webclient/src/config.ts'
 import { t } from '../../webclient/src/labels.ts'
 import StaffLogin from '../../webclient/src/StaffLogin.tsx'
-import { signInWithPassword, isValidSession, endStaffSession } from '../../webclient/src/supabase-auth.ts'
+import { signInWithPassword, demoSession, endStaffSession, isValidSession } from '../../webclient/src/supabase-auth.ts'
+import { armPendingRing } from './pending-ring.ts'
 
-export const localTestAccessToken = 'local-staff-test'
-
-export default function StaffAuth({ onSuccess, onBack }: { onSuccess: (accessToken: string) => void, onBack: () => void }) {
+export default function StaffAuth({ onSuccess, onBack }: { onSuccess: (accessToken?: string) => void, onBack: () => void }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const localTestLogin = import.meta.env.DEV
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (config.demoStaff) armPendingRing()
     setBusy(true)
     setError('')
     try {
-      if (localTestLogin && email.trim().toLowerCase() === 'root' && password === 'root') {
-        onSuccess(localTestAccessToken)
-        return
-      }
       const token = await signInWithPassword(email.trim(), password)
-      if (config.demoStaff && !await isValidSession(token)) {
+      const approved = config.demoStaff
+        ? await demoSession('POST', token).catch(() => false)
+        : await isValidSession(token)
+      if (!approved) {
         endStaffSession(token)
         setError(t.staffAuthUnverified)
         return
       }
-      onSuccess(token)
+      onSuccess(config.demoStaff ? undefined : token)
     } catch {
       setError(t.staffAuthInvalid)
     } finally {
@@ -39,9 +37,9 @@ export default function StaffAuth({ onSuccess, onBack }: { onSuccess: (accessTok
 
   const form = <form className="staff-auth-form" onSubmit={submit}>
     <label className="staff-auth-label">
-      {localTestLogin ? t.staffEmailOrTestUsername : t.staffEmail}
-      <input aria-invalid={Boolean(error)} aria-describedby="staff-auth-error" type={localTestLogin ? 'text' : 'email'}
-        autoComplete={localTestLogin ? 'username' : 'email'} placeholder={config.demoStaff ? t.staffEmailPlaceholder : undefined}
+      {t.staffEmail}
+      <input aria-invalid={Boolean(error)} aria-describedby="staff-auth-error" type="email"
+        autoComplete="email" placeholder={config.demoStaff ? t.staffEmailPlaceholder : undefined}
         autoCapitalize="none" autoFocus required value={email}
         onChange={(event) => { setEmail(event.target.value); setError('') }} />
     </label>

@@ -3,27 +3,28 @@ import { download, useCallFiles } from '../../webclient/src/call/use-call-files.
 import { callTitle } from './call-title.ts'
 import Documents from './Documents.tsx'
 import { useState } from 'react'
-import { TrackToggle, VideoTrack } from '@livekit/components-react'
-import { Track } from 'livekit-client'
+import { VideoTrack } from '@livekit/components-react'
 import { useCall } from '../../webclient/src/call/use-call.ts'
 import type { CallScreenProps } from '../../webclient/src/call/CallRoom.tsx'
 import VideoStage from '../../webclient/src/call/VideoStage.tsx'
-import InvitePanel from '../../webclient/src/call/InvitePanel.tsx'
 import { t } from '../../webclient/src/labels.ts'
 
-export default function DemoCall({ room, role, leave, participantToken }: CallScreenProps) {
-  const call = useCall(room, role)
+export default function DemoCall({ room, role, leave, autoStartMedia, participantToken }: CallScreenProps) {
+  const call = useCall(room, role, autoStartMedia)
   const french = navigator.language.startsWith('fr')
-  const toggle = { disabled: !call.ready, onDeviceError: call.onDeviceError }
+  const mediaLabel = call.mediaActive ? t.disableCameraAndMic : t.enableCameraAndMic
 
   const transfer = useCallFiles('client', true, participantToken, call.ready)
+  const connected = call.ready && call.hasPeers
+  const status = connected ? (french ? 'En cours' : 'In progress')
+    : call.ready ? (french ? 'En attente du voyageur' : 'Waiting for passenger') : call.status
   const [notes, setNotes] = useState('')
 
   return <section className="desk-call">
     <div className="desk-call-heading">
-      <h1>{callTitle(room).replace(' ', ' #')}</h1>
-      <span className="desk-state" role="status" data-connected={call.ready && call.hasPeers}>
-        {call.ready ? call.hasPeers ? t.online : french ? 'En attente' : 'Waiting' : call.status}
+      <h1 className="desk-sr">{callTitle(room)}</h1>
+      <span className="desk-state" title={callTitle(room)} role="status" data-connected={connected}>
+        {status}
       </span>
     </div>
     <div id="video" className="desk-stage">
@@ -31,16 +32,18 @@ export default function DemoCall({ room, role, leave, participantToken }: CallSc
         <div className="desk-passenger">
           <svg viewBox="0 0 24 24"><circle cx="10" cy="7" r="4"/><path d="M2 21v-2q0-5 8-5t8 5v2M17 3q7 4 0 8m2 4q4 1 4 6"/></svg>
           <strong>{french ? 'Voyageur' : 'Passenger'}</strong>
-          <span role="status">{call.hasPeers ? (french ? 'Caméra désactivée' : 'Camera is off') : call.status}</span>
+          <span role="status">{connected ? (french ? 'Caméra désactivée' : 'Camera is off') : status}</span>
         </div>
       </VideoStage>
       <div className="desk-self">
         {call.localVideo ? <VideoTrack trackRef={call.localVideo} playsInline muted /> :
           <Icon name="Camera" />}
-      </div>
-      <div className="desk-devices">
-        <TrackToggle {...toggle} source={Track.Source.Microphone} aria-label={call.isMicrophoneEnabled ? t.micOff : t.micOn} showIcon={false}><Icon name={call.isMicrophoneEnabled ? "Microphone" : "Microphone off"} /></TrackToggle>
-        <TrackToggle {...toggle} source={Track.Source.Camera} aria-label={call.isCameraEnabled ? t.camOff : t.camOn} showIcon={false}><Icon name={call.isCameraEnabled ? "Camera" : "Camera off"} /></TrackToggle>
+        <button className="desk-devices" type="button" aria-label={mediaLabel} title={mediaLabel}
+          aria-pressed={call.mediaActive} aria-busy={call.requestingMedia}
+          disabled={call.requestingMedia || (!call.ready && !call.mediaActive)} onClick={call.toggleCameraAndMic}>
+          <span><Icon name={call.mediaActive ? 'Microphone' : 'Microphone off'} /></span>
+          <span><Icon name={call.mediaActive ? 'Camera' : 'Camera off'} /></span>
+        </button>
       </div>
     </div>
     <aside>
@@ -52,9 +55,8 @@ export default function DemoCall({ room, role, leave, participantToken }: CallSc
       </button>}
     </aside>
     <footer>
-      <button className="desk-end" onClick={leave}><Icon name="Leave call" />{call.hasPeers ? (french ? 'Raccrocher' : 'End call') : (french ? 'Annuler' : 'Cancel')}</button>
+      <button className="desk-end" onClick={leave}><Icon name="Leave call" />{french ? 'Raccrocher' : 'End call'}</button>
     </footer>
-    {!call.hasPeers && <InvitePanel call={call} />}
     <p role="status">{call.notice}</p>
   </section>
 }

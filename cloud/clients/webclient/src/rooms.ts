@@ -4,7 +4,7 @@ export const defaultRoomPrefix = 'helpbox-test-'
 
 const uuidPattern = '[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}'
 const uuid = new RegExp(`^${uuidPattern}$`)
-const callPath = new RegExp(`^/(?:agent/)?call/(${uuidPattern})/?$`, 'i')
+const callPath = new RegExp(`^/(?:(?:fr|es|de|pl)/)?(?:agent/)?call/(${uuidPattern})/?$`, 'i')
 
 export function createRoomCodec(prefix: string) {
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*-$/.test(prefix)) throw new Error('Invalid room prefix')

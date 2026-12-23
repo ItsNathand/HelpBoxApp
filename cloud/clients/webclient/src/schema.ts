@@ -1,6 +1,6 @@
 import type { LabelOverrides, Locale } from './translations.ts'
 
-export interface LocalizedUrl { en: string; fr: string }
+export interface LocalizedUrl { en: string; fr: string; es?: string; de?: string; pl?: string }
 export interface AppUrls { client: string; staff: string }
 
 export interface AppConfig {

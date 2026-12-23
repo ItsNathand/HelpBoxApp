@@ -10,7 +10,7 @@ body { min-height: 100svh; margin: 0; }
 button, input { font: inherit; }
 button { cursor: pointer; touch-action: manipulation; }
 button:disabled { opacity: .5; cursor: default; }
-button:active:not(:disabled) { transform: translateY(1px); }
+header :is(button, a) { -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 3px solid #6b95d0; outline-offset: 4px; }
 .app {
   display: flex;

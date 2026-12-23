@@ -1,26 +1,33 @@
+import { management } from './management.ts'
+import { endDemoCall, reconcileDemoCalls } from '../../clients/backend/src/call-history.ts'
 import { TokenVerifier } from 'livekit-server-sdk'
 import { callNotFound } from './staff-not-found.ts'
 import { callStatus, roomService } from '../../clients/backend/src/queue.ts'
 import { documents } from './documents.ts'
 import { boxApi } from './box.ts'
 import { createIntegrationWorker } from '../worker.ts'
+import { languageFromPath, stripLanguagePrefix } from '../../clients/webclient/src/language.ts'
 import { createRoomCodec } from '../../clients/webclient/src/rooms.ts'
 import { roomPrefix, urls } from './config.ts'
 
-// SHA-256 of the two Supabase IDs that predate staff roles.
-// New agents need app_metadata.staff = true. Explicit false revokes access.
-const existingStaff = [
-  '27e1f154bce7d8ecaf121b5452aaa6577aa93fb02c521624e42a7edcb378af34',
-  'd648f33b26a20d70efe7bb744b93db5b1d768b77093b5847adb0acfe14b35c0b',
-]
-
-const integration = createIntegrationWorker(roomPrefix, existingStaff)
+const integration = createIntegrationWorker(roomPrefix, { origin: urls.staff })
 const rooms = createRoomCodec(roomPrefix)
 
 export default {
+  async scheduled(_event: ScheduledController, env: Env) {
+    await reconcileDemoCalls(env)
+  },
+
   async fetch(...args: Parameters<typeof integration.fetch>) {
     const [request, env, ctx] = args
     const url = new URL(request.url)
+    if ((url.origin === urls.staff || url.origin === urls.client) && /^\/(manage|waiting-ads)(\/|$)/.test(url.pathname)) {
+      return management(request, env, url).catch(reason => {
+        const code = /^Management API (\d+)$/.exec(reason?.message)?.[1] || (reason instanceof SyntaxError ? 'invalid-json' : reason instanceof TypeError ? 'fetch' : 'unavailable')
+        console.error('Demo management unavailable', code)
+        return new Response(null, { status: 503, headers: { 'X-Upstream-Status': code } })
+      })
+    }
     if ((url.pathname === '/documents' || (url.pathname === '/call-departure' && request.method === 'POST'))
       && (url.origin === urls.client || url.origin === urls.staff)) {
       const token = request.headers.get('Authorization')?.match(/^Bearer (.+)$/)?.[1]
@@ -35,7 +42,16 @@ export default {
       // Only a call participant can mark departure. Visiting an invitation
       // does not modify the room or reset the grace period.
       const action = url.searchParams.get('ended') === '1' ? 'ended' : 'departed'
-      await roomService(env).updateRoomMetadata(room, action + ':' + Date.now())
+      const now = Date.now()
+      await roomService(env).updateRoomMetadata(room, action + ':' + now)
+      if (action === 'ended') {
+        try {
+          await endDemoCall(env, room, now)
+        } catch {
+          // Scheduled reconciliation will close this room if the write failed.
+          return new Response(null, { status: 503 })
+        }
+      }
       return new Response(null, { status: 204 })
     }
     if (url.origin === urls.staff && ['GET', 'HEAD'].includes(request.method)
@@ -45,8 +61,9 @@ export default {
       try {
         if (!(await callStatus(env, room, true)).active) return callNotFound(request, 'staff')
       } catch {
-        // Let the staff app retry if the call service is temporarily unavailable.
+        // The queue can retry if the call service is temporarily unavailable.
       }
+      return Response.redirect(urls.staff + '/', 302)
     }
     if (url.hostname === 'box.demo.helpbox.live') {
       if (request.method === 'GET' || request.method === 'HEAD') {
@@ -68,12 +85,35 @@ export default {
       return integration.fetch(...args)
     }
 
-    const home = new URL('/', urls.client)
-    const call = url.pathname.startsWith('/call/') && rooms.fromUrl(new URL(url.pathname, home))
-    const isCallPath = /^\/call(?:\/|$)/.test(url.pathname)
-    const unavailableCall = () => callNotFound(request, 'client')
+    const language = languageFromPath(url.pathname)
+    const logical = stripLanguagePrefix(url.pathname)
+    const home = new URL(language ? '/' + language : '/', urls.client)
+    if (!language && !url.search) {
+      const preferred = request.headers.get('Accept-Language') ?? ''
+      const redirectLanguage = /^fr\b/i.test(preferred) ? 'fr'
+        : /^es\b/i.test(preferred) ? 'es'
+        : /^de\b/i.test(preferred) ? 'de'
+        : /^pl\b/i.test(preferred) ? 'pl' : ''
+      if (redirectLanguage && (['/', '/about', '/terms', '/help'].includes(logical) || /^\/call(?:\/|$)/.test(logical))) {
+        const target = logical === '/' ? '/' + redirectLanguage : '/' + redirectLanguage + logical
+        return Response.redirect(new URL(target, urls.client).href, 302)
+      }
+    }
+    const call = logical.startsWith('/call/') && rooms.fromUrl(new URL(url.pathname, home))
+    const isCallPath = /^\/call(?:\/|$)/.test(logical)
+    const unavailableCall = async () => {
+      // Render expired invitations in the same shell without attempting to join.
+      const fallback = callNotFound(request, 'client')
+      if (request.method === 'HEAD') return fallback
+      const asset = await env.ASSETS.fetch(new Request(new URL('/client/', home)))
+      const html = await asset.text()
+      if (!asset.ok || !html.includes('<div id="root">')) return fallback
+      return new Response(html.replace('<div id="root">', '<div id="root" data-missing-call>'), {
+        status: 404, headers: fallback.headers,
+      })
+    }
     if (isCallPath && !call) return unavailableCall()
-    if (!call && (url.pathname !== '/' || url.search)) return Response.redirect(home.href, 302)
+    if (!call && (!['/', '/about', '/terms', '/help'].includes(logical) || url.search)) return Response.redirect(home.href, 302)
     if (call) {
       try {
         const status = await callStatus(env, call, true)

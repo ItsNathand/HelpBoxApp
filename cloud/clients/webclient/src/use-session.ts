@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { FormEvent, MouseEvent } from 'react'
 import { flushSync } from 'react-dom'
+import { anySignal, timeoutSignal } from './abort-signal.ts'
 import { armConnectionChime, releaseConnectionChime } from './call/connection-chime.ts'
 import { callUrl, rooms } from './call-url.ts'
 import { config } from './config.ts'
-import { t } from './labels.ts'
+import { locale, t } from './labels.ts'
+import { stripLanguagePrefix, withLanguagePrefix } from './language.ts'
 import { parseSession } from './session.ts'
 import type { CallResult, Session } from './session.ts'
 import type { CallRole } from './rooms.ts'
@@ -13,27 +15,76 @@ type ViewTransitionDocument = Document & {
   startViewTransition?: (update: () => void) => unknown
 }
 
-function updateScreen(update: () => void) {
+function updateScreen(update: () => void, animate = !config.demoClient && !config.demoStaff) {
   const startViewTransition = (document as ViewTransitionDocument).startViewTransition
-  if (!startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (!animate || !startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
     update()
     return
   }
   startViewTransition.call(document, () => flushSync(update))
 }
 
-export function useSession(role: CallRole, accessToken?: string) {
+export function useSession(role: CallRole, accessToken?: string, onExpired?: () => void) {
   const isAgent = role === 'agent'
-  const [invitedRoom] = useState(() => rooms.fromUrl(new URL(location.href)))
+  const missingCall = config.demoClient && !isAgent && document.getElementById('root')?.hasAttribute('data-missing-call')
+  const [invitedRoom] = useState(() => missingCall ? '' : rooms.fromUrl(new URL(location.href)))
   const [session, setSession] = useState<Session | null>(null)
   const [mode, setMode] = useState<'start' | 'join'>(isAgent || invitedRoom ? 'join' : 'start')
+  const [pagePath, setPagePath] = useState(() => missingCall ? '/missing' : config.demoClient && !isAgent ? stripLanguagePrefix(location.pathname) : '/')
   const [code, setCode] = useState(invitedRoom)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [endedRoom, setEndedRoom] = useState('')
+  useEffect(() => {
+    if (!config.demoStaff || message !== t.callEndedTitle) return
+    const timeout = window.setTimeout(() => setMessage(''), 5000)
+    return () => window.clearTimeout(timeout)
+  }, [message])
   const [completionMs, setCompletionMs] = useState(30_000)
   const [leavePrompt, setLeavePrompt] = useState(false)
   const pending = useRef<AbortController | null>(null)
   const activeSession = useRef<Session | null>(null)
+
+  const showPage = useCallback((path: string) => {
+    updateScreen(() => {
+      setPagePath(path)
+      setCode('')
+      setMode('start')
+      setMessage('')
+      window.scrollTo(0, 0)
+    }, true)
+  }, [])
+
+  // Keep the room URL on refresh. The reader occupies one history entry
+  // so Back dismisses it without disconnecting LiveKit.
+  const returnToCall = useCallback(() => {
+    if (activeSession.current && history.state?.reader) history.back()
+  }, [])
+
+  function navigate(event: MouseEvent<HTMLAnchorElement>) {
+    if (!config.demoClient || isAgent || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    const path = stripLanguagePrefix(event.currentTarget.pathname)
+    const browserPath = withLanguagePrefix(path)
+    if (busy) return
+    if (session) {
+      if (path === '/about' || path === '/terms') {
+        const state = { inCall: true, reader: path }
+        if (history.state?.reader) history.replaceState(state, '')
+        else history.pushState(state, '')
+        showPage(path)
+      } else returnToCall()
+      return
+    }
+    if (location.pathname !== browserPath) {
+      if (pagePath === '/missing' || stripLanguagePrefix(location.pathname).startsWith('/call/')) {
+        history.replaceState(null, '', withLanguagePrefix('/'))
+      }
+      if (location.pathname !== browserPath) history.pushState(null, '', browserPath)
+    }
+    if (path === pagePath && !message) window.scrollTo(0, 0)
+    else showPage(path)
+  }
 
   const promptOnRefresh = useCallback((event: BeforeUnloadEvent) => {
     if (!activeSession.current || isAgent) return
@@ -41,19 +92,36 @@ export function useSession(role: CallRole, accessToken?: string) {
     event.returnValue = ''
   }, [isAgent])
 
+  // The token supplied at join expires during longer calls.
+  const refreshToken = useCallback((token: string) => {
+    if (activeSession.current) activeSession.current = { ...activeSession.current, participant_token: token }
+  }, [])
+
   const recordDeparture = useCallback((ended = false) => {
     const current = activeSession.current
     if (!current || !(config.demoClient || config.demoStaff)) return
-    void fetch(ended ? '/call-departure?ended=1' : '/call-departure', {
-      method: 'POST', keepalive: true,
+    return fetch(ended ? '/call-departure?ended=1' : '/call-departure', {
+      method: 'POST', keepalive: true, signal: timeoutSignal(12000),
       headers: { Authorization: 'Bearer ' + current.participant_token },
-    }).catch(() => { /* LiveKit still cleans up the room after disconnection. */ })
+    }).then(response => response.ok, () => false)
   }, [])
 
   useEffect(() => {
-    const onPageHide = () => recordDeparture()
+    const onPageHide = () => { void recordDeparture() }
     const onPopState = () => {
-      if (!activeSession.current) return
+      if (!activeSession.current) {
+        const path = stripLanguagePrefix(location.pathname)
+        if (config.demoClient && !isAgent && !pending.current && ['/', '/about', '/terms', '/help'].includes(path)) {
+          showPage(path)
+        }
+        return
+      }
+      if (config.demoClient && !isAgent && history.state?.inCall &&
+          location.pathname === callUrl(activeSession.current.room_name, role).pathname) {
+        const reader = history.state.reader
+        showPage(reader === '/about' || reader === '/terms' ? reader : '/')
+        return
+      }
       setLeavePrompt(true)
       history.pushState({ inCall: true }, '', callUrl(activeSession.current.room_name, role).pathname)
     }
@@ -67,10 +135,14 @@ export function useSession(role: CallRole, accessToken?: string) {
       pending.current?.abort()
       releaseConnectionChime()
     }
-  }, [role, recordDeparture, promptOnRefresh])
+  }, [role, recordDeparture, promptOnRefresh, isAgent, showPage])
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (pagePath === '/missing') {
+      history.replaceState(null, '', withLanguagePrefix('/'))
+      setPagePath('/')
+    }
     return connect(code)
   }
 
@@ -89,7 +161,7 @@ export function useSession(role: CallRole, accessToken?: string) {
     try {
       const response = await fetch('/token', {
         method: 'POST', cache: 'no-store',
-        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
+        signal: anySignal([controller.signal, timeoutSignal(20000)]),
         headers: {
           'Content-Type': 'application/json',
           ...(isAgent && accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
@@ -104,6 +176,10 @@ export function useSession(role: CallRole, accessToken?: string) {
       })
       if (!response.ok) {
         releaseConnectionChime()
+        if (response.status === 401 && isAgent && onExpired) {
+          onExpired()
+          return
+        }
         if (config.demoClient && response.status === 410) {
           const { remainingMs } = await response.json()
           if (remainingMs > 0) {
@@ -111,13 +187,18 @@ export function useSession(role: CallRole, accessToken?: string) {
             setMode('start')
             setMessage(t.ended)
           } else {
-            // Revalidate the invitation if it expired between navigation and joining.
-            window.location.replace(location.pathname)
+            setMode('start')
+            setCode('')
+            setPagePath('/missing')
           }
           return
         }
         if (response.status === 409) {
-          setMessage(navigator.language.startsWith('fr') ? 'Cet appel n’est plus disponible.' : 'This call is no longer available.')
+          setMessage(locale === 'fr' ? 'Cet appel n’est plus disponible.'
+            : locale === 'es' ? 'Esta llamada ya no está disponible.'
+            : locale === 'de' ? 'Dieser Anruf ist nicht mehr verfügbar.'
+            : locale === 'pl' ? 'Ta rozmowa nie jest już dostępna.'
+            : 'This call is no longer available.')
           return
         }
         setMessage(response.status === 400 ? t.invalid : response.status === 401 && isAgent
@@ -132,8 +213,10 @@ export function useSession(role: CallRole, accessToken?: string) {
       activeSession.current = result
       // Keep the demo loader on screen while the lazy call bundle loads.
       // A deferred view transition would clear busy before mounting the fallback.
-      if (config.demoClient && !isAgent) setSession(result)
-      else updateScreen(() => setSession(result))
+      if (config.demoClient && !isAgent) {
+        setPagePath('/')
+        setSession(result)
+      } else updateScreen(() => setSession(result))
     } catch {
       if (!controller.signal.aborted) {
         releaseConnectionChime()
@@ -143,7 +226,7 @@ export function useSession(role: CallRole, accessToken?: string) {
       if (pending.current === controller) pending.current = null
       if (!controller.signal.aborted) setBusy(false)
     }
-  }, [accessToken, isAgent, mode, role])
+  }, [accessToken, isAgent, mode, role, onExpired])
 
   useEffect(() => {
     if (!config.demoClient || isAgent || !invitedRoom || mode !== 'join') return
@@ -153,28 +236,48 @@ export function useSession(role: CallRole, accessToken?: string) {
   }, [connect, invitedRoom, isAgent, mode])
 
   const finish = useCallback((result: CallResult, peerLeft = false) => {
-    if (!activeSession.current) return
+    const current = activeSession.current
+    if (!current) return
     if (!peerLeft) recordDeparture(result === 'ended')
     setLeavePrompt(false)
     activeSession.current = null
     releaseConnectionChime()
     updateScreen(() => {
       setSession(null)
-      setCode(result === 'failed' ? session?.room_name || '' : '')
+      setPagePath('/')
+      if (config.demoClient) window.scrollTo(0, 0)
+      if (config.demoStaff && result === 'ended') setEndedRoom(current.room_name)
+      setCode(result === 'failed' ? current.room_name : '')
       setMode(isAgent || result === 'failed' ? 'join' : 'start')
       setCompletionMs(30_000)
-      setMessage(t[result])
+      setMessage(config.demoStaff && result === 'ended' ? t.callEndedTitle : t[result])
       // A retry uses the same room, so refreshing must keep its invitation.
-      if (!(config.demoClient && result === 'failed')) history.replaceState(null, '', '/')
+      if (!(config.demoClient && result === 'failed')) history.replaceState(null, '', withLanguagePrefix('/'))
     })
-  }, [isAgent, session, recordDeparture])
+  }, [isAgent, recordDeparture])
+
+  const returnHome = useCallback(() => {
+    history.replaceState(null, '', withLanguagePrefix('/'))
+    showPage('/')
+  }, [showPage])
 
   function toggleMode() {
     updateScreen(() => {
       setMode(mode === 'start' ? 'join' : 'start')
-      if (mode === 'join') history.replaceState(null, '', '/')
+      if (mode === 'join') history.replaceState(null, '', withLanguagePrefix('/'))
       setMessage('')
     })
+  }
+
+  async function endStaffCall() {
+    const current = activeSession.current
+    if (!current || !config.demoStaff || !isAgent) return false
+    const saved = await recordDeparture(true)
+    if (activeSession.current?.room_name !== current.room_name) return true
+    if (!saved) return false
+    // The server already notified the passenger. Don't send another departure.
+    finish('ended', true)
+    return true
   }
 
   function stayOnCall() {
@@ -185,7 +288,8 @@ export function useSession(role: CallRole, accessToken?: string) {
     finish('ended')
   }
 
-  return { session, completionMs, mode, code, busy, message, leavePrompt, stayOnCall, cancelCall, setCode, submit, answer: (room: string) => connect(room, true), finish, toggleMode }
+  return { endedRoom, refreshToken, requestEnd: () => setLeavePrompt(true), endStaffCall, clearMessage: () => setMessage(''),
+    session, pagePath, navigate, returnToCall, returnHome, completionMs, mode, code, busy, message, leavePrompt, stayOnCall, cancelCall, setCode, submit, answer: (room: string) => connect(room, true), finish, toggleMode }
 }
 
 export type SessionController = ReturnType<typeof useSession>

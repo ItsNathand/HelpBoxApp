@@ -53,7 +53,16 @@ function WaitingAds({ ads }: { ads: NonNullable<typeof config.waitingAds> }) {
 }
 
 function WaitingContent() {
-  if (config.waitingAds?.length) return <WaitingAds ads={config.waitingAds} />
+  const [ads, setAds] = useState(config.demoClient ? undefined : config.waitingAds)
+  useEffect(() => {
+    if (!config.demoClient) return
+    const controller = new AbortController()
+    fetch('/waiting-ads', { signal: controller.signal }).then(async r => {
+      if (r.ok) setAds(await r.json())
+    }).catch(() => {})
+    return () => controller.abort()
+  }, [])
+  if (ads?.length) return <WaitingAds ads={ads} />
   if (config.waitingImage) return <figure className="waiting-promo">
     <figcaption>{t.advertisement}</figcaption>
     <img className="waiting-ad" src={config.waitingImage} alt={t.advertisement} />
@@ -65,7 +74,18 @@ function WaitingContent() {
   return <div className="video-placeholder"><Phone /><h2>{t.waitingAgent}</h2><p>{t.waitingVideoNote}</p></div>
 }
 
-function ClientCall({ room, role, leave, participantToken, elapsedMs = 0 }: CallScreenProps) {
+function UploadConfirmation() {
+  const [visible, setVisible] = useState(true)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setVisible(false), 1600)
+    return () => window.clearTimeout(timer)
+  }, [])
+  return visible && <div className="upload-confirmation" role="status">
+    <div><Icon name="Call complete" />{t.fileAdded}</div>
+  </div>
+}
+
+function ClientCall({ room, role, leave, onAgentConnected, participantToken, elapsedMs = 0 }: CallScreenProps) {
   const call = useCall(room, role)
   const [agent] = useRemoteParticipants()
   const connected = call.ready && call.hasPeers && (!config.demoClient || agent?.attributes.role === 'agent')
@@ -78,10 +98,11 @@ function ClientCall({ room, role, leave, participantToken, elapsedMs = 0 }: Call
   const chimePlayed = useRef(false)
 
   useEffect(() => {
-    if (!config.connectionChime || chimePlayed.current || !connected) return
+    if (chimePlayed.current || !connected) return
     chimePlayed.current = true
-    playConnectionChime(connected)
-  }, [connected])
+    onAgentConnected?.()
+    if (config.connectionChime) playConnectionChime(connected)
+  }, [connected, onAgentConnected])
 
   useEffect(() => {
     if (demo || connected || timedOut) return
@@ -107,7 +128,7 @@ function ClientCall({ room, role, leave, participantToken, elapsedMs = 0 }: Call
         {connected ? <span>{t.service}</span> :
           <WaitTimer started={started} duration={waitDuration} live={Boolean(demo || waitElapsed)} />}
       </div>
-      {connected ? <span className="call-badge online" role="status">{badge}</span> :
+      {connected || demo ? <span className={connected ? 'call-badge online' : 'call-badge'} role="status">{badge}</span> :
         <details className="client-invite">
           <summary className="call-badge" aria-label={call.inviteTitle} title={call.inviteTitle}>{badge}</summary>
           <div className="invite-actions">
@@ -145,11 +166,10 @@ function ClientCall({ room, role, leave, participantToken, elapsedMs = 0 }: Call
       </div>
       {demo && <div className="upload-list" role="status">
         {transfer.message && <span>{transfer.message}</span>}
-        {transfer.uploads.map((name, i) => <span key={i} title={name}>
-          <Icon name="Call complete" /><b>{name}</b>
-        </span>)}
+        {transfer.uploads.map((name, i) => <span key={i} title={name}><b>{name}</b></span>)}
       </div>}
     </div>
+    {demo && transfer.uploads.length > 0 && <UploadConfirmation key={transfer.uploads.length} />}
     {!demo && <StartAudio className="start-audio small-button" label={t.audio} />}
     <p className={demo && call.notice === t.device ? 'media-warning' : 'call-announcement'} role="status">{call.notice}</p>
     <button type="button" className="standalone-leave" onClick={leave}>
