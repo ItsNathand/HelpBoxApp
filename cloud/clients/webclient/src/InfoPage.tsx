@@ -38,7 +38,7 @@ const terms = {
 
 const aboutTitle = { en: 'About HelpBox', fr: 'À propos de HelpBox', pl: 'O HelpBox', es: 'Acerca de HelpBox', de: 'Über HelpBox' }
 const introduction = {
-  en: ['Video help for passengers', 'HelpBox connects you with an agent by video from your phone or a kiosk at a station or airport.', 'Learn More', 'Return to call'],
+  en: ['Video help for passengers', 'HelpBox connects you with an agent by video from your phone or a kiosk at a station or airport.', 'Learn more', 'Return to call'],
   fr: ['Une aide en vidéo pour les voyageurs', 'HelpBox vous met en relation avec un conseiller en vidéo depuis votre téléphone ou une borne en gare ou à l’aéroport.', 'En savoir plus', 'Retour à l’appel'],
   pl: ['Pomoc wideo dla podróżnych', 'HelpBox umożliwia rozmowę wideo z konsultantem przez telefon lub kiosk na dworcu albo lotnisku.', 'Dowiedz się więcej', 'Wróć do rozmowy'],
   es: ['Ayuda en vídeo para viajeros', 'HelpBox le conecta por vídeo con un agente desde su teléfono o un quiosco en una estación o aeropuerto.', 'Más información', 'Volver a la llamada'],

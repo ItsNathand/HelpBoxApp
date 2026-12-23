@@ -70,6 +70,7 @@ test('leaving a demo call shows the completion screen until the caller returns h
     await page.routeWebSocket('wss://signal.test/**', () => {})
     await page.route('**/*', route => {
       const { pathname } = new URL(route.request().url())
+      if (pathname === '/waiting-ads') return route.fulfill({ json: [{ src: '/assets/ads/coca-cola.png', alt: { en: 'Share a Coke' } }] })
       if (pathname === '/token') return route.fulfill({ json: {
         room_name: 'helpbox-demo-' + crypto.randomUUID(),
         participant_token: 'test-token',

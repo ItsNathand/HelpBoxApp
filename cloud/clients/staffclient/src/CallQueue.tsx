@@ -127,7 +127,7 @@ export default function CallQueue({ expired, disabled, answer, endedRoom }: {
     <p className="desk-sr" role="status">{calls.length} {french ? 'en attente' : calls.length === 1 ? 'call waiting' : 'calls waiting'}</p>
     {ringBlocked ? <button type="button" className="desk-ring-unlock" onClick={() => armPendingRing()}>
       {french ? 'Activer la sonnerie' : 'Play ringtone'}
-    </button> : <p className="desk-ringing" role="status">{french ? 'Sonnerie en cours' : 'Ringing'}</p>}
+    </button> : <p className="desk-sr" role="status">{french ? 'Sonnerie en cours' : 'Ringing'}</p>}
     <ol className="waiting-calls">
       {visible.map(({ room, joinedAt }) => {
         const seconds = Math.max(0, Math.floor((now - joinedAt) / 1000))

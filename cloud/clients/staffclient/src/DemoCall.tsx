@@ -21,30 +21,32 @@ export default function DemoCall({ room, role, leave, autoStartMedia, participan
   const [notes, setNotes] = useState('')
 
   return <section className="desk-call">
-    <div className="desk-call-heading">
-      <h1 className="desk-sr">{callTitle(room)}</h1>
-      <span className="desk-state" title={callTitle(room)} role="status" data-connected={connected}>
-        {status}
-      </span>
-    </div>
-    <div id="video" className="desk-stage">
-      <VideoStage call={call} showLocal={false} allowFullscreen={Boolean(call.remoteVideo.length || call.remoteScreen)}>
-        <div className="desk-passenger">
-          <svg viewBox="0 0 24 24"><circle cx="10" cy="7" r="4"/><path d="M2 21v-2q0-5 8-5t8 5v2M17 3q7 4 0 8m2 4q4 1 4 6"/></svg>
-          <strong>{french ? 'Voyageur' : 'Passenger'}</strong>
-          <span role="status">{connected ? (french ? 'Caméra désactivée' : 'Camera is off') : status}</span>
-        </div>
-      </VideoStage>
+    <div className="desk-card">
+      <div id="video" className="desk-stage">
+        <VideoStage call={call} showLocal={false} allowFullscreen={Boolean(call.remoteVideo.length || call.remoteScreen)}>
+          <div className="desk-passenger">
+            <svg viewBox="0 0 24 24"><circle cx="10" cy="7" r="4"/><path d="M2 21v-2q0-5 8-5t8 5v2M17 3q7 4 0 8m2 4q4 1 4 6"/></svg>
+            <strong>{french ? 'Voyageur' : 'Passenger'}</strong>
+            <span role="status">{connected ? (french ? 'Caméra désactivée' : 'Camera is off') : status}</span>
+          </div>
+        </VideoStage>
+      </div>
+      <div className="desk-call-heading">
+        <h1>{callTitle(room)}</h1>
+        <span className={connected ? 'desk-state desk-sr' : 'desk-state'} role="status" data-connected={connected}>{status}</span>
+      </div>
       <div className="desk-self">
-        {call.localVideo ? <VideoTrack trackRef={call.localVideo} playsInline muted /> :
-          <Icon name="Camera" />}
+        {call.localVideo && <VideoTrack trackRef={call.localVideo} playsInline muted />}
+      </div>
+      <footer>
         <button className="desk-devices" type="button" aria-label={mediaLabel} title={mediaLabel}
           aria-pressed={call.mediaActive} aria-busy={call.requestingMedia}
           disabled={call.requestingMedia || (!call.ready && !call.mediaActive)} onClick={call.toggleCameraAndMic}>
           <span><Icon name={call.mediaActive ? 'Microphone' : 'Microphone off'} /></span>
           <span><Icon name={call.mediaActive ? 'Camera' : 'Camera off'} /></span>
         </button>
-      </div>
+        <button className="desk-end" onClick={leave}><Icon name="Leave call" />{french ? 'Raccrocher' : 'End call'}</button>
+      </footer>
     </div>
     <aside>
       <Documents transfer={transfer} />
@@ -54,9 +56,6 @@ export default function DemoCall({ room, role, leave, autoStartMedia, participan
         {french ? 'Télécharger les notes' : 'Download notes'}
       </button>}
     </aside>
-    <footer>
-      <button className="desk-end" onClick={leave}><Icon name="Leave call" />{french ? 'Raccrocher' : 'End call'}</button>
-    </footer>
     <p role="status">{call.notice}</p>
   </section>
 }

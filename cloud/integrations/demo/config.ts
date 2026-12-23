@@ -22,7 +22,7 @@ export const clientConfig = {
   labels: {
     en: {
       addFileOrPhoto: 'Add details',
-      generalAssistanceNote: 'HelpBox passenger support',
+      generalAssistanceNote: 'Demo Support Center',
       invalid: 'This invitation is invalid. Ask for a new link or start a new call.',
     },
     fr: {
@@ -59,7 +59,7 @@ export const clientConfig = {
       homeEyebrow: 'En face à face, dès maintenant',
       helpIntro: 'Parlez à un conseiller en vidéo.',
       generalAssistance: 'Centre d’aide',
-      generalAssistanceNote: 'Service voyageurs HelpBox',
+      generalAssistanceNote: 'Centre d’assistance de la démo',
       callAgent: 'Appeler un agent',
       joinTitle: 'Échangeons', joinIntro: 'Collez le lien d’appel ou le code de salle reçu pour rejoindre la conversation.',
       start: 'Démarrer un appel', join: 'Rejoindre l’appel',
@@ -82,13 +82,13 @@ export const clientConfig = {
     pl: {
       addFileOrPhoto: 'Dodaj szczegóły',
       generalAssistance: 'Centrum pomocy',
-      generalAssistanceNote: 'Obsługa pasażerów HelpBox',
+      generalAssistanceNote: 'Centrum pomocy demo',
       invalid: 'Zaproszenie jest nieprawidłowe. Poproś o nowy link lub rozpocznij nową rozmowę.',
     },
     es: {
       addFileOrPhoto: 'Añadir detalles',
       generalAssistance: 'Centro de ayuda',
-      generalAssistanceNote: 'Atención a viajeros HelpBox',
+      generalAssistanceNote: 'Centro de asistencia de la demo',
       callAgent: 'Llamar a un agente',
       helpTitle: '¿Necesita ayuda?',
       helpIntro: 'Hable con un agente por vídeo.',
@@ -102,7 +102,7 @@ export const clientConfig = {
     de: {
       addFileOrPhoto: 'Details hinzufügen',
       generalAssistance: 'Hilfezentrum',
-      generalAssistanceNote: 'HelpBox-Fahrgastservice',
+      generalAssistanceNote: 'Demo-Supportcenter',
       callAgent: 'Einen Berater anrufen',
       helpTitle: 'Brauchen Sie Hilfe?',
       helpIntro: 'Sprechen Sie per Video mit einem Berater.',

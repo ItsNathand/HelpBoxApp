@@ -10,22 +10,22 @@ const copy = {
   en: {
     title: 'Call not found', detail: 'The call may have ended or the link may be incorrect.',
     back: 'Back to call queue', expired: 'or expired', help: 'Help center', start: 'Start new call',
-    about: 'About', terms: 'Terms and conditions',
+    about: 'About', terms: 'Terms and conditions', logout: 'Log out',
   },
   fr: {
     title: 'Appel introuvable', detail: 'L’appel est peut-être terminé ou le lien est peut-être incorrect.',
     back: 'Retour à la file d’attente', expired: 'ou expiré', help: 'Centre d’aide', start: 'Démarrer un nouvel appel',
-    about: 'À propos', terms: 'Conditions générales',
+    about: 'À propos', terms: 'Conditions générales', logout: 'Déconnexion',
   },
   es: {
     title: 'Llamada no encontrada', detail: 'La llamada puede haber terminado o el enlace puede ser incorrecto.',
     back: 'Volver a la cola de llamadas', expired: 'o caducada', help: 'Centro de ayuda', start: 'Iniciar una llamada nueva',
-    about: 'Acerca de', terms: 'Términos y condiciones',
+    about: 'Acerca de', terms: 'Términos y condiciones', logout: 'Cerrar sesión',
   },
   de: {
     title: 'Anruf nicht gefunden', detail: 'Der Anruf ist vielleicht beendet oder der Link ist falsch.',
     back: 'Zurück zur Anrufwarteschlange', expired: 'oder abgelaufen', help: 'Hilfezentrum', start: 'Neuen Anruf starten',
-    about: 'Über uns', terms: 'Nutzungsbedingungen',
+    about: 'Über uns', terms: 'Nutzungsbedingungen', logout: 'Abmelden',
   },
 } as const
 
@@ -60,7 +60,7 @@ export function callNotFound(request: Request, audience: 'staff' | 'client') {
 </head>
 <body class="call-missing ${staff ? 'missing-staff' : 'missing-client'}">
   <header>Demo<img src="/assets/helpbox-logo.png" width="40" height="40" alt="HelpBox">
-    ${staff ? '' : `<div class="demo-info">
+    ${staff ? `<button class="desk-logout" type="button">${icon('Log out', 24)}<span>${text.logout}</span></button>` : `<div class="demo-info">
       <a href="${aboutUrl}">${text.about}</a>
       <a href="${termsUrl}">${text.terms}</a>
     </div>`}
@@ -69,7 +69,16 @@ export function callNotFound(request: Request, audience: 'staff' | 'client') {
     ${icon('Call unavailable', 48)}
     ${staff ? `<h1>${text.title}</h1>
     <p>${text.detail}</p>
-    <a href="/">${icon('Back', 18)}${text.back}</a>` :
+    <a href="/">${icon('Back', 18)}${text.back}</a>
+    <script>
+      document.querySelector('.desk-logout').addEventListener('click', async event => {
+        const button = event.currentTarget
+        button.disabled = true
+        const response = await fetch('/staff-session', { method: 'DELETE' }).catch(() => null)
+        if (response && response.ok) location.replace('/')
+        else button.disabled = false
+      })
+    </script>` :
     `<h1>${text.title}<br>${text.expired}</h1>
     <a class="missing-help" href="${helpUrl}">
       <span aria-hidden="true">${icon('Help', 26)}</span>

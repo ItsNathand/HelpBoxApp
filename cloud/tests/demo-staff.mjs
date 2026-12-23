@@ -66,16 +66,17 @@ for (const mobile of [false, true]) {
       } else assert.equal(await page.evaluate(() => window.stopped), 2)
       assert.match(await page.locator('.queue-wait').innerText(), /Waiting · 1:/)
       assert.equal(await page.locator('#queue input').count(), 0)
-      const account = page.locator('header button')
+      const account = page.locator('.desk-logout')
       const headerStyle = () => account.evaluate(button => {
-        const { boxShadow, transform, filter, backgroundColor } = getComputedStyle(button)
-        return { boxShadow, transform, filter, backgroundColor }
+        const { boxShadow, transform, backgroundColor } = getComputedStyle(button)
+        return { boxShadow, transform, backgroundColor }
       })
       const beforePress = await headerStyle()
       await account.hover()
       await page.mouse.down()
       await account.evaluate(button => Promise.all(button.getAnimations().map(animation => animation.finished)))
-      assert.deepEqual(await headerStyle(), beforePress)
+      assert.match(beforePress.boxShadow, /inset/)
+      assert.deepEqual(await headerStyle(), { ...beforePress, boxShadow: 'none' })
       await page.mouse.up()
       await page.getByRole('dialog', { name: 'Sign out?' }).getByText('Cancel').click()
       await page.getByRole('switch').click()
@@ -99,6 +100,13 @@ for (const mobile of [false, true]) {
       assert.deepEqual(await appearance(), { boxShadow: 'none', transform: 'none' })
       await page.mouse.up()
       await page.getByRole('heading', { name: title }).waitFor()
+      if (!mobile) {
+        // Penpot: Staff / Active call at 1280 × 840.
+        const size = selector => page.locator(selector).evaluate(el => [el.offsetWidth, el.offsetHeight])
+        assert.deepEqual(await size('.desk-card'), [582, 650])
+        assert.deepEqual(await size('.desk-stage'), [540, 403])
+        assert.deepEqual(await size('.desk-call aside'), [379, 634])
+      }
       await page.waitForFunction(() => !window.ringPlaying())
       const afterAnswer = await page.evaluate(() => window.ringStarts)
       await page.waitForTimeout(1600)
@@ -191,10 +199,46 @@ test('demo staff login exchanges Supabase credentials for an HTTP-only session',
     assert.equal(await page.evaluate(() => sessionStorage.length + localStorage.length), 0)
     await page.reload()
     await page.getByText('No calls waiting').waitFor()
-    await page.locator('header button').click()
+    await page.locator('.desk-logout').click()
     await page.getByRole('dialog').getByRole('button', { name: 'Sign out' }).click()
     await page.locator('.staff-entry').waitFor()
     assert.equal(revoked, true)
     assert.equal((await page.context().cookies()).length, 0)
+  } finally { await browser.close() }
+})
+
+test('logging out during a call ends the call before the session', async () => {
+  const dist = new URL('../integrations/demo/dist/staff/', import.meta.url)
+  const room = 'helpbox-demo-' + crypto.randomUUID()
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 840 } })
+    page.setDefaultTimeout(4000)
+    await page.routeWebSocket('wss://signal.test/**', () => {})
+    const requests = []
+    await page.route('**/*', route => {
+      const { pathname, search } = new URL(route.request().url())
+      if (pathname === '/staff-session') {
+        if (route.request().method() === 'DELETE') requests.push('sign out')
+        return route.fulfill({ status: 204 })
+      }
+      if (pathname === '/call-departure') {
+        requests.push('end call' + search)
+        return route.fulfill({ status: 204 })
+      }
+      if (pathname === '/calls') return route.fulfill({ json: { calls: [{ room, joinedAt: Date.now() }] } })
+      if (pathname === '/token') return route.fulfill({ json: { room_name: room, participant_token: 'test-token', server_url: 'wss://signal.test' } })
+      const file = pathname.startsWith('/assets/') ? pathname.slice(1) : 'index.html'
+      return route.fulfill({ path: fileURLToPath(new URL(file, dist)) })
+    })
+    await page.goto('https://staff.demo.helpbox.live')
+    await page.locator('.waiting-calls button').click()
+    await page.locator('.desk-end').waitFor()
+    await page.locator('.desk-logout').click()
+    const dialog = page.getByRole('dialog', { name: 'Sign out?' })
+    await dialog.getByText('This will end the current call.').waitFor()
+    await dialog.getByRole('button', { name: 'Sign out' }).click()
+    await page.locator('.staff-entry').waitFor()
+    assert.deepEqual(requests, ['end call?ended=1', 'sign out'])
   } finally { await browser.close() }
 })

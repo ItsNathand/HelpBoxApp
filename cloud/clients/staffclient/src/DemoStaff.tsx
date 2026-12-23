@@ -76,31 +76,38 @@ export function StaffDesk({ expired, signOut }: { expired: () => void; signOut: 
   }, [])
   const controller = useSession('agent', undefined, expired)
   const { session, finish } = controller
+  const status = available ? (french ? 'Disponible' : 'Available') : (french ? 'Absent' : 'Away')
+  async function confirmLogout() {
+    setLogout('busy')
+    // End the call first so the passenger is never left waiting for a signed-out agent.
+    if ((session && !await controller.endStaffCall()) || !await signOut()) setLogout('failed')
+  }
   return <main className="staff-desk">
     <header>
-      {session || superstaff ? <Logo /> : <button title={french ? 'Se déconnecter' : 'Sign out'}
-        disabled={controller.busy} onClick={() => setConfirmSignOut(true)}>
-        <Logo />
-      </button>}
-      {!session && superstaff && <DeskNav tab={tab} change={setTab} busy={controller.busy} logout={() => setConfirmSignOut(true)} />}
+      <Logo />
+      {!session && superstaff && <DeskNav tab={tab} change={setTab} busy={controller.busy} />}
+      {!session && <button className="desk-switch" disabled={controller.busy} role="switch" aria-checked={available}
+        onClick={() => setAvailable(!available)}>{status}<i /></button>}
+      <button className="desk-logout" disabled={controller.busy} onClick={() => setConfirmSignOut(true)}>
+        <Glyph name="Log out" /><span>{french ? 'Déconnexion' : 'Log out'}</span>
+      </button>
     </header>
     {session ? <Suspense fallback={<p className="desk-loading" role="status">{t.connecting}</p>}>
       <Call autoStartMedia={mediaAccess === 'allowed'} session={session} role="agent" onFinish={finish} onRequestEnd={controller.requestEnd} onTokenRefresh={controller.refreshToken} />
-    </Suspense> : superstaff && tab !== 'calls' ? <Management key={tab} tab={tab} expired={expired} /> : <StaffQueue available={available} setAvailable={setAvailable} controller={controller} expired={expired}
+    </Suspense> : superstaff && tab !== 'calls' ? <Management key={tab} tab={tab} expired={expired} /> : <StaffQueue superstaff={superstaff} available={available} setAvailable={setAvailable} controller={controller} expired={expired}
       mediaAccess={dismissed ? undefined : mediaAccess} dismissNotice={() => setDismissed(true)} />}
-    {!session && confirmSignOut && <StaffDialog kind="signout" title={french ? 'Se déconnecter ?' : 'Sign out?'}
+    {confirmSignOut && <StaffDialog kind="signout" title={french ? 'Se déconnecter ?' : 'Sign out?'}
       cancel={() => { setConfirmSignOut(false); setLogout('idle') }}
-      busy={logout === 'busy'} confirm={async () => {
-        setLogout('busy')
-        if (!await signOut()) setLogout('failed')
-      }} confirmLabel={french ? 'Se déconnecter' : 'Sign out'}>
+      busy={logout === 'busy'} confirm={confirmLogout} confirmLabel={french ? 'Se déconnecter' : 'Sign out'}>
+      {session && <p>{french ? 'L’appel en cours sera terminé.' : 'This will end the current call.'}</p>}
       {logout === 'failed' && <p role="alert">{french ? 'Déconnexion impossible. Réessayez.' : 'Could not sign out. Try again.'}</p>}
     </StaffDialog>}
-    {session && controller.leavePrompt && <EndCallDialog controller={controller} />}
+    {session && !confirmSignOut && controller.leavePrompt && <EndCallDialog controller={controller} />}
   </main>
 }
 
-function StaffQueue({ controller, expired, mediaAccess, dismissNotice, available, setAvailable }: {
+function StaffQueue({ controller, expired, mediaAccess, dismissNotice, available, setAvailable, superstaff }: {
+  superstaff: boolean
   available: boolean
   setAvailable: (next: boolean) => void
   controller: SessionController
@@ -109,19 +116,16 @@ function StaffQueue({ controller, expired, mediaAccess, dismissNotice, available
   dismissNotice: () => void
 }) {
   const { busy, message } = controller
-  const status = available ? (french ? 'Disponible' : 'Available') : (french ? 'Absent' : 'Away')
   return <div className="desk-grid">
     <section id="queue" tabIndex={-1}>
       <div className="queue-heading">
-        <h1>{french ? 'Répondre aux appels' : 'Answer calls'}</h1>
-        <button className="desk-switch" disabled={busy} role="switch" aria-checked={available}
-          onClick={() => setAvailable(!available)}>{status}<i /></button>
+        <h1>{french ? 'Répondre aux appels' : 'Answer Calls'}</h1>
       </div>
       {!available ? <>
-        <div className="desk-away"><Glyph name="Availability" />
-          <h3>{french ? 'Appels en pause' : 'Calls paused'}</h3>
+        <div className="desk-away" data-superstaff={superstaff || undefined}>{superstaff && <Glyph name="Availability" />}
+          <h3>{french ? 'Appels en pause' : superstaff ? 'Calls paused' : 'Calls Paused'}</h3>
           <p>{french ? 'Passez en mode disponible pour répondre aux appels.' : 'Set your status to available to join a call.'}</p>
-          <button onClick={() => setAvailable(true)}><Glyph name="Call" />{french ? 'Passer en mode disponible' : 'Set available'}</button>
+          <button onClick={() => setAvailable(true)}>{superstaff && <Glyph name="Call" />}{french ? 'Passer en mode disponible' : 'Set available'}</button>
         </div>
       </> : <>
         {mediaAccess === 'pending' && <div className="desk-inline-status" role="status" data-pending>

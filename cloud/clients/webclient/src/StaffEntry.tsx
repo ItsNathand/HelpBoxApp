@@ -33,7 +33,7 @@ export default function StaffEntry({ renderLogin }: {
     <header><Brand /></header>
     <section>
       <div>
-        <h1>{config.demoStaff ? t.staffLogin : t.staffEntryTitle}</h1>
+        <h1>{config.demoStaff ? t.staffLoginTitle : t.staffEntryTitle}</h1>
         {!config.demoStaff && <p>{t.staffEntryIntro}</p>}
       </div>
       <div>

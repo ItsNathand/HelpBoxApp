@@ -156,6 +156,7 @@ test('demo client accepts the homepage, about, terms and valid call invitations 
     assert.match(html, /<h1>Call not found<br>or expired<\/h1>/)
     assert.match(html, /class="missing-start" href="\/">Start new call/)
     assert.match(html, /class="missing-help" href="\/help"/)
+    assert.match(html, /Demo Support Center/)
     assert.match(html, /Help center/)
     assert.equal(ended.headers.get('Cache-Control'), 'private, no-store')
     assert.equal((await join()).status, 410)

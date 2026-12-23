@@ -8,7 +8,6 @@ const paths = {
   "Settings": "M3 7h4m6 0h8M3 17h8m6 0h4 M13 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M17 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
   "Message": "M3 8q0-4 4-4h10q4 0 4 4v6q0 4-4 4H9l-6 3z M8 9h8 M8 13h5",
   "Upload": "M12 15V3m-5 5 5-5 5 5 M4 14v4q0 3 3 3h10q3 0 3-3v-4",
-  "Search": "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M15 15l6 6",
   "Edit": "M4 16 16 4q2-2 4 0t0 4L8 20l-5 1z M14 6l4 4 M13 21h8",
   "Remove": "M3 6h18 M9 6V3h6v3 M5 6l1 13q0 2 2 2h8q2 0 2-2l1-13 M10 10v7m4-7v7",
   "Add staff": "M13 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M2 20q0-6 7-6t7 6 M19 7v6m-3-3h6",
@@ -22,20 +21,19 @@ export function Glyph({ name }: { name: IconName }) {
 
 const fr = navigator.language.startsWith('fr')
 const tabs = {
-  calls: fr ? 'Répondre aux appels' : 'Answer calls',
-  ads: fr ? 'Publicités' : 'Manage ads',
-  staff: fr ? 'Personnel' : 'Manage staff',
+  calls: fr ? 'Répondre aux appels' : 'Answer Calls',
+  ads: fr ? 'Publicités' : 'Manage Ads',
+  staff: fr ? 'Personnel' : 'Manage Staff',
 }
 export type Tab = keyof typeof tabs
-export function DeskNav({ tab, change, busy, logout }: {
-  tab: Tab; change: (tab: Tab) => void; busy: boolean; logout: () => void
+export function DeskNav({ tab, change, busy }: {
+  tab: Tab; change: (tab: Tab) => void; busy: boolean
 }) {
   return <nav className="desk-nav">
     {(['calls','ads','staff'] as const).map(key => <button key={key} aria-current={tab === key ? 'page' : undefined}
       disabled={busy} onClick={() => change(key)}>
       <Glyph name={key === 'calls' ? 'Call' : key === 'ads' ? 'Campaign' : 'Staff'} />{tabs[key]}
     </button>)}
-    <button disabled={busy} onClick={logout}><Glyph name="Log out" />{fr ? 'Déconnexion' : 'Log out'}</button>
   </nav>
 }
 
@@ -108,7 +106,6 @@ export function Management({ tab, expired }: { tab: 'staff' | 'ads'; expired: ()
   const endpoint = '/manage/' + tab
   const [items, setItems] = useState<Item[]>()
   const [action, edit] = useState<Action>()
-  const [query, search] = useState('')
   const [failed, setFailed] = useState(false)
   const [revision, refresh] = useState(0)
   const failure = copy('Could not save changes. Please try again.', 'Enregistrement impossible. Réessayez.')
@@ -136,34 +133,25 @@ export function Management({ tab, expired }: { tab: 'staff' | 'ads'; expired: ()
       if (response.status === 409 && staff && !action.item.id) return copy('Use a confirmed account without staff access.', 'Utilisez un compte confirmé sans accès au personnel.')
       if (!response.ok) return failure
       edit(undefined)
-      if (!action.item.id) search('')
       refresh(n => n + 1)
       return ''
     } catch { return failure }
   }
   const add = staff ? copy('Add staff member','Ajouter un membre') : copy('Upload ad','Importer une publicité')
-  const placeholder = staff ? copy('Search by name or email','Rechercher un nom ou un e-mail') : copy('Search ads','Rechercher une publicité')
-  const visible = items?.filter(item => [item.name, item.email].some(s => s?.toLowerCase().includes(query.trim().toLowerCase())))
   return <section className="management">
     <div className="manage-title"><h1>{tabs[tab]}</h1>
       <button className="primary" onClick={() => edit({ item: { id: '', name: '' } })}>
         <Glyph name={staff ? 'Add staff' : 'Upload'} />{add}</button></div>
-    <div className="manage-tools">
-      <h2>{staff ? copy('Current staff','Équipe') : copy('Current ads','Publicités en cours')}
-        {items && <span>{visible?.length}</span>}</h2>
-      <label><Glyph name="Search" /><input type="search" aria-label={placeholder} placeholder={placeholder}
-        value={query} onChange={e => search(e.target.value)} /></label>
-    </div>
+    <h2>{staff ? copy('Current Staff','Équipe') : copy('Current Ads','Publicités en cours')}</h2>
     {failed ? <div role="alert">{copy('Could not load this list.', 'Chargement impossible.')}
       <button onClick={() => refresh(n => n + 1)}>{copy('Retry','Réessayer')}</button></div>
       : !items ? <p role="status">{copy('Loading…','Chargement…')}</p>
-      : !visible?.length ? <div className="manage-empty" role="status">
-        <Glyph name={query ? 'Search' : staff ? 'Staff' : 'Campaign'} />
-        {query ? copy('No matches','Aucun résultat') : staff ? copy('No staff members','Aucun membre') : copy('No ads in rotation','Aucune publicité en rotation')}
-        {query && <button onClick={() => search('')}>{copy('Clear search','Effacer la recherche')}</button>}</div>
-      : <ul className={tab}>{visible.map(item => <li key={item.id}>
+      : !items.length ? <div className="manage-empty" role="status">
+        <Glyph name={staff ? 'Staff' : 'Campaign'} />
+        {staff ? copy('No staff members','Aucun membre') : copy('No ads in rotation','Aucune publicité en rotation')}</div>
+      : <ul className={tab}>{items.map(item => <li key={item.id}>
         {staff ? <span aria-hidden="true">{item.name[0]?.toUpperCase()}</span> : <img alt="" src={item.id} />}
-        <strong>{item.name}{item.email && item.name !== item.email && <small>{item.email}</small>}</strong>
+        <strong title={item.email}>{item.name}</strong>
         {item.self ? <b>SuperStaff</b> : <div className="manage-actions">
           <button onClick={() => edit({ item })} aria-label={copy('Edit ','Modifier ') + item.name}><Glyph name="Edit" />{copy('Edit','Modifier')}</button>
           <button className="remove" onClick={() => edit({ item, remove: true })} aria-label={copy('Remove ','Retirer ') + item.name}>

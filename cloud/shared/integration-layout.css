@@ -544,17 +544,11 @@
 .queue-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 34px; }
 .staff-desk .waiting-calls button { margin-right: -1px; }
 .staff-desk .waiting-calls { margin: 0; gap: 22px 32px; }
-.staff-desk .desk-call footer { justify-content: center; margin: 20px 0 24px; }
-.staff-desk .desk-call-heading { margin-bottom: 18px; }
 .desk-call > p:empty { display: none; }
 @media (min-width: 801px) {
   .staff-desk .desk-grid { margin-top: 32px; }
-  .staff-desk .desk-call { margin-top: 30px; }
   .waiting-calls { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .staff-desk .desk-switch { font-size: 18px; gap: 16px; }
-  .staff-desk .desk-call { padding-inline: max(24px,(100% - 968px)/2); grid-template-columns: minmax(0,1fr) min(36%,348px); }
-  .desk-self { width: min(34%,202px); max-width: none; aspect-ratio: 202 / 160; padding-bottom: 64px; }
-  .staff-desk .desk-call footer { grid-column: 1; }
 }
 
 @font-face {
@@ -581,7 +575,7 @@
   font-size: 20px;
   font-weight: 700;
 }
-.call-missing header::before { content: ''; order: 1; width: 1px; height: 22px; background: #bac7da; }
+.call-missing header::before { content: ''; order: 1; width: 1px; height: 22px; background: #000; }
 .call-missing header img { order: 2; }
 .call-missing main {
   width: min(450px, 100% - 32px);
@@ -625,7 +619,6 @@
 }
 .missing-client:has(.demo-info) { max-width: 393px; }
 .missing-client header { padding: 0; gap: 13px; border: 0; font-size: 18px; font-weight: 600; color: #151b34; }
-.missing-client header::before { background: black; }
 .missing-client main {
   display: grid;
   grid-template-rows: clamp(16px, 9.15dvh, 78px) auto auto 1fr auto auto;
@@ -705,26 +698,6 @@
     padding-inline: max(24px,(100% - 1112px)/2);
   }
   .staff-desk .desk-grid > section { width: min(100%,1000px); }
-  .staff-desk .desk-call {
-    align-self: start;
-    margin-top: 28px;
-    padding-inline: max(24px,(100% - 1128px)/2);
-    grid-template-columns: minmax(0,596px) min(36%,348px);
-    justify-content: space-between;
-    grid-template-rows: 456px minmax(84px,auto) minmax(94px,auto);
-  }
-  .staff-desk .desk-stage { grid-area: 1 / 1; height: 456px; }
-  .staff-desk .desk-call aside { grid-area: 1 / 2 / 4 / 3; height: auto; }
-  .staff-desk .desk-call-heading, .staff-desk .desk-call footer {
-    margin: 0;
-    padding: 12px 215px 12px 26px;
-    background: white;
-  }
-  .staff-desk .desk-call-heading { grid-area: 2 / 1; padding-top: 20px; }
-  .staff-desk .desk-call-heading h1 { font-size: 22px; }
-  .staff-desk .desk-call footer { grid-area: 3 / 1; align-items: center; justify-content: start; border-radius: 0 0 20px 20px; }
-  .staff-desk .desk-call footer .desk-end { min-width: 0; width: 176px; }
-  .staff-desk .desk-self { right: 16px; bottom: -162px; width: 187px; height: 148px; z-index: 1; }
 }
 
 .camera-panel .call-actions:has(.combined-attachment) .switch-camera { order: -1; }
@@ -797,17 +770,19 @@
 :is(.demo-about, .demo-terms) section:first-of-type { border-radius: 15px; }
 :is(.demo-about, .demo-terms) h2 { font-size: 17px; font-weight: 600; letter-spacing: -.4px; line-height: 1.34; margin-bottom: 12px; }
 .demo-about .learn-more {
-  margin-top: 16px;
+  margin-top: 21px;
   min-height: 46px;
   justify-content: space-between;
   min-width: 169px;
-  padding-inline: 20px;
-  border-radius: 15px;
+  padding-inline: 21px 19px;
+  border: 1px solid #000;
+  border-radius: 23px;
+  font-size: 15.2px;
   font-weight: 700;
-  color: var(--integration-primary-text, white);
-  background: var(--integration-primary);
-  box-shadow: var(--small-primary-shadow);
+  color: #000;
+  background: #e9eeff;
 }
+.demo-about .learn-more svg { width: 16px; height: 16px; }
 .demo-help h1 { margin-bottom: 16px; }
 .help-line { margin: 0 0 22px; color: var(--integration-control-icon); font-weight: 600; }
 .help-line ol {
@@ -1019,16 +994,15 @@
   margin-inline: auto;
   border-radius: 13px;
 }
-.staff-desk header > button { padding: 0; border-radius: 4px; }
 .staff-desk .desk-switch i { box-shadow: inset 1px 2px 4px #16234040; }
 .staff-desk .desk-switch i::after { box-shadow: 1px 2px 4px #16234038; }
 .staff-desk .desk-devices span {
-  border-radius: 15px;
-  color: #2145e6;
+  flex: 1;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  min-height: 44px;
+  border-radius: 15px;
+  color: #2145e6;
 }
 .staff-desk .desk-docs button:not(.doc-title), .staff-desk .doc-reader button {
   min-height: 36px;
@@ -1070,17 +1044,6 @@
   .staff-desk .waiting-calls li[data-leaving] { animation: none; }
 }
 .staff-desk .waiting-calls button:disabled { cursor: wait; }
-.staff-desk .desk-state {
-  min-width: 0;
-  background: none;
-  padding: 0;
-  font-size: 22px;
-  line-height: 27px;
-  color: #000;
-  font-weight: 600;
-}
-.staff-desk .desk-state::before { display: none; }
-.staff-desk .desk-call-heading { justify-content: flex-start; gap: 10px 16px; }
 .staff-desk .desk-inline-status {
   display: flex;
   align-items: center;
@@ -1098,10 +1061,11 @@
 .staff-desk, .desk-login[data-demo=true], .missing-staff { background: #fff; }
 .staff-desk header, .desk-login[data-demo=true] header, .missing-staff header { border-bottom: none; }
 .desk-login[data-demo=true] .brand { color: #17263e; }
-.desk-login[data-demo=true] .brand-divider { background: #bac7da; }
+.desk-login[data-demo=true] .brand-divider { background: #000; }
 .desk-login[data-demo=true] :is(.desk-back, .desk-support) { color: #52647a; }
 .staff-entry[data-demo=true] section button { font-weight: 600; }
-.missing-staff main a { margin-top: 24px; }
+.missing-staff main > svg { color: #2246e6; }
+.missing-staff main a { margin-top: 24px; color: white; background: #2145e6; border: 0; box-shadow: var(--small-primary-shadow); }
 .staff-desk .waiting-calls li, .staff-desk .desk-call aside { box-shadow: none; }
 .staff-desk .waiting-calls li { border-radius: 16px; }
 .staff-desk .waiting-calls button { font-weight: 600; border-radius: 15px; }
@@ -1115,7 +1079,7 @@
   border: none;
   align-items: center;
   text-align: center;
-  justify-content: center;
+  justify-content: flex-start;
 }
 .staff-desk .desk-away h3 { margin: 0; font-size: 31px; font-weight: 600; line-height: 50px; }
 .staff-desk .desk-away p { font-size: 19px; line-height: 36px; font-weight: 500; margin: 18px 0 48px; }
@@ -1139,25 +1103,9 @@
   .staff-desk .desk-grid > section { width: 100%; }
   .staff-desk .queue-heading, .staff-desk .waiting-calls { max-width: 1000px; }
   .staff-desk .queue-heading { margin-bottom: 36px; }
-  .staff-desk .desk-away { min-height: 358px; margin-top: 64px; }
-  .staff-desk .desk-call {
-    padding-inline: max(24px, (100% - 1126px)/2) max(24px, (100% - 1174px)/2);
-  }
-  .staff-desk .desk-stage .video-stage:not(:fullscreen) { border-radius: 0; box-shadow: none; }
-  .staff-desk .desk-call-heading { border-inline: 1px solid #dce4ef; }
-  .staff-desk .desk-call footer { border: 1px solid #dce4ef; border-top: 0; }
-  .staff-desk .desk-stage::before {
-    content: '';
-    position: absolute;
-    inset: -5px 0 0 -1px;
-    border: 1px solid #dce4ef;
-    border-bottom: none;
-    border-radius: 20px 20px 0 0;
-    pointer-events: none;
-  }
-  .staff-desk .desk-self { border-radius: 15px; }
+  .staff-desk .desk-away { min-height: 358px; margin-top: 64px; padding-top: 69px; }
+  .staff-desk .desk-away[data-superstaff] { padding-top: 14px; }
   .staff-desk .desk-docs { min-height: 215px; padding: 0 4px 18px; margin: -6px -4px 0; }
-  .staff-desk .desk-call aside { padding-bottom: 15px; }
   .staff-desk .desk-call label { line-height: 27px; }
 }
 @media (hover: hover) and (min-width: 801px) {
@@ -1237,18 +1185,6 @@
 
 @keyframes backdrop-in { from { opacity: 0; } }
 
-.staff-desk .desk-self .desk-devices {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  gap: 12px;
-  align-items: end;
-  padding-bottom: 13px;
-  border-radius: inherit;
-  opacity: 1;
-}
-.staff-desk .desk-devices:focus-visible { outline-offset: -3px; }
 .staff-desk .desk-devices svg { width: 22px; height: 22px; }
 .staff-desk .desk-devices[aria-busy=true] { cursor: progress; }
 .staff-desk .desk-devices:disabled span { opacity: .8; }
@@ -1275,10 +1211,6 @@
 .staff-desk .desk-empty svg { width: 36px; height: 36px; stroke-width: 1.6; }
 .staff-desk .desk-empty h2 { font-size: clamp(24px, 4vw, 31px); font-weight: 600; }
 .staff-desk .desk-empty p { font-size: 17px; line-height: 1.5; text-wrap: balance; }
-@media (max-width: 800px) {
-  .staff-desk .desk-self { width: 124px; height: 116px; padding-bottom: 48px; }
-  .staff-desk .desk-self .desk-devices { padding-bottom: 8px; gap: 8px; }
-}
 @media (hover: hover) {
   .staff-desk button:enabled:hover:not(:active, .desk-devices, header button),
   .staff-desk .desk-devices:enabled:hover:not(:active) span,
@@ -1305,12 +1237,13 @@
 .video-fullscreen svg { width: 22px; height: 22px; }
 .app :is(.home-call-action, .switch-camera, .standalone-leave, .video-fullscreen,
           .start-audio, .call-leave-actions button, .received-files button):enabled:active,
-.app :is(.assistance-action, .return-home, .learn-more):active,
+.app :is(.assistance-action, .return-home):active,
 .app .attachments label:active:has(input:enabled),
 .camera-panel .camera-preview:has(.toggle-media:enabled:active),
 .call-missing main a:active,
 .desk-login[data-demo=true] section :is(button:enabled, a):active,
-.staff-desk :is(.waiting-calls button, .desk-away button, .desk-end, .desk-file,
+.missing-staff .desk-logout:enabled:active,
+.staff-desk :is(.desk-logout, .management button, .waiting-calls button, .desk-away button, .desk-end, .desk-file,
                 .desk-docs button:not(.doc-title), .doc-reader button, .video-fullscreen):enabled:active,
 .staff-desk .desk-confirm .confirm-actions button:enabled:active,
 .staff-desk .desk-devices:enabled:active span {
@@ -1319,33 +1252,121 @@
   transition: none;
 }
 
+/* Staff header: availability and log out sit beside the logo on every screen. */
+.staff-desk header { gap: 24px; }
+.desk-logout {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: none;
+  min-width: 136px;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 12px;
+  background: #fff0f2;
+  color: #17263e;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  box-shadow: var(--small-leave-shadow);
+}
+.staff-desk .desk-logout { padding: 0 18px; gap: 8px; background: #fff0f2; color: #17263e; }
+.desk-logout svg { width: 24px; height: 24px; flex: none; }
+.missing-staff .desk-logout { order: 3; margin-left: auto; }
+
+/* Staff call */
+.staff-desk .desk-call { align-self: start; margin-block: 23px; gap: 24px; }
+.desk-card { min-width: 0; padding: 12px; border: 1px solid #dce4ef; border-radius: 15px; }
+.staff-desk .desk-stage .video-stage:not(:fullscreen) { border-radius: 15px; box-shadow: none; }
+.staff-desk .desk-call .desk-passenger { padding-bottom: 0; }
+.staff-desk .desk-call .desk-passenger svg { width: 90px; height: 90px; padding: 22px; margin-bottom: 20px; }
+.staff-desk .desk-passenger span { margin-top: 12px; }
+.desk-call-heading h1 { font-size: 20px; line-height: 24px; font-weight: 700; overflow-wrap: anywhere; }
+.desk-state:not(.desk-sr) { display: block; margin-top: 6px; color: #52647a; font-size: 14px; line-height: 1.35; }
+.desk-self { position: relative; min-width: 0; overflow: hidden; border-radius: 15px; background: #324968; aspect-ratio: 208 / 161; }
+.desk-self video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.staff-desk .desk-call footer { display: grid; align-content: space-between; gap: 8px; margin: 0; min-width: 0; }
+.staff-desk .desk-call footer .desk-devices { display: flex; flex-direction: column; gap: 15px; height: auto; width: 100%; padding: 0; }
+.staff-desk .desk-devices span { width: 100%; }
+.staff-desk .desk-call footer .desk-end { width: 100%; min-width: 0; height: 50px; padding-inline: 10px; }
+.staff-desk .desk-docs article div button { min-width: 57px; }
+.staff-desk .desk-docs article div button:first-child { background: #0002ec; color: white; box-shadow: var(--small-primary-shadow); }
+.staff-desk .desk-docs article div button:last-child { background: none; box-shadow: none; }
+@media (min-width: 801px) {
+  .staff-desk .desk-call {
+    margin-top: 22px;
+    padding-inline: max(24px, (100% - 1130px)/2) max(24px, (100% - 1200px)/2);
+    grid-template-columns: minmax(0, 582px) min(36%, 379px);
+    justify-content: space-between;
+  }
+  .desk-card { padding: 17px 20px 32px; }
+  .desk-stage { height: clamp(300px, 100dvh - 437px, 403px); }
+  .staff-desk .desk-call aside { height: 634px; padding: 29px clamp(16px, 2.8vw, 36px) 9px clamp(16px, 3.2vw, 41px); }
+}
+.desk-card { display: grid; grid-template-columns: minmax(0, 125fr) minmax(0, 208fr) minmax(0, 175fr); gap: 35px 16px; }
+.desk-card .desk-stage { grid-column: 1 / -1; }
+@media (max-width: 800px) {
+  .desk-card { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .desk-card .desk-call-heading { grid-column: 1 / -1; }
+  .desk-self { aspect-ratio: auto; min-height: 154px; }
+  .staff-desk header { gap: 14px; }
+}
+@media (max-width: 540px) {
+  .desk-logout, .staff-desk .desk-logout { min-width: 48px; padding: 0 12px; }
+  .desk-logout span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
 /* SuperStaff */
 .staff-desk:has(.desk-nav) { grid-template-rows:auto 1fr; grid-template-columns:minmax(0,1fr); }
-.staff-desk header:has(.desk-nav) { height:auto; min-height:84px; gap:5%; flex-wrap:wrap; padding-block:14px; }
-.desk-nav,.management > div,.management li,.management li div,.management form { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
-.desk-nav { flex:1; }
-.desk-nav button:last-child { margin-left:auto; }
-.staff-desk :is(.desk-nav,.management) button { min-height:46px; padding:10px 18px; font-size:16px; border-radius:12px; font-weight:600; }
-.management { width:min(1112px,100% - 32px); margin:42px auto; }
-.management > div { justify-content:space-between; }
+.staff-desk header:has(.desk-nav) { height:auto; min-height:84px; flex-wrap:wrap; padding-block:14px; }
+.staff-desk header:has(.desk-nav) .desk-logo { margin-right:45px; }
+.staff-desk header:has(.desk-nav) .desk-switch { margin-left:auto; }
+.desk-nav { display:flex; align-items:center; gap:19px; }
+.staff-desk .desk-nav button { min-height:46px; min-width:169px; padding:0 14px; gap:10px; font-size:15.2px; font-weight:700; border-radius:12px; }
+.desk-nav svg,.management button svg { width:24px; height:24px; flex:none; }
+.management { width:min(1112px,100% - 32px); margin:44px auto; }
 .management h1 { font-size:32px; }
-.management h2 { font-size:22px; margin:48px 0 20px; }
-.management ul { padding:0; display:grid; gap:20px; margin:0; }
-.management .ads { grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); }
-.management li,.management form { padding:18px; border-radius:16px; border:1px solid; min-width:0; }
-.management li strong { flex:1; overflow-wrap:anywhere; font-size:18px; }
+.staff-desk .management h2 { font-size:22px; font-weight:600; margin:46px 0 20px; }
+.staff-desk .management button { min-height:48px; padding:0 18px; gap:8px; font-size:16px; font-weight:600; border-radius:12px; box-shadow:var(--small-control-shadow); }
+.staff-desk .management .primary { padding-inline:24px; box-shadow:var(--small-primary-shadow); }
+.staff-desk .management :is(.remove,.danger) { box-shadow:var(--small-leave-shadow); }
+.staff-desk .manage-title .primary { min-width:199px; margin-top:24px; }
+.management ul { list-style:none; padding:0; display:grid; gap:16px; margin:0; }
+.management .ads { grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr)); gap:22px; }
+.management li { display:flex; align-items:center; gap:18px; min-width:0; min-height:104px; padding:18px 24px; border-radius:16px; border:1px solid; }
+.management li strong { flex:1; min-width:0; overflow-wrap:anywhere; font-size:18px; font-weight:700; }
+.management li > span,.desk-away > svg { flex:none; width:48px; height:48px; border-radius:50%; display:grid; place-items:center; font-size:18px; font-weight:600; }
+.management b { padding:6px 14px; border-radius:20px; font-size:14px; }
+.staff-desk .desk-away > svg { width:56px; height:56px; padding:16px; margin-bottom:14px; }
+.staff-desk .desk-away[data-superstaff] p { margin:3px 0 58px; }
+.staff-desk .desk-away[data-superstaff] button { width:196px; min-height:48px; gap:8px; border-radius:12px; font-size:16px; }
+.manage-actions { display:flex; gap:14px; }
+.management li .manage-actions button:first-child { min-width:120px; }
+.management li .remove { min-width:148px; }
+.management .ads li { flex-direction:column; align-items:stretch; gap:13px; padding:13px 13px 17px; }
+.management .ads img { width:100%; aspect-ratio:328/185; object-fit:cover; border-radius:10px; }
+.management .ads strong { padding-inline:4px; font-size:14px; line-height:1.3; font-weight:400; color:#59647a; }
+.management .ads .manage-actions { justify-content:space-between; padding-inline:4px; margin-top:7px; }
+.manage-empty { display:grid; justify-items:center; gap:12px; padding:48px 0; color:#52617a; }
+.manager-dialog { width:min(480px,100vw - 32px); padding:28px; border:0; border-radius:22px; color:#17263e; box-shadow:var(--dialog-shadow); }
+.manager-dialog::backdrop { background:rgb(21 27 52 / 47%); }
+.staff-desk .manager-dialog h2 { margin:0; font-size:26px; line-height:34px; }
+.manager-dialog form { display:grid; gap:18px; }
+.manager-dialog label { display:grid; gap:6px; font-size:15px; font-weight:600; }
+.manager-dialog input { width:100%; min-height:48px; padding:10px 14px; border:1px solid; border-radius:12px; font:inherit; font-weight:400; }
+.manager-dialog img { width:100%; aspect-ratio:328/185; object-fit:contain; border-radius:10px; }
 .management small { display:block; font-weight:400; }
-.management li span,.desk-away > svg { width:48px; height:48px; border-radius:50%; display:grid; place-items:center; font-weight:700; }
-.desk-away > svg { padding:11px; }
-.management .ads li { flex-direction:column; align-items:stretch; }
-.management img { width:100%; aspect-ratio:16/9; object-fit:contain; border-radius:10px; }
-.management li button { flex:1; }
-.management form { margin-top:24px; align-items:end; }
-.management label { flex:1; min-width:min(100%,230px); }
-.management input { display:block; width:100%; min-height:46px; margin-top:6px; padding:10px; border-radius:10px; border:1px solid; font:inherit; }
-@media(max-width:940px) {
-  .staff-desk header:has(.desk-nav) { gap:12px; }
-  .desk-nav { flex-basis:100%; gap:4px; }
-  .staff-desk .desk-nav button { flex:1; font-size:14px; padding:8px; flex-direction:column; gap:4px; }
-  .management .staff li div { width:100%; }
+.manager-dialog .manage-actions button { flex:1; }
+@media(max-width:1180px) {
+  .desk-nav { order:3; flex-basis:100%; gap:8px; }
+  .staff-desk header:has(.desk-nav) .desk-logo { margin-right:0; }
+}
+@media(max-width:620px) {
+  .desk-nav { gap:4px; align-items:stretch; }
+  .staff-desk .desk-nav button { flex:1; min-width:0; min-height:56px; font-size:13px; padding:6px 4px; flex-direction:column; gap:4px; }
+  .management .staff li { flex-wrap:wrap; }
+  .management .staff .manage-actions { width:100%; }
+  .management li .manage-actions button { flex:1; min-width:0; }
 }

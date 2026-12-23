@@ -145,7 +145,7 @@ export default function Documents({ transfer }: { transfer: Transfer }) {
             <button onClick={() => download(file)}>{tr('Download','Télécharger')}</button>}</div>
       </article>
     })}
-    {pending.length > 0 && <StaffDialog kind="share" title={tr('Share document', 'Partager un document')}
+    {pending.length > 0 && <StaffDialog kind="share" title={tr('Share Document', 'Partager un document')}
       cancel={() => { setPending([]); transfer.setMessage('') }} confirm={share} busy={sharing}
       disabled={!transfer.ready} confirmLabel={sharing ? tr('Sending…', 'Envoi…') : pending.length === 1 ? sendLabel : tr('Send files', 'Envoyer')}>
       <div className="selected-files">{pending.map((file, i) => <strong key={i}>{file.name}</strong>)}</div>
