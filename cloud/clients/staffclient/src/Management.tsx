@@ -80,7 +80,14 @@ function Editor({ action, staff, close, save }: {
         {staff && item.id && <p>{item.email}</p>}
         <label>{staff ? copy('Display name','Nom affiché') : copy('Ad description','Description de la publicité')}
           <input required name="name" pattern=".*\S.*" maxLength={staff ? 80 : 100} defaultValue={item.name} /></label>
-        {staff && !item.id && <label>{copy('Confirmed account email','E-mail du compte confirmé')}<input type="email" name="email" required /></label>}
+        {staff && !item.id && <>
+          <label>{copy('Email address','Adresse e-mail')}
+            <input type="email" name="email" autoComplete="off" autoCapitalize="none" maxLength={254} required /></label>
+          <label>{copy('Password','Mot de passe')}
+            <input type="text" name="password" autoComplete="off" autoCapitalize="none" spellCheck={false} minLength={8} maxLength={72} />
+            <small>{copy('At least 8 characters. Share it with the new member. Leave empty if this email already has an account.',
+              '8 caractères minimum. Transmettez-le au nouveau membre. Laissez vide si cet e-mail a déjà un compte.')}</small></label>
+        </>}
         {!staff && <label>{copy('Image','Image')}
           {preview && <img alt={copy('Ad preview','Aperçu de la publicité')} src={preview} />}
           <input type="file" name="file" accept="image/png,image/jpeg,image/webp" required={!item.id}
@@ -99,6 +106,15 @@ function Editor({ action, staff, close, save }: {
       </div>
     </form>
   </dialog>
+}
+
+const refusals: Record<string, string> = {
+  'no-account': copy('No account uses this email yet. Enter a password to create one.', 'Aucun compte n’utilise cet e-mail. Saisissez un mot de passe pour le créer.'),
+  'account-exists': copy('This email already has an account. Leave the password empty to give it staff access.', 'Cet e-mail a déjà un compte. Laissez le mot de passe vide pour lui donner accès.'),
+  'already-staff': copy('This person is already a staff member.', 'Cette personne fait déjà partie du personnel.'),
+  'unconfirmed': copy('This email has an unconfirmed account. Confirm or delete it in Supabase first.', 'Cet e-mail a un compte non confirmé. Confirmez-le ou supprimez-le d’abord dans Supabase.'),
+  'weak-password': copy('Choose a stronger password of 8 to 72 characters.', 'Choisissez un mot de passe plus sûr, de 8 à 72 caractères.'),
+  'invalid-email': copy('Enter a valid email address.', 'Saisissez une adresse e-mail valide.'),
 }
 
 export function Management({ tab, expired }: { tab: 'staff' | 'ads'; expired: () => void }) {
@@ -130,8 +146,10 @@ export function Management({ tab, expired }: { tab: 'staff' | 'ads'; expired: ()
         headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(form)),
       } : { body: form }) })
       if (response.status === 401 || response.status === 403) { expired(); return failure }
-      if (response.status === 409 && staff && !action.item.id) return copy('Use a confirmed account without staff access.', 'Utilisez un compte confirmé sans accès au personnel.')
-      if (!response.ok) return failure
+      if (!response.ok) {
+        const { error } = await response.json().catch(() => ({}))
+        return refusals[error] || failure
+      }
       edit(undefined)
       refresh(n => n + 1)
       return ''
@@ -142,16 +160,16 @@ export function Management({ tab, expired }: { tab: 'staff' | 'ads'; expired: ()
     <div className="manage-title"><h1>{tabs[tab]}</h1>
       <button className="primary" onClick={() => edit({ item: { id: '', name: '' } })}>
         <Glyph name={staff ? 'Add staff' : 'Upload'} />{add}</button></div>
-    <h2>{staff ? copy('Current Staff','Équipe') : copy('Current Ads','Publicités en cours')}</h2>
     {failed ? <div role="alert">{copy('Could not load this list.', 'Chargement impossible.')}
       <button onClick={() => refresh(n => n + 1)}>{copy('Retry','Réessayer')}</button></div>
       : !items ? <p role="status">{copy('Loading…','Chargement…')}</p>
       : !items.length ? <div className="manage-empty" role="status">
         <Glyph name={staff ? 'Staff' : 'Campaign'} />
         {staff ? copy('No staff members','Aucun membre') : copy('No ads in rotation','Aucune publicité en rotation')}</div>
-      : <ul className={tab}>{items.map(item => <li key={item.id}>
+      : <ul className={tab} aria-label={staff ? copy('Current staff','Équipe') : copy('Current ads','Publicités en cours')}>{items.map(item => <li key={item.id}>
         {staff ? <span aria-hidden="true">{item.name[0]?.toUpperCase()}</span> : <img alt="" src={item.id} />}
-        <strong title={item.email}>{item.name}</strong>
+        <div className="manage-name"><strong>{item.name}</strong>
+          {staff && item.email !== item.name && <small>{item.email}</small>}</div>
         {item.self ? <b>SuperStaff</b> : <div className="manage-actions">
           <button onClick={() => edit({ item })} aria-label={copy('Edit ','Modifier ') + item.name}><Glyph name="Edit" />{copy('Edit','Modifier')}</button>
           <button className="remove" onClick={() => edit({ item, remove: true })} aria-label={copy('Remove ','Retirer ') + item.name}>

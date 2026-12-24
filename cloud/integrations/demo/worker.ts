@@ -13,6 +13,15 @@ import { roomPrefix, urls } from './config.ts'
 const integration = createIntegrationWorker(roomPrefix, { origin: urls.staff })
 const rooms = createRoomCodec(roomPrefix)
 
+// These public endpoints create rooms, database rows or stored files.
+async function limited(request: Request, env: Env, url: URL) {
+  const limiter = (env as Env & { PUBLIC_WRITES?: { limit(options: { key: string }): Promise<{ success: boolean }> } }).PUBLIC_WRITES
+  const box = url.hostname === 'box.demo.helpbox.live' && url.pathname === '/calls'
+  if (!limiter || request.method !== 'POST' || !(box || url.pathname === '/token' || url.pathname === '/documents')) return false
+  const address = request.headers.get('CF-Connecting-IP') || 'unknown'
+  return !(await limiter.limit({ key: (box ? '/token' : url.pathname) + ':' + address })).success
+}
+
 export default {
   async scheduled(_event: ScheduledController, env: Env) {
     await reconcileDemoCalls(env)
@@ -21,6 +30,9 @@ export default {
   async fetch(...args: Parameters<typeof integration.fetch>) {
     const [request, env, ctx] = args
     const url = new URL(request.url)
+    if (await limited(request, env, url)) {
+      return Response.json({ error: 'Too many requests' }, { status: 429, headers: { 'Cache-Control': 'no-store', 'Retry-After': '60' } })
+    }
     if ((url.origin === urls.staff || url.origin === urls.client) && /^\/(manage|waiting-ads)(\/|$)/.test(url.pathname)) {
       return management(request, env, url).catch(reason => {
         const code = /^Management API (\d+)$/.exec(reason?.message)?.[1] || (reason instanceof SyntaxError ? 'invalid-json' : reason instanceof TypeError ? 'fetch' : 'unavailable')

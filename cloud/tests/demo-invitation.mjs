@@ -200,6 +200,92 @@ test('leaving a demo call shows the completion screen until the caller returns h
   }
 })
 
+test('the waiting screen never shows the phone while ads load, are empty or fail', async () => {
+  const dist = new URL('../integrations/demo/dist/client/', import.meta.url)
+  const browser = await chromium.launch()
+  try {
+    await Promise.all(['ads', 'empty', 'failed'].map(async outcome => {
+      const page = await browser.newPage({ locale: 'en-US', viewport: { width: 393, height: 852 } })
+      page.setDefaultTimeout(5000)
+      await page.routeWebSocket('wss://signal.test/**', () => {})
+      let respond
+      const held = new Promise(resolve => { respond = resolve })
+      await page.route('**/*', async route => {
+        const { pathname } = new URL(route.request().url())
+        if (pathname === '/waiting-ads') {
+          await held
+          return outcome === 'failed' ? route.fulfill({ status: 503 })
+            : route.fulfill({ json: outcome === 'empty' ? [] : [{ src: '/assets/ads/coca-cola.png', alt: { en: 'Share a Coke' } }] })
+        }
+        if (pathname === '/token') return route.fulfill({ json: {
+          room_name: 'helpbox-demo-' + crypto.randomUUID(), participant_token: 'test-token', server_url: 'wss://signal.test',
+        } })
+        const file = pathname.startsWith('/assets/') ? pathname.slice(1) : 'index.html'
+        return route.fulfill({ path: fileURLToPath(new URL(file, dist)) })
+      })
+      await page.goto('https://demo.helpbox.live')
+      await page.getByRole('button', { name: 'Call an agent', exact: true }).click()
+      const media = page.locator('.call-media')
+      await media.waitFor()
+      const phone = media.locator('.phone-art')
+      assert.equal(await phone.count(), 0)
+      assert.equal(await media.locator('.video-placeholder').count(), 0)
+      const height = await media.evaluate(el => el.offsetHeight)
+      if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/wait-' + outcome + '-loading.png' })
+      respond()
+      if (outcome === 'ads') {
+        await page.getByRole('img', { name: 'Share a Coke' }).waitFor()
+        assert.equal(await media.evaluate(el => el.offsetHeight), height)
+      } else await media.locator('.video-placeholder').waitFor()
+      assert.equal(await phone.count(), 0)
+      if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/wait-' + outcome + '.png' })
+    }))
+  } finally {
+    await browser.close()
+  }
+})
+
+test('small screens keep every camera control in view and leave call reachable', async () => {
+  const browser = await chromium.launch()
+  try {
+    await Promise.all(['demo', 'sncf', 'via'].map(async brand => {
+      const dist = new URL(`../integrations/${brand}/dist/client/`, import.meta.url)
+      const page = await browser.newPage({ locale: 'fr-FR', reducedMotion: 'reduce', viewport: { width: 320, height: 480 } })
+      page.setDefaultTimeout(5000)
+      await page.routeWebSocket('wss://signal.test/**', () => {})
+      await page.route('**/*', route => {
+        const { pathname } = new URL(route.request().url())
+        if (pathname === '/waiting-ads') return route.fulfill({ json: [] })
+        if (pathname === '/token') return route.fulfill({ json: {
+          room_name: `helpbox-${brand === 'sncf' ? 'test' : brand}-` + crypto.randomUUID(), participant_token: 'test-token', server_url: 'wss://signal.test',
+        } })
+        const file = pathname.startsWith('/assets/') ? pathname.slice(1) : 'index.html'
+        return route.fulfill({ path: fileURLToPath(new URL(file, dist)) })
+      })
+      await page.goto(`https://${brand}.helpbox.live`)
+      await page.locator('.home-call-action').click()
+      await page.locator('.camera-panel').waitFor()
+      for (const [width, height] of [[320, 480], [360, 640], [568, 320], [844, 390]]) {
+        await page.setViewportSize({ width, height })
+        const result = await page.evaluate(() => {
+          scrollTo(0, 0)
+          const box = selector => document.querySelector(selector).getBoundingClientRect()
+          const panel = box('.camera-panel')
+          const inside = [...document.querySelectorAll('.camera-panel :is(button, label)')]
+            .every(el => el.getBoundingClientRect().right <= panel.right + 1)
+          const visible = panel.top >= 0 && panel.bottom <= innerHeight && box('.call-media').height >= 84
+          const sideways = document.scrollingElement.scrollWidth > innerWidth
+          scrollTo(0, document.scrollingElement.scrollHeight)
+          return { inside, visible, sideways, leave: box('.standalone-leave').bottom <= innerHeight }
+        })
+        assert.deepEqual(result, { inside: true, visible: true, sideways: false, leave: true }, `${brand} ${width}x${height}`)
+      }
+    }))
+  } finally {
+    await browser.close()
+  }
+})
+
 test('in-call About and Terms keep the same room and uploads', async () => {
   const dist = new URL('../integrations/demo/dist/client/', import.meta.url)
   const origin = 'https://demo.helpbox.live'
@@ -243,6 +329,20 @@ test('in-call About and Terms keep the same room and uploads', async () => {
     await page.goBack()
     await page.locator('.camera-preview').waitFor()
     assert.equal(await page.locator('dialog[open]').count(), 0)
+    // The logo asks before leaving the call, then goes straight home.
+    const logo = page.getByRole('link', { name: 'Back to home' })
+    const prompt = page.getByRole('dialog', { name: 'Leave the call?' })
+    await page.locator('.demo-info a[href="/about"]').click()
+    await page.locator('.demo-about').waitFor()
+    await logo.click()
+    await prompt.getByRole('button', { name: 'Stay on call' }).click()
+    await page.locator('.camera-preview').waitFor()
+    assert.equal(page.url(), roomUrl)
+    await logo.click()
+    await prompt.getByRole('button', { name: 'Leave call' }).click()
+    await page.getByRole('button', { name: 'Call an agent', exact: true }).waitFor()
+    assert.equal(await page.getByText('Call ended.').count(), 0)
+    assert.equal(page.url(), origin + '/')
   } finally {
     await browser.close()
   }

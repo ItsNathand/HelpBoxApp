@@ -106,6 +106,8 @@ export function createTokenApp(roomPrefix: string | string[], staff?: StaffPolic
       if (agent === undefined) return c.body(null, 503)
       if (!agent) return c.body(null, 401)
       if (login) setCookie(c, sessionCookie, token, sessionOptions)
+      // Headers only carry ASCII, so names are percent-encoded.
+      c.header('X-Staff-Name', encodeURIComponent(agent.name))
       return c.body(null, 204)
     })
     app.get('/calls', async c => {

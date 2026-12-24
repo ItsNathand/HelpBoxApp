@@ -30,7 +30,7 @@ export default function StaffEntry({ renderLogin }: {
   </main>
 
   return <main data-demo={config.demoStaff} className="desk-login staff-entry">
-    <header><Brand /></header>
+    <header><a href="/" aria-label={t.backHome}><Brand /></a></header>
     <section>
       <div>
         <h1>{config.demoStaff ? t.staffLoginTitle : t.staffEntryTitle}</h1>

@@ -44,6 +44,7 @@ export function useSession(role: CallRole, accessToken?: string, onExpired?: () 
   const [leavePrompt, setLeavePrompt] = useState(false)
   const pending = useRef<AbortController | null>(null)
   const activeSession = useRef<Session | null>(null)
+  const leavingHome = useRef(false)
 
   const showPage = useCallback((path: string) => {
     updateScreen(() => {
@@ -84,6 +85,16 @@ export function useSession(role: CallRole, accessToken?: string, onExpired?: () 
     }
     if (path === pagePath && !message) window.scrollTo(0, 0)
     else showPage(path)
+  }
+
+  // The logo leads home from every screen. A live call asks before it ends.
+  function goHome(event: MouseEvent<HTMLAnchorElement>) {
+    if (!session) return navigate(event)
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    returnToCall()
+    leavingHome.current = true
+    setLeavePrompt(true)
   }
 
   const promptOnRefresh = useCallback((event: BeforeUnloadEvent) => {
@@ -241,6 +252,7 @@ export function useSession(role: CallRole, accessToken?: string, onExpired?: () 
     if (!peerLeft) recordDeparture(result === 'ended')
     setLeavePrompt(false)
     activeSession.current = null
+    leavingHome.current = false
     releaseConnectionChime()
     updateScreen(() => {
       setSession(null)
@@ -281,15 +293,19 @@ export function useSession(role: CallRole, accessToken?: string, onExpired?: () 
   }
 
   function stayOnCall() {
+    leavingHome.current = false
     setLeavePrompt(false)
   }
 
   function cancelCall() {
+    const home = leavingHome.current
     finish('ended')
+    // Skip the call-ended screen when the logo was used to leave.
+    if (home && !isAgent) returnHome()
   }
 
   return { endedRoom, refreshToken, requestEnd: () => setLeavePrompt(true), endStaffCall, clearMessage: () => setMessage(''),
-    session, pagePath, navigate, returnToCall, returnHome, completionMs, mode, code, busy, message, leavePrompt, stayOnCall, cancelCall, setCode, submit, answer: (room: string) => connect(room, true), finish, toggleMode }
+    session, pagePath, navigate, goHome, returnToCall, returnHome, completionMs, mode, code, busy, message, leavePrompt, stayOnCall, cancelCall, setCode, submit, answer: (room: string) => connect(room, true), finish, toggleMode }
 }
 
 export type SessionController = ReturnType<typeof useSession>

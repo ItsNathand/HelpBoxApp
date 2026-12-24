@@ -34,7 +34,7 @@ function WaitingAds({ ads }: { ads: NonNullable<typeof config.waitingAds> }) {
     }, ads.length)
   }, [ads.length, paused, revealed])
 
-  return <figure className="waiting-promo waiting-promo-rotating" data-revealed={revealed}>
+  return <figure className="waiting-promo waiting-promo-rotating" data-revealed={revealed && ads.length > 0}>
     <figcaption>{t.advertisement}</figcaption>
     <div className="waiting-ad-frame">
       {ads.map((ad, index) => {
@@ -58,11 +58,12 @@ function WaitingContent() {
     if (!config.demoClient) return
     const controller = new AbortController()
     fetch('/waiting-ads', { signal: controller.signal }).then(async r => {
-      if (r.ok) setAds(await r.json())
-    }).catch(() => {})
+      setAds(r.ok ? await r.json() : [])
+    }).catch(() => { if (!controller.signal.aborted) setAds([]) })
     return () => controller.abort()
   }, [])
-  if (ads?.length) return <WaitingAds ads={ads} />
+  // While the list loads, reserve the ad space instead of flashing the fallback.
+  if (ads?.length || (config.demoClient && !ads)) return <WaitingAds ads={ads ?? []} />
   if (config.waitingImage) return <figure className="waiting-promo">
     <figcaption>{t.advertisement}</figcaption>
     <img className="waiting-ad" src={config.waitingImage} alt={t.advertisement} />
@@ -71,7 +72,7 @@ function WaitingContent() {
     {config.logo && <img src={config.logo.src} alt={config.logo.alt} />}
     <a href={localizedUrl(config.waitingLink)} target="_blank" rel="noopener noreferrer">{t.waitingAd} ↗</a>
   </div>
-  return <div className="video-placeholder"><Phone /><h2>{t.waitingAgent}</h2><p>{t.waitingVideoNote}</p></div>
+  return <div className="video-placeholder">{!config.demoClient && <Phone />}<h2>{t.waitingAgent}</h2><p>{t.waitingVideoNote}</p></div>
 }
 
 function UploadConfirmation() {
@@ -115,59 +116,61 @@ function ClientCall({ room, role, leave, onAgentConnected, participantToken, ela
   const microphoneIcon = <Icon name={call.isMicrophoneEnabled ? 'Microphone' : 'Microphone off'} />
 
   return <div className={`call-screen client-call-screen ${connected ? 'call-live' : 'call-waiting'}`}>
-    <div className="call-media" key={connected ? 'video' : 'promo'}>
-      {connected ? <VideoStage call={call} showLocal={false} allowFullscreen>
-        <div className="video-placeholder">
-          <p>{t.agentCameraOff}</p>
-        </div>
-      </VideoStage> : <WaitingContent />}
-    </div>
-    <div className="client-call-status">
-      <div className="status-copy" key={connected ? 'agent' : 'waiting'}>
-        <strong role="status">{connected ? agent?.name || t.agentName : t.waitingAgent}</strong>
-        {connected ? <span>{t.service}</span> :
-          <WaitTimer started={started} duration={waitDuration} live={Boolean(demo || waitElapsed)} />}
-      </div>
-      {connected || demo ? <span className={connected ? 'call-badge online' : 'call-badge'} role="status">{badge}</span> :
-        <details className="client-invite">
-          <summary className="call-badge" aria-label={call.inviteTitle} title={call.inviteTitle}>{badge}</summary>
-          <div className="invite-actions">
-            <button type="button" className="small-button" onClick={call.share}>{call.inviteTitle}</button>
-            <button type="button" className="small-button" onClick={call.copy}>{t.copyInvite}</button>
-            {call.notice === t.copyError && <input aria-label={t.inviteLink} readOnly value={call.invite.href} onFocus={event => event.target.select()} />}
+    <div className="call-main">
+      <div className="call-media" key={connected ? 'video' : 'promo'}>
+        {connected ? <VideoStage call={call} showLocal={false} allowFullscreen>
+          <div className="video-placeholder">
+            <p>{t.agentCameraOff}</p>
           </div>
-        </details>}
-    </div>
-    <div className="camera-panel">
-      <div className="camera-preview" data-camera-enabled={call.isCameraEnabled}>
-        {call.localVideo && <VideoTrack className="self-video" trackRef={call.localVideo} playsInline muted />}
-        {demo ? <button type="button" className="toggle-media"
-          aria-label={call.mediaActive ? t.disableCameraAndMic : t.enableCameraAndMic} aria-busy={call.requestingMedia} aria-pressed={call.mediaActive}
-          disabled={(!call.ready && !call.mediaActive) || call.requestingMedia} onClick={call.toggleCameraAndMic}>
-          {/* Tracks publish independently. Never show a half-enabled control over the preview. */}
-          {!call.mediaActive && <>{cameraIcon}{microphoneIcon}</>}
-        </button> : <>
-          <TrackToggle source={Track.Source.Camera} className="camera-toggle" showIcon={false}
-            aria-label={call.isCameraEnabled ? t.camOff : t.camOn} disabled={!call.ready || call.requestingMedia} onDeviceError={call.onDeviceError}>
-            {cameraIcon}
-          </TrackToggle>
-          <TrackToggle source={Track.Source.Microphone} className="mic-toggle" showIcon={false}
-            aria-label={call.isMicrophoneEnabled ? t.micOff : t.micOn} disabled={!call.ready || call.requestingMedia} onDeviceError={call.onDeviceError}>
-            {microphoneIcon}
-          </TrackToggle>
-        </>}
+        </VideoStage> : <WaitingContent />}
       </div>
-      <div className="call-actions">
-        <Attachments transfer={transfer} live={demo ? connected : waitElapsed} combined={Boolean(demo)} />
-        <button type="button" className="switch-camera" disabled={!call.canFlipCamera} onClick={call.switchCamera}>
-          <Icon name="Flip camera" />
-          {t.switchCamera}
-        </button>
+      <div className="client-call-status">
+        <div className="status-copy" key={connected ? 'agent' : 'waiting'}>
+          <strong role="status">{connected ? agent?.name || t.agentName : t.waitingAgent}</strong>
+          {connected ? <span>{t.service}</span> :
+            <WaitTimer started={started} duration={waitDuration} live={Boolean(demo || waitElapsed)} />}
+        </div>
+        {connected || demo ? <span className={connected ? 'call-badge online' : 'call-badge'} role="status">{badge}</span> :
+          <details className="client-invite">
+            <summary className="call-badge" aria-label={call.inviteTitle} title={call.inviteTitle}>{badge}</summary>
+            <div className="invite-actions">
+              <button type="button" className="small-button" onClick={call.share}>{call.inviteTitle}</button>
+              <button type="button" className="small-button" onClick={call.copy}>{t.copyInvite}</button>
+              {call.notice === t.copyError && <input aria-label={t.inviteLink} readOnly value={call.invite.href} onFocus={event => event.target.select()} />}
+            </div>
+          </details>}
       </div>
-      {demo && <div className="upload-list" role="status">
-        {transfer.message && <span>{transfer.message}</span>}
-        {transfer.uploads.map((name, i) => <span key={i} title={name}><b>{name}</b></span>)}
-      </div>}
+      <div className="camera-panel">
+        <div className="camera-preview" data-camera-enabled={call.isCameraEnabled}>
+          {call.localVideo && <VideoTrack className="self-video" trackRef={call.localVideo} playsInline muted />}
+          {demo ? <button type="button" className="toggle-media"
+            aria-label={call.mediaActive ? t.disableCameraAndMic : t.enableCameraAndMic} aria-busy={call.requestingMedia} aria-pressed={call.mediaActive}
+            disabled={(!call.ready && !call.mediaActive) || call.requestingMedia} onClick={call.toggleCameraAndMic}>
+            {/* Tracks publish independently. Never show a half-enabled control over the preview. */}
+            {!call.mediaActive && <>{cameraIcon}{microphoneIcon}</>}
+          </button> : <>
+            <TrackToggle source={Track.Source.Camera} className="camera-toggle" showIcon={false}
+              aria-label={call.isCameraEnabled ? t.camOff : t.camOn} disabled={!call.ready || call.requestingMedia} onDeviceError={call.onDeviceError}>
+              {cameraIcon}
+            </TrackToggle>
+            <TrackToggle source={Track.Source.Microphone} className="mic-toggle" showIcon={false}
+              aria-label={call.isMicrophoneEnabled ? t.micOff : t.micOn} disabled={!call.ready || call.requestingMedia} onDeviceError={call.onDeviceError}>
+              {microphoneIcon}
+            </TrackToggle>
+          </>}
+        </div>
+        <div className="call-actions">
+          <Attachments transfer={transfer} live={demo ? connected : waitElapsed} combined={Boolean(demo)} />
+          <button type="button" className="switch-camera" disabled={!call.canFlipCamera} onClick={call.switchCamera}>
+            <Icon name="Flip camera" />
+            {t.switchCamera}
+          </button>
+        </div>
+        {demo && <div className="upload-list" role="status">
+          {transfer.message && <span>{transfer.message}</span>}
+          {transfer.uploads.map((name, i) => <span key={i} title={name}><b>{name}</b></span>)}
+        </div>}
+      </div>
     </div>
     {demo && transfer.uploads.length > 0 && <UploadConfirmation key={transfer.uploads.length} />}
     {!demo && <StartAudio className="start-audio small-button" label={t.audio} />}

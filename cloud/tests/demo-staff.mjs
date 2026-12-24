@@ -36,7 +36,7 @@ for (const mobile of [false, true]) {
       const joinedAt = Date.now() - 76000
       await page.route('**/*', route => {
         const { pathname, search } = new URL(route.request().url())
-        if (pathname === '/staff-session') return route.fulfill({ status: 204 })
+        if (pathname === '/staff-session') return route.fulfill({ status: 204, headers: { 'X-Staff-Name': encodeURIComponent('Zoé Test') } })
         if (pathname === '/calls' || pathname === '/token') assert.equal(route.request().headers().authorization, undefined)
         if (pathname === '/calls') return route.fulfill({ json: { calls: [{ room, joinedAt }] } })
         if (pathname === '/token') {
@@ -57,6 +57,7 @@ for (const mobile of [false, true]) {
       await page.getByText('Ringing').waitFor()
       await page.waitForFunction(() => window.ringPlaying())
       assert.equal(await page.title(), 'Incoming call')
+      assert.equal(await page.locator('.desk-name').textContent(), 'Zoé Test')
       assert.equal(await page.evaluate(() => sessionStorage.getItem('helpbox.staff.access-token')), null)
       await page.waitForFunction(() => window.mediaChecks.length)
       assert.deepEqual(await page.evaluate(() => window.mediaChecks), [{ video: true, audio: true }])
@@ -67,19 +68,12 @@ for (const mobile of [false, true]) {
       assert.match(await page.locator('.queue-wait').innerText(), /Waiting · 1:/)
       assert.equal(await page.locator('#queue input').count(), 0)
       const account = page.locator('.desk-logout')
-      const headerStyle = () => account.evaluate(button => {
-        const { boxShadow, transform, backgroundColor } = getComputedStyle(button)
-        return { boxShadow, transform, backgroundColor }
-      })
-      const beforePress = await headerStyle()
-      await account.hover()
-      await page.mouse.down()
-      await account.evaluate(button => Promise.all(button.getAnimations().map(animation => animation.finished)))
-      assert.match(beforePress.boxShadow, /inset/)
-      assert.deepEqual(await headerStyle(), { ...beforePress, boxShadow: 'none' })
-      await page.mouse.up()
+      await account.click()
       await page.getByRole('dialog', { name: 'Sign out?' }).getByText('Cancel').click()
-      await page.getByRole('switch').click()
+      await page.getByRole('switch', { name: 'Available' }).click()
+      await page.getByRole('switch', { name: 'Unavailable', checked: false }).waitFor()
+      await page.reload()
+      await page.getByRole('heading', { name: 'Calls Paused', exact: true }).waitFor()
       await page.waitForFunction(() => !window.ringPlaying())
       const afterAway = await page.evaluate(() => window.ringStarts)
       await page.waitForTimeout(1600)
@@ -103,9 +97,9 @@ for (const mobile of [false, true]) {
       if (!mobile) {
         // Penpot: Staff / Active call at 1280 × 840.
         const size = selector => page.locator(selector).evaluate(el => [el.offsetWidth, el.offsetHeight])
-        assert.deepEqual(await size('.desk-card'), [582, 650])
-        assert.deepEqual(await size('.desk-stage'), [540, 403])
-        assert.deepEqual(await size('.desk-call aside'), [379, 634])
+        assert.deepEqual(await size('.desk-card'), [708, 640])
+        assert.deepEqual(await size('.desk-stage'), [660, 400])
+        assert.deepEqual(await size('.desk-call aside'), [380, 640])
       }
       await page.waitForFunction(() => !window.ringPlaying())
       const afterAnswer = await page.evaluate(() => window.ringStarts)
@@ -115,8 +109,10 @@ for (const mobile of [false, true]) {
       const media = page.getByRole('button', { name: 'Turn on camera and microphone' })
       assert.equal(await media.locator('svg').count(), 2)
       assert.ok(await media.isDisabled())
-      await page.locator('#documents input').setInputFiles({
-        name: 'Travel information.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7'),
+      await page.locator('#documents').evaluate(section => {
+        const dataTransfer = new DataTransfer()
+        dataTransfer.items.add(new File(['%PDF-1.7'], 'Travel information.pdf', { type: 'application/pdf' }))
+        section.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer }))
       })
       const share = page.getByRole('dialog', { name: 'Share document' })
       await share.getByText('Travel information.pdf').waitFor()
@@ -144,6 +140,52 @@ for (const mobile of [false, true]) {
     } finally { await browser.close() }
   })
 }
+
+test('the staff logo returns to the queue and asks before ending a call', async () => {
+  const dist = new URL('../integrations/demo/dist/staff/', import.meta.url)
+  const origin = 'https://staff.demo.helpbox.live'
+  const room = 'helpbox-demo-' + crypto.randomUUID()
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 840 } })
+    page.setDefaultTimeout(5000)
+    await page.routeWebSocket('wss://signal.test/**', () => {})
+    const departures = []
+    await page.route('**/*', route => {
+      const { pathname, search } = new URL(route.request().url())
+      if (pathname === '/staff-session') return route.fulfill({ status: 204 })
+      if (pathname === '/manage') return route.fulfill({ json: { superstaff: true } })
+      if (pathname === '/manage/staff') return route.fulfill({ json: [] })
+      if (pathname === '/calls') return route.fulfill({ json: { calls: departures.length ? [] : [{ room, joinedAt: Date.now() }] } })
+      if (pathname === '/token') return route.fulfill({ json: { room_name: room, participant_token: 'test-token', server_url: 'wss://signal.test' } })
+      if (pathname === '/call-departure') {
+        departures.push(search)
+        return route.fulfill({ status: 204 })
+      }
+      const file = pathname.startsWith('/assets/') ? pathname.slice(1) : 'index.html'
+      return route.fulfill({ path: fileURLToPath(new URL(file, dist)) })
+    })
+    await page.goto(origin)
+    const logo = page.getByRole('link', { name: 'Back to home' })
+    await page.getByRole('button', { name: 'Manage Staff' }).click()
+    await page.getByRole('heading', { name: 'Manage Staff' }).waitFor()
+    await logo.click()
+    await page.getByRole('heading', { name: 'Answer Calls' }).waitFor()
+    if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/desk.png' })
+    await page.locator('.waiting-calls button').first().click()
+    await page.locator('.desk-end').waitFor()
+    const dialog = page.getByRole('dialog', { name: 'End this call?' })
+    await logo.click()
+    await dialog.getByText('Stay on call').click()
+    assert.ok(await page.locator('.desk-end').isVisible())
+    assert.deepEqual(departures, [])
+    await logo.click()
+    await dialog.getByRole('button', { name: 'End call' }).click()
+    await page.getByRole('heading', { name: 'Answer Calls' }).waitFor()
+    assert.deepEqual(departures, ['?ended=1'])
+    assert.equal(page.url(), origin + '/')
+  } finally { await browser.close() }
+})
 
 test('demo staff login exchanges Supabase credentials for an HTTP-only session', async t => {
   const { default: worker } = await import('../integrations/demo/worker.ts')
@@ -177,7 +219,9 @@ test('demo staff login exchanges Supabase credentials for an HTTP-only session',
         return route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers) })
       }
       if (pathname === '/calls') {
-        assert.match((await request.allHeaders()).cookie, /__Host-helpbox-staff=mock.session.token/)
+        // A poll can race sign-out. The Worker answers 401 without the cookie.
+        const { cookie = '' } = await request.allHeaders()
+        if (!cookie.includes('__Host-helpbox-staff=mock.session.token')) return route.fulfill({ status: 401 })
         return route.fulfill({ json: { calls: [] } })
       }
       const file = pathname.startsWith('/assets/') ? pathname.slice(1) : 'index.html'

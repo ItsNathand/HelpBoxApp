@@ -8,20 +8,15 @@
 .desk-logo img { order:2; width:40px; height:40px; }
 .staff-desk { background:#f5f7fb; padding-bottom:48px; }
 .staff-desk header,.desk-grid,.desk-call { padding-inline:max(24px, (100% - 1112px)/2); }
-.staff-desk header { height:84px; border-bottom:1px solid #dce4ef; margin-bottom:60px; }
 .staff-desk .desk-logo { margin-right:auto; font-size:20px; font-weight:700; gap:19px; }
 .staff-desk button { border:none; background:none; color:inherit; padding:0; justify-content:center; gap:10px; }
-.staff-desk .desk-switch { gap:14px; color:#087553; font-size:15px; font-weight:600; }
-.desk-switch i { padding:4px; background:currentColor; border-radius:30px; width:48px; }
-.desk-switch i::after { content:''; display:block; border-radius:50%; width:20px; height:20px; background:white; }
-.staff-desk .desk-switch[aria-checked=false] { color:#52647a; }
 .desk-grid,.desk-call { display:grid; grid-template-columns:minmax(0,508fr) minmax(0,564fr); gap:40px; }
 .staff-desk :is(h1,h2,h3,p) { margin:0; }
 .staff-desk :is(h1,h2) { font-size:32px; line-height:40px; letter-spacing:0; }
-.staff-desk p { color:#52647a; margin-top:8px; font-size:15px; }
+.staff-desk p { color:#52617a; margin-top:8px; font-size:15px; }
 .desk-away,.desk-call aside { border:1px solid #dce4ef; background:white; padding:21px 25px; border-radius:18px; margin-top:20px; }
 .desk-grid h3 { font-size:20px; line-height:26px; margin-top:12px; }
-.desk-away button { background:#244fc9; color:white; padding:12px 20px; border-radius:12px; margin-top:16px; }
+.desk-away button { background:#2145e6; color:white; padding:12px 20px; border-radius:12px; margin-top:16px; }
 .desk-call { grid-template-columns:minmax(0,740fr) minmax(280px,348fr); gap:0 24px; }
 .desk-stage { position:relative; }
 .desk-call > p { grid-column:1/-1; }
@@ -42,21 +37,20 @@
 .desk-call label { font-size:20px; font-weight:700; }
 .desk-call textarea { resize:none; flex:1; border:none; border-radius:14px; padding:14px; background:#f5f7fb; font:inherit; color:inherit; }
 .desk-call .desk-file { background:#e9efff; border-radius:12px; justify-content:space-between; padding:12px; font-size:15px; overflow-wrap:anywhere; }
-.desk-file small { white-space:nowrap; color:#52647a; }
-.desk-call .received-file svg { flex:none; color:#244fc9; }
+.desk-file small { white-space:nowrap; color:#52617a; }
+.desk-call .received-file svg { flex:none; color:#2145e6; }
 .desk-call .received-file span { margin-right:auto; text-align:left; font-weight:600; }
-.desk-call .invite-link button { padding-inline:14px; color:#244fc9; }
+.desk-call .invite-link button { padding-inline:14px; color:#2145e6; }
 .desk-call .invite-panel { margin-top:0; }
 .desk-call .invite-panel-heading button { padding-inline:12px; }
 .desk-call .invite-link input { min-width:0; }
 @media(max-width:800px) {
-  .staff-desk header { margin-bottom:24px; }
   .desk-grid,.desk-call { grid-template-columns:minmax(0,1fr); }
   .desk-stage { height:clamp(320px,50dvh,456px); }
   .desk-call textarea { min-height:150px; }
   .staff-desk :is(h1,h2) { font-size:26px; }
   .staff-desk header,.desk-grid,.desk-call { padding-inline:16px; }
-  .staff-desk .desk-logo,.staff-desk .desk-switch { font-size:14px; gap:8px; }
+  .staff-desk .desk-logo { font-size:16px; gap:10px; }
 }
 
 .waiting-calls { display:grid; gap:36px; padding:0; margin:40px 0 0; }
@@ -72,7 +66,7 @@
 
 .waiting-calls strong { font-size:20px; }
 .waiting-calls p { font-variant-numeric:tabular-nums; }
-.waiting-calls button { background:#244fc9; border-radius:14px; color:white; padding:12px 22px; font-weight:600; }
+.waiting-calls button { background:#2145e6; border-radius:14px; color:white; padding:12px 22px; font-weight:600; }
 .desk-away { display:flex; flex-direction:column; padding:28px; min-height:316px; }
 .desk-away h3 { margin:0 0 12px; font-size:22px; }
 .desk-away button { margin-top:auto; min-height:52px; font-size:17px; font-weight:700; }
@@ -93,10 +87,9 @@
 .desk-call aside { overflow:auto; min-width:0; }
 .desk-call textarea { min-width:0; }
 .staff-desk .desk-loading { text-align:center; margin-top:24vh; }
-.desk-switch[aria-checked=true] i::after { margin-left:0; transform:translateX(20px); }
 .staff-desk button:focus-visible { outline:3px solid #7396f8; outline-offset:3px; }
 @media (prefers-reduced-motion:no-preference) {
-  .staff-desk button,.desk-switch i,.desk-switch i::after,.desk-login-card input,.desk-login-card button,.staff-entry a,.staff-entry button {
+  .staff-desk button,.desk-switch i,.desk-login-card input,.desk-login-card button,.staff-entry a,.staff-entry button {
     transition-property:background-color,color,transform,box-shadow,filter;
     transition-duration:var(--motion-control);
     transition-timing-function:var(--motion-ease);
@@ -105,7 +98,6 @@
 }
 @keyframes desk-enter { from { opacity:0; transform:translateY(5px); } }
 @media(max-width:355px) {
-  .staff-desk .desk-switch { gap:5px; font-size:12px; }
   .staff-desk .desk-logo { gap:6px; }
   .staff-desk .desk-logo img { width:32px; height:32px; }
 }
@@ -116,9 +108,9 @@
 .desk-docs > div,.desk-docs article div,.doc-reader > div:not(.doc-page) { display:flex; align-items:center; gap:8px; flex-wrap:wrap }
 .desk-docs strong { margin-right:auto; font-size:20px }
 .desk-docs > div:first-child button { min-height:24px; padding-block:0; font-size:15px }
-.desk-docs small { display:block; font-size:13px; color:#52647a; line-height:1.55 }
-.desk-docs button { color:#244fc9; font-size:14px; font-weight:600; min-height:34px; padding:4px 8px; border-radius:9px; background:transparent }
-.desk-docs article { min-height:128px; background:#f0f4fa; padding:14px 16px; border-radius:12px; min-width:0 }
+.desk-docs small { display:block; font-size:13px; color:#52617a; line-height:1.55 }
+.desk-docs button { color:#2145e6; font-size:14px; font-weight:600; min-height:34px; padding:4px 8px; border-radius:9px; background:transparent }
+.desk-docs article { min-height:128px; background:#f5f7fb; padding:14px 16px; border-radius:12px; min-width:0 }
 .desk-docs article button { background:transparent; padding:0; font-size:15px }
 .desk-docs article .doc-title { color:#17263e; text-align:left; overflow-wrap:anywhere; padding:0 }
 .desk-docs article div { margin-top:10px; gap:8px 24px }
@@ -138,13 +130,14 @@
 
 .waiting-calls li,.desk-call aside { box-shadow:0 2px 6px #17263e06 }
 .desk-login-card input { background:white }
-.desk-call textarea:focus { background:white; outline:2px solid #244fc9; outline-offset:1px }
+.desk-call textarea:focus { background:white; outline:2px solid #2145e6; outline-offset:1px }
 
-.staff-desk .desk-nav button { color:#475875; }
-.staff-desk .desk-nav button[aria-current],.management li > span,.desk-away > svg,.management b { background:#edf1ff; color:#2145e6; }
+.staff-desk .desk-nav button { color:#52617a; }
+.staff-desk .desk-nav button[aria-current] { background:white; color:#2145e6; }
+.management li > span,.desk-away > svg,.management b { background:#edf1ff; color:#2145e6; }
 .management li:nth-child(3n + 2) > span { background:#def7f0; color:#087666; }
 .management li:nth-child(3n) > span { background:#f2ebff; color:#7240b5; }
-.staff-desk .management button { background:#f1f4fa; color:#17263e; }
+.staff-desk .management button { background:#f4f6fb; color:#17263e; }
 .staff-desk .management .primary { background:#2145e6; color:white; }
 .staff-desk .management :is(.remove,.danger),.management [role=alert] { color:#b3213a; background:#fff0f2; }
 .staff-desk .management :is(li,input) { border-color:#dce4ef; }

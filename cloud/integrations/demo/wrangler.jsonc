@@ -8,6 +8,9 @@
     "binding": "ASSETS",
     "run_worker_first": ["/*"]
   },
+  "ratelimits": [
+    { "name": "PUBLIC_WRITES", "namespace_id": "4101", "simple": { "limit": 30, "period": 60 } }
+  ],
   "triggers": { "crons": ["*/2 * * * *"] },
   "vars": {
     "AGENT_URL": "https://staff.demo.helpbox.live",
@@ -18,6 +21,6 @@
     { "pattern": "demo.helpbox.live", "custom_domain": true },
     { "pattern": "staff.demo.helpbox.live", "custom_domain": true }
   ],
-  "workers_dev": true,
-  "preview_urls": true
+  "workers_dev": false,
+  "preview_urls": false
 }

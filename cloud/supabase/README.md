@@ -2,9 +2,17 @@
 
 The Demo Worker serves demo.helpbox.live, staff.demo.helpbox.live and box.demo.helpbox.live. For an original Agent-based installation apply [the baseline](migrations/202612210001_demo_calls.sql), then [the assignment repair](migrations/202612230001_repair_demo_assignments.sql) to the corresponding Supabase project **before deploying that Worker**. The Worker requires the database functions to issue call tokens. If Call already has room_name and assigned_at, apply only the repair. Each migration runs in one transaction. Check existing policies and consumers of the renamed columns before running it.
 
+## Hardening
+
+Then apply [the access hardening](migrations/202612230002_harden_access.sql). It keeps call data and the private buckets server-only, makes future objects in `public` private by default, and aborts if a browser role can still reach them. New tables and functions need explicit grants, including for `service_role`. Functions used by RLS policies need `execute` for the roles that call them.
+
+In the Supabase dashboard, turn off **Allow new users to sign up** (Authentication). Add agents from the SuperStaff portal instead. This setting does not block it. The Worker limits call creation and uploads to 30 requests per minute per IP address and endpoint.
+
 ## Staff access
 
-Create or invite agents in Supabase Auth. Confirm their email and grant access by setting the boolean `app_metadata.staff` to `true` using the Auth Admin API from a trusted environment. To revoke access, set it to `false`. A profile in the Agent table or a value in user-editable metadata does not grant access. The two original demo accounts were migrated to this role.
+In the SuperStaff portal, open **Manage Staff** and choose **Add staff member**. Enter a name, an email address and a password of at least 8 characters to create a confirmed account with staff access. No email is sent, so share the password with the new member yourself. If the email already has a confirmed account, leave the password empty: the account gets staff access and keeps its password.
+
+You can also create or invite agents in Supabase Auth. Confirm their email and grant access by setting the boolean `app_metadata.staff` to `true` using the Auth Admin API from a trusted environment. To revoke access, set it to `false`. A profile in the Agent table or a value in user-editable metadata does not grant access. The two original demo accounts were migrated to this role.
 
 The demo sends the email and password directly to Supabase Auth. The staff Worker verifies the returned access token with Supabase and issues a host-only, Secure, HTTP-only, SameSite=Strict cookie. The queue and answer requests recheck the user's current approval. Sign-out clears the cookie and requests local sign-out at Supabase. The demo does not persist refresh tokens. Agents sign in again when their Supabase access token expires. Revoking staff access prevents new queue requests and answers. It does not terminate an already connected LiveKit call.
 

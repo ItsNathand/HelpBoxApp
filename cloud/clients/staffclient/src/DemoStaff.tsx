@@ -10,9 +10,15 @@ import { armPendingRing, releasePendingRing } from './pending-ring.ts'
 import '../../../shared/demo/staff.css'
 
 const Call = lazy(() => import('./Call.tsx'))
+// Kept for this tab so a reload and the Call not found page show the real status.
+const awayKey = 'helpbox.staff.away'
 const french = navigator.language.startsWith('fr')
-function Logo() {
-  return <span className="desk-logo">Demo<img src="/assets/helpbox-logo.png" alt="HelpBox" /></span>
+function Logo({ goHome }: { goHome: () => void }) {
+  return <a className="desk-logo" href="/" aria-label={t.backHome} onClick={event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    goHome()
+  }}>Demo<img src="/assets/helpbox-logo.png" alt="HelpBox" /></a>
 }
 
 function EndCallDialog({ controller }: { controller: SessionController }) {
@@ -35,11 +41,21 @@ function EndCallDialog({ controller }: { controller: SessionController }) {
 }
 
 export function StaffDesk({ expired, signOut }: { expired: () => void; signOut: () => Promise<boolean> }) {
-  const [available, setAvailable] = useState(true)
+  const [available, setAvailable] = useState(() => !sessionStorage.getItem(awayKey))
+  useEffect(() => {
+    if (available) sessionStorage.removeItem(awayKey)
+    else sessionStorage.setItem(awayKey, '1')
+  }, [available])
   const [tab, setTab] = useState<Tab>('calls')
   const [superstaff, setSuperstaff] = useState(false)
   useEffect(() => {
     fetch('/manage').then(r => { if (r.ok && r.headers.get('content-type')?.includes('application/json')) setSuperstaff(true) }).catch(() => {})
+  }, [])
+  const [name, setName] = useState('')
+  useEffect(() => {
+    fetch('/staff-session', { cache: 'no-store' }).then(r => {
+      if (r.ok) setName(decodeURIComponent(r.headers.get('X-Staff-Name') || ''))
+    }).catch(() => {})
   }, [])
   const [logout, setLogout] = useState<'idle' | 'busy' | 'failed'>('idle')
   const [confirmSignOut, setConfirmSignOut] = useState(false)
@@ -76,21 +92,30 @@ export function StaffDesk({ expired, signOut }: { expired: () => void; signOut: 
   }, [])
   const controller = useSession('agent', undefined, expired)
   const { session, finish } = controller
-  const status = available ? (french ? 'Disponible' : 'Available') : (french ? 'Absent' : 'Away')
+  const status = available ? (french ? 'Disponible' : 'Available') : (french ? 'Indisponible' : 'Unavailable')
+  function goHome() {
+    // Ending a call always returns to the queue, so only ask to end it.
+    if (session) return controller.requestEnd()
+    setTab('calls')
+    window.scrollTo(0, 0)
+  }
   async function confirmLogout() {
     setLogout('busy')
     // End the call first so the passenger is never left waiting for a signed-out agent.
-    if ((session && !await controller.endStaffCall()) || !await signOut()) setLogout('failed')
+    if ((session && !await controller.endStaffCall()) || !await signOut()) return setLogout('failed')
+    sessionStorage.removeItem(awayKey)
   }
   return <main className="staff-desk">
     <header>
-      <Logo />
-      {!session && superstaff && <DeskNav tab={tab} change={setTab} busy={controller.busy} />}
-      {!session && <button className="desk-switch" disabled={controller.busy} role="switch" aria-checked={available}
-        onClick={() => setAvailable(!available)}>{status}<i /></button>}
-      <button className="desk-logout" disabled={controller.busy} onClick={() => setConfirmSignOut(true)}>
-        <Glyph name="Log out" /><span>{french ? 'Déconnexion' : 'Log out'}</span>
-      </button>
+      <Logo goHome={goHome} />
+      <div className="desk-bar">
+        {name && <span className="desk-name" title={name}>{name}</span>}
+        <button className="desk-switch" disabled={controller.busy} role="switch" aria-checked={available}
+          onClick={() => setAvailable(!available)}>{status}<i /></button>
+        {!session && superstaff && <DeskNav tab={tab} change={setTab} busy={controller.busy} />}
+        <button className="desk-logout" disabled={controller.busy} title={french ? 'Déconnexion' : 'Sign out'}
+          aria-label={french ? 'Déconnexion' : 'Sign out'} onClick={() => setConfirmSignOut(true)}><Glyph name="Log out" /></button>
+      </div>
     </header>
     {session ? <Suspense fallback={<p className="desk-loading" role="status">{t.connecting}</p>}>
       <Call autoStartMedia={mediaAccess === 'allowed'} session={session} role="agent" onFinish={finish} onRequestEnd={controller.requestEnd} onTokenRefresh={controller.refreshToken} />

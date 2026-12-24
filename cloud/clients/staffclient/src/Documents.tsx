@@ -103,7 +103,6 @@ function Viewer({ file, close }: { file: File, close: () => void }) {
 }
 
 export default function Documents({ transfer }: { transfer: Transfer }) {
-  const input = useRef<HTMLInputElement>(null)
   const [local, setLocal] = useState<File[]>([])
   const [pending, setPending] = useState<File[]>([])
   const [sharing, setSharing] = useState(false)
@@ -130,9 +129,7 @@ export default function Documents({ transfer }: { transfer: Transfer }) {
   }
   return <section id="documents" className="desk-docs" tabIndex={-1}
     onDragOver={e => e.preventDefault()} onDrop={e => {e.preventDefault(); add(e.dataTransfer.files)}}>
-    <div><strong>Documents ({files.length})</strong>
-      <input hidden ref={input} type="file" multiple accept={acceptedFiles} onChange={e => {if (e.target.files) add(e.target.files); e.target.value=''}}/>
-      <button onClick={() => input.current?.click()}>+ {tr('Add','Ajouter')}</button></div>
+    <div><strong>Documents ({files.length})</strong></div>
     {!files.length && <small>{tr('Drop files here or receive them during the call.', 'Déposez des fichiers ici ou recevez-les pendant l’appel.')}<br/>{formats}</small>}
     {transfer.message && <small role="status">{transfer.message}</small>}
     {files.map((file,i) => {

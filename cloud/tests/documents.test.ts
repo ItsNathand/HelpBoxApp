@@ -45,10 +45,13 @@ test('private Demo documents are restricted to the signed room and the attending
   assert.equal((await request('agent', 'POST')).status, 403)
   assert.equal((await request('agent', 'GET')).status, 403)
   assert.equal((await request('client', 'POST', { body: 'bad' })).status, 415)
-  const headers = { 'Content-Type': 'image/png', 'Content-Length': '4', 'X-File-Name': 'ticket.png' }
+  const headers = { 'Content-Type': 'image/png', 'Content-Length': '8', 'X-File-Name': 'ticket.png' }
   assert.equal((await request('client', 'POST', { headers: { ...headers, 'Content-Length': '10485761' }, body: 'file' })).status, 413)
   assert.equal(storage.mock.callCount(), 0)
-  assert.equal((await request('client', 'POST', { headers, body: 'file' })).status, 201)
+  const png = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])
+  assert.equal((await request('client', 'POST', { headers, body: '<script>' })).status, 415)
+  assert.equal(names.length, 0)
+  assert.equal((await request('client', 'POST', { headers, body: png })).status, 201)
   assert.match(names[0], /_ticket\.png$/)
   joined = true
   assert.deepEqual(await (await request('agent', 'GET')).json(), names)

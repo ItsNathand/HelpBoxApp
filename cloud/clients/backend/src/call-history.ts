@@ -7,7 +7,7 @@ async function write(env: Env, operation: string, values: Record<string, unknown
   // All writes are idempotent, including retries after a lost response.
   for (let attempt = 0; attempt < 2; attempt++) {
     const response = await fetch(new URL('/rest/v1/rpc/' + operation, env.SUPABASE_URL), {
-      method: 'POST', headers, body: JSON.stringify(values), signal: AbortSignal.timeout(4000),
+      method: 'POST', redirect: 'manual', headers, body: JSON.stringify(values), signal: AbortSignal.timeout(4000),
     }).catch(() => null)
     if (response?.ok) return
     if (response && response.status < 500 && response.status !== 429) {

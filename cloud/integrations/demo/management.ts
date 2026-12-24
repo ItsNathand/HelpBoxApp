@@ -1,5 +1,6 @@
 import { verifySupabaseAccessToken } from '../../clients/backend/src/supabase.ts'
 import { urls, clientConfig } from './config.ts'
+import { matchesType } from './file-signature.ts'
 
 type Agent = {
   id: string
@@ -12,7 +13,8 @@ const users = '/auth/v1/admin/users'
 const storage = '/storage/v1/object/'
 const manifest = 'demo-ads/list.json'
 const error = (status: number) => new Response(null, { status })
-const json = (value: unknown) => Response.json(value, { headers: { 'Cache-Control': 'private, no-store' } })
+const json = (value: unknown, status = 200) => Response.json(value, { status, headers: { 'Cache-Control': 'private, no-store' } })
+const refuse = (reason: string, status = 409) => json({ error: reason }, status)
 
 export async function management(request: Request, env: Env, url: URL) {
   const key = env.SUPABASE_SECRET_KEY
@@ -23,6 +25,20 @@ export async function management(request: Request, env: Env, url: URL) {
     })
     if (!response.ok) throw new Error('Management API ' + response.status)
     return response
+  }
+  // Creates a confirmed account. The SuperStaff member hands over the password.
+  async function createStaff(email: string, password: string, name: string) {
+    const response = await fetch(new URL(users, env.SUPABASE_URL), {
+      method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(12000),
+      headers: { apikey: key, ...(key.startsWith('eyJ') ? { Authorization: 'Bearer ' + key } : {}), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password, email_confirm: true, app_metadata: { staff: true, superstaff: false, staff_name: name } }),
+    })
+    if (response.ok) return error(201)
+    const { error_code: code } = await response.json<{ error_code?: string }>().catch(() => ({ error_code: undefined }))
+    if (code === 'email_exists' || code === 'user_already_exists') return refuse('account-exists')
+    if (code === 'weak_password') return refuse('weak-password', 400)
+    if (code === 'email_address_invalid' || code === 'validation_failed') return refuse('invalid-email', 400)
+    throw new Error('Management API ' + response.status)
   }
   const readAds = async () => (await api(storage + 'authenticated/' + manifest)).json<typeof clientConfig.waitingAds>()
   if (request.method === 'GET' && url.pathname === '/waiting-ads') return json(await readAds())
@@ -53,8 +69,24 @@ export async function management(request: Request, env: Env, url: URL) {
     if (get) return json(roster.filter(u => u.app_metadata.staff === true).map(u => ({
       id: u.id, name: u.app_metadata.staff_name || u.email, email: u.email, self: u.id === agent.id,
     })))
-    const { id, email, name, remove } = await request.json<{ id?: string; email?: string; name?: string; remove?: boolean }>()
-    const member = roster.find(u => id ? u.id === id : u.email?.toLowerCase() === email?.trim().toLowerCase())
+    const { id, email: address, name, remove, password } = await request.json<{ id?: string; email?: string; name?: string; remove?: boolean; password?: string }>()
+    const email = address?.trim().toLowerCase()
+    const member = roster.find(u => id ? u.id === id : u.email?.toLowerCase() === email)
+    if (!id && !remove) {
+      if (!name?.trim() || name.length > 80) return error(400)
+      if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return refuse('invalid-email', 400)
+      if (!member) {
+        if (!password) return refuse('no-account')
+        // bcrypt, used by Supabase Auth, accepts at most 72 bytes.
+        if (password.length < 8 || new TextEncoder().encode(password).length > 72) return refuse('weak-password', 400)
+        return createStaff(email, password, name.trim())
+      }
+      if (member.app_metadata.staff === true) return refuse('already-staff')
+      // Whoever registered an unconfirmed address may not own it.
+      if (!member.email_confirmed_at) return refuse('unconfirmed')
+      // Never ignore a typed password or overwrite the account's own one.
+      if (password) return refuse('account-exists')
+    }
     if (!member?.email_confirmed_at || member.id === agent.id || member.app_metadata.superstaff) return error(409)
     if (Boolean(id) !== (member.app_metadata.staff === true) || (!id && remove)) return error(409)
     if (!remove && (!name?.trim() || name.length > 80)) return error(400)
@@ -81,8 +113,10 @@ export async function management(request: Request, env: Env, url: URL) {
     let src = ads[index]?.src
     if (file instanceof File && file.size) {
       if (!['image/png','image/jpeg','image/webp'].includes(file.type) || file.size > 5242880) return error(415)
+      const bytes = await file.arrayBuffer()
+      if (!matchesType(bytes, file.type)) return error(415)
       const filename = crypto.randomUUID() + '.' + file.type.slice(6)
-      await api(storage + 'demo-ads/' + filename, 'POST', await file.arrayBuffer(), file.type)
+      await api(storage + 'demo-ads/' + filename, 'POST', bytes, file.type)
       src = '/waiting-ads/' + filename
     }
     if (!src) return error(400)

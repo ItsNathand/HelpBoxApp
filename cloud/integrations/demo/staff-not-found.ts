@@ -10,22 +10,22 @@ const copy = {
   en: {
     title: 'Call not found', detail: 'The call may have ended or the link may be incorrect.',
     back: 'Back to call queue', expired: 'or expired', help: 'Help center', start: 'Start new call',
-    about: 'About', terms: 'Terms and conditions', logout: 'Log out',
+    about: 'About', terms: 'Terms and conditions', logout: 'Sign out', available: 'Available', unavailable: 'Unavailable',
   },
   fr: {
     title: 'Appel introuvable', detail: 'L’appel est peut-être terminé ou le lien est peut-être incorrect.',
     back: 'Retour à la file d’attente', expired: 'ou expiré', help: 'Centre d’aide', start: 'Démarrer un nouvel appel',
-    about: 'À propos', terms: 'Conditions générales', logout: 'Déconnexion',
+    about: 'À propos', terms: 'Conditions générales', logout: 'Déconnexion', available: 'Disponible', unavailable: 'Indisponible',
   },
   es: {
     title: 'Llamada no encontrada', detail: 'La llamada puede haber terminado o el enlace puede ser incorrecto.',
     back: 'Volver a la cola de llamadas', expired: 'o caducada', help: 'Centro de ayuda', start: 'Iniciar una llamada nueva',
-    about: 'Acerca de', terms: 'Términos y condiciones', logout: 'Cerrar sesión',
+    about: 'Acerca de', terms: 'Términos y condiciones', logout: 'Cerrar sesión', available: 'Disponible', unavailable: 'No disponible',
   },
   de: {
     title: 'Anruf nicht gefunden', detail: 'Der Anruf ist vielleicht beendet oder der Link ist falsch.',
     back: 'Zurück zur Anrufwarteschlange', expired: 'oder abgelaufen', help: 'Hilfezentrum', start: 'Neuen Anruf starten',
-    about: 'Über uns', terms: 'Nutzungsbedingungen', logout: 'Abmelden',
+    about: 'Über uns', terms: 'Nutzungsbedingungen', logout: 'Abmelden', available: 'Verfügbar', unavailable: 'Abwesend',
   },
 } as const
 
@@ -59,8 +59,11 @@ export function callNotFound(request: Request, audience: 'staff' | 'client') {
   <link rel="stylesheet" href="/assets/integration-${staff ? 'layout' : 'theme'}.css">
 </head>
 <body class="call-missing ${staff ? 'missing-staff' : 'missing-client'}">
-  <header>Demo<img src="/assets/helpbox-logo.png" width="40" height="40" alt="HelpBox">
-    ${staff ? `<button class="desk-logout" type="button">${icon('Log out', 24)}<span>${text.logout}</span></button>` : `<div class="demo-info">
+  <header>Demo<a class="missing-logo" href="${homeUrl}"><img src="/assets/helpbox-logo.png" width="40" height="40" alt="HelpBox"></a>
+    ${staff ? `<div class="desk-bar">
+      <span class="desk-name" hidden></span>
+      <button class="desk-switch" type="button" role="switch" aria-checked="true"><span>${text.available}</span><i></i></button>
+      <button class="desk-logout" type="button" title="${text.logout}" aria-label="${text.logout}">${icon('Log out', 24)}</button></div>` : `<div class="demo-info">
       <a href="${aboutUrl}">${text.about}</a>
       <a href="${termsUrl}">${text.terms}</a>
     </div>`}
@@ -71,11 +74,34 @@ export function callNotFound(request: Request, audience: 'staff' | 'client') {
     <p>${text.detail}</p>
     <a href="/">${icon('Back', 18)}${text.back}</a>
     <script>
+      const status = document.querySelector('.desk-switch')
+      const awayKey = 'helpbox.staff.away'
+      function showStatus() {
+        const away = Boolean(sessionStorage.getItem(awayKey))
+        status.setAttribute('aria-checked', String(!away))
+        status.firstChild.textContent = away ? '${text.unavailable}' : '${text.available}'
+      }
+      showStatus()
+      status.addEventListener('click', () => {
+        if (sessionStorage.getItem(awayKey)) sessionStorage.removeItem(awayKey)
+        else sessionStorage.setItem(awayKey, '1')
+        showStatus()
+      })
+      fetch('/staff-session', { cache: 'no-store' }).then(response => {
+        const name = response.ok && decodeURIComponent(response.headers.get('X-Staff-Name') || '')
+        if (!name) return
+        const label = document.querySelector('.desk-name')
+        label.textContent = label.title = name
+        label.hidden = false
+      }).catch(() => {})
       document.querySelector('.desk-logout').addEventListener('click', async event => {
         const button = event.currentTarget
         button.disabled = true
         const response = await fetch('/staff-session', { method: 'DELETE' }).catch(() => null)
-        if (response && response.ok) location.replace('/')
+        if (response && response.ok) {
+          sessionStorage.removeItem(awayKey)
+          location.replace('/')
+        }
         else button.disabled = false
       })
     </script>` :

@@ -42,10 +42,8 @@ export default function App({ role, Welcome, Call, accessToken, onSignOut }: App
             : <span className="brand">{config.brand}</span>}
           <span className="brand-divider" aria-hidden="true" />
         </>}
-        {role === 'client' && (demoClient || !session)
-          ? <a href={session ? undefined : withLanguagePrefix('/')} aria-label={session ? undefined : t.backHome}
-              onClick={controller.navigate}><img className="helpbox-logo" src="/assets/helpbox-logo.png" alt="HelpBox" /></a>
-          : <img className="helpbox-logo" src="/assets/helpbox-logo.png" alt="HelpBox" />}
+        <a href={withLanguagePrefix('/')} aria-label={t.backHome} onClick={controller.goHome}>
+          <img className="helpbox-logo" src="/assets/helpbox-logo.png" alt="HelpBox" /></a>
       </div>
       {demoClient && <div className="demo-info">
         <a href={withLanguagePrefix('/about')} onClick={controller.navigate} rel="noreferrer">{t.about}</a>

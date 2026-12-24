@@ -132,7 +132,7 @@ test('staff session exchange, origin checks, revocation and logout', async t => 
   const auth = { Authorization: 'Bearer verified.session.token', Origin: origin }
   const session = (method: string, headers: Record<string, string>) =>
     app.request(origin + '/staff-session', { method, headers }, env)
-  let user = { id, email_confirmed_at: '', app_metadata: { staff: true }, is_anonymous: false }
+  let user = { id, email_confirmed_at: '', app_metadata: { staff: true, staff_name: 'Zoé' }, is_anonymous: false }
   let loggedOut = false
   let offline = false
   const verify = t.mock.method(globalThis, 'fetch', async (url, init) => {
@@ -156,6 +156,7 @@ test('staff session exchange, origin checks, revocation and logout', async t => 
   user.is_anonymous = false
   const login = await session('POST', auth)
   assert.equal(login.status, 204)
+  assert.equal(login.headers.get('X-Staff-Name'), 'Zo%C3%A9')
   assert.equal(await login.text(), '')
   const cookie = login.headers.get('Set-Cookie')!
   for (const attr of ['Secure', 'HttpOnly', 'SameSite=Strict', 'Path=/']) assert.ok(cookie.includes(attr), attr)

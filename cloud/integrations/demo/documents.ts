@@ -1,5 +1,6 @@
 import { callStatus, roomService } from '../../clients/backend/src/queue.ts'
 import { urls } from './config.ts'
+import { matchesType } from './file-signature.ts'
 
 const bucket = 'calls'
 const extensions = new Map([
@@ -24,7 +25,8 @@ export async function documents(request: Request, env: Env, room: string, role?:
     if (!(await callStatus(env, room)).active) return new Response(null, { status: 410 })
     async function list() {
       const result = await fetch(root + 'list/' + bucket, {
-        method: 'POST', headers: { ...Object.fromEntries(headers), 'Content-Type': 'application/json' },
+        method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(6000),
+        headers: { ...Object.fromEntries(headers), 'Content-Type': 'application/json' },
         body: JSON.stringify({ prefix: room + '/', limit: 5, sortBy: { column: 'created_at', order: 'desc' } }),
       })
       if (!result.ok) throw Error()
@@ -39,12 +41,16 @@ export async function documents(request: Request, env: Env, room: string, role?:
         return new Response(null, { status: 413 })
       }
       if ((await list()).length >= 5) return new Response(null, { status: 409 })
+      const type = request.headers.get('Content-Type')!
+      const bytes = await request.arrayBuffer()
+      if (bytes.byteLength > limit) return new Response(null, { status: 413 })
+      if (!matchesType(bytes, type)) return new Response(null, { status: 415 })
       const stem = decodeURIComponent(request.headers.get('X-File-Name') || '').replace(/\.[^.]*$/, '')
         .normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 90)
       const name = crypto.randomUUID() + '_' + (stem || 'document') + '.' + ext
-      headers.set('Content-Type', request.headers.get('Content-Type')!)
+      headers.set('Content-Type', type)
       const result = await fetch(root + path + name, {
-        method: 'POST', headers, body: await request.arrayBuffer(),
+        method: 'POST', redirect: 'manual', headers, body: bytes, signal: AbortSignal.timeout(30000),
       })
       return result.ok ? new Response(null, { status: 201 }) : unavailable()
     }
@@ -57,7 +63,9 @@ export async function documents(request: Request, env: Env, room: string, role?:
     const name = url.searchParams.get('file')
     if (name !== null) {
       if (!objectName.test(name)) return new Response(null, { status: 400 })
-      const result = await fetch(root + 'authenticated/' + path + name, { headers })
+      const result = await fetch(root + 'authenticated/' + path + name, {
+        headers, redirect: 'manual', signal: AbortSignal.timeout(30000),
+      })
       if (!result.ok) return unavailable()
       return new Response(result.body, { headers: {
         'Content-Type': 'application/octet-stream', 'Content-Disposition': 'attachment',
