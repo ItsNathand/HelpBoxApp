@@ -33,10 +33,14 @@ for (const mobile of [false, true]) {
       }, mobile)
       await page.routeWebSocket('wss://signal.test/**', () => {})
       let ends = 0
+      let away = '0'
       const joinedAt = Date.now() - 76000
       await page.route('**/*', route => {
         const { pathname, search } = new URL(route.request().url())
-        if (pathname === '/staff-session') return route.fulfill({ status: 204, headers: { 'X-Staff-Name': encodeURIComponent('Zoé Test') } })
+        if (pathname === '/staff-session') {
+          if (route.request().method() === 'PUT') away = new URLSearchParams(search).get('away')
+          return route.fulfill({ status: 204, headers: { 'X-Staff-Name': encodeURIComponent('Zoé Test'), 'X-Staff-Away': away } })
+        }
         if (pathname === '/calls' || pathname === '/token') assert.equal(route.request().headers().authorization, undefined)
         if (pathname === '/calls') return route.fulfill({ json: { calls: [{ room, joinedAt }] } })
         if (pathname === '/token') {
@@ -140,6 +144,63 @@ for (const mobile of [false, true]) {
     } finally { await browser.close() }
   })
 }
+
+test('two sessions of the same agent share status and sign-out', async () => {
+  const { callNotFound } = await import('../integrations/demo/staff-not-found.ts')
+  const dist = new URL('../integrations/demo/dist/staff/', import.meta.url)
+  const origin = 'https://staff.demo.helpbox.live'
+  const room = 'helpbox-demo-' + crypto.randomUUID()
+  const browser = await chromium.launch()
+  let away = '0'
+  let failing = false
+  let signedIn = true
+  async function open(path = '/') {
+    // Separate contexts share no storage, like two devices.
+    const page = await (await browser.newContext({ locale: 'en-US' })).newPage()
+    page.setDefaultTimeout(6000)
+    await page.route('**/*', async route => {
+      const { pathname, searchParams } = new URL(route.request().url())
+      if (pathname === '/staff-session') {
+        if (!signedIn) return route.fulfill({ status: 401 })
+        if (route.request().method() === 'PUT') {
+          if (failing) return route.fulfill({ status: 503 })
+          away = searchParams.get('away')
+        }
+        return route.fulfill({ status: 204, headers: { 'X-Staff-Name': 'Zoe', 'X-Staff-Away': away } })
+      }
+      if (pathname === '/calls') return route.fulfill({ json: { calls: [{ room, joinedAt: Date.now() }] } })
+      if (pathname.startsWith('/call/')) return route.fulfill({
+        status: 404, contentType: 'text/html', body: await callNotFound(new Request(origin + pathname), 'staff').text(),
+      })
+      const file = pathname.startsWith('/assets/') ? pathname.slice(1) : 'index.html'
+      return route.fulfill({ path: fileURLToPath(new URL(file, dist)) })
+    })
+    await page.goto(origin + path)
+    return page
+  }
+  const status = (page, name) => page.getByRole('switch', { name, exact: true })
+  try {
+    const pages = [await open(), await open(), await open('/call/missing')]
+    for (const page of pages) await status(page, 'Available').waitFor()
+    await status(pages[0], 'Available').click()
+    for (const page of pages) await status(page, 'Unavailable').waitFor()
+    assert.equal(await pages[1].locator('.waiting-calls').count(), 0)
+    await status(pages[2], 'Unavailable').click()
+    for (const page of pages) await status(page, 'Available').waitFor()
+    await pages[1].locator('.waiting-calls').waitFor()
+    await status(await open(), 'Available').waitFor()
+    // A status that was not saved must not look saved.
+    failing = true
+    await status(pages[0], 'Available').click()
+    await status(pages[0], 'Available').waitFor()
+    assert.equal(away, '0')
+    failing = false
+    await status(pages[1], 'Available').click()
+    await status(pages[0], 'Unavailable').waitFor()
+    signedIn = false
+    for (const page of pages.slice(0, 2)) await page.locator('.staff-entry').waitFor()
+  } finally { await browser.close() }
+})
 
 test('the staff logo returns to the queue and asks before ending a call', async () => {
   const dist = new URL('../integrations/demo/dist/staff/', import.meta.url)

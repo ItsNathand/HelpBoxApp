@@ -136,6 +136,13 @@ test('staff session exchange, origin checks, revocation and logout', async t => 
   let loggedOut = false
   let offline = false
   const verify = t.mock.method(globalThis, 'fetch', async (url, init) => {
+    if (init.method === 'PUT') {
+      assert.equal(String(url), env.SUPABASE_URL + '/auth/v1/admin/users/' + id)
+      const { app_metadata } = JSON.parse(init.body)
+      assert.deepEqual(Object.keys(app_metadata), ['staff_away'])
+      Object.assign(user.app_metadata, app_metadata)
+      return Response.json(user)
+    }
     assert.equal(new Headers(init.headers).get('authorization'), auth.Authorization)
     if (String(url) === env.SUPABASE_URL + '/auth/v1/logout?scope=local') {
       loggedOut = true
@@ -163,6 +170,17 @@ test('staff session exchange, origin checks, revocation and logout', async t => 
   assert.doesNotMatch(cookie, /Domain=/i)
   const headers = { Cookie: cookie.split(';')[0], Origin: origin }
   assert.equal((await session('GET', headers)).status, 204)
+  // A second session of the same agent reads the status set by the first.
+  const second = { Cookie: headers.Cookie, Origin: origin }
+  const setAway = (value: string, from: Record<string, string>) => app.request(origin + '/staff-session?away=' + value, { method: 'PUT', headers: from }, env)
+  assert.equal((await setAway('1', { ...headers, Origin: 'https://demo.helpbox.live' })).status, 403)
+  assert.equal((await setAway('1', { Origin: origin })).status, 401)
+  assert.equal((await setAway('yes', headers)).status, 400)
+  assert.equal((await session('GET', second)).headers.get('X-Staff-Away'), '0')
+  assert.equal((await setAway('1', headers)).status, 204)
+  assert.equal((await session('GET', second)).headers.get('X-Staff-Away'), '1')
+  assert.equal((await setAway('0', second)).status, 204)
+  assert.equal((await session('GET', headers)).headers.get('X-Staff-Away'), '0')
   assert.equal((await session('DELETE', { ...headers, Origin: 'https://demo.helpbox.live' })).status, 403)
   assert.equal(loggedOut, false)
   assert.equal((await app.request('https://demo.helpbox.live/token', {

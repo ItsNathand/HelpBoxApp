@@ -97,8 +97,16 @@ try {
       })
     }
     if (pair.name === 'demo') {
-      await staff.route('**/staff-session', route => {
-        if (route.request().method() === 'GET') return route.fulfill({ status: 401 })
+      let signedIn = false
+      let away = '0'
+      await staff.route('**/staff-session*', route => {
+        const method = route.request().method()
+        if (method === 'GET') return route.fulfill(signedIn ? { status: 204, headers: { 'X-Staff-Away': away } } : { status: 401 })
+        if (method === 'PUT') {
+          away = new URL(route.request().url()).searchParams.get('away')
+          return route.fulfill({ status: 204 })
+        }
+        signedIn = true
         assert.equal(route.request().headers().authorization, 'Bearer offline-browser-test')
         return route.fulfill({ status: 204 })
       })

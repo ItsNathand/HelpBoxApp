@@ -6,7 +6,7 @@ import { cors } from 'hono/cors'
 import { callStatus, demoRoomOptions, roomService, roomStillWaiting, waitingCalls, waitingClient } from './queue.ts'
 import { AccessToken, RoomConfiguration } from 'livekit-server-sdk'
 import { createRoomCodec } from '../../webclient/src/rooms.ts'
-import { checkSupabaseConnection, revokeStaffSession, verifySupabaseAccessToken } from './supabase.ts'
+import { checkSupabaseConnection, revokeStaffSession, setStaffAway, verifySupabaseAccessToken } from './supabase.ts'
 
 type TokenRequest = {
   role: 'client' | 'agent'
@@ -90,7 +90,7 @@ export function createTokenApp(roomPrefix: string | string[], staff?: StaffPolic
 
   if (queueEnabled) {
     const { isRoom } = createRoomCodec(defaultRoomPrefix)
-    app.on(['GET', 'POST', 'DELETE'], '/staff-session', async c => {
+    app.on(['GET', 'POST', 'PUT', 'DELETE'], '/staff-session', async c => {
       c.header('Cache-Control', 'private, no-store')
       if (!fromStaff(c.req.raw, staff)) return c.body(null, 403)
       const current = getCookie(c, sessionCookie)
@@ -105,9 +105,16 @@ export function createTokenApp(roomPrefix: string | string[], staff?: StaffPolic
       const agent = await verifySupabaseAccessToken(c.env, token)
       if (agent === undefined) return c.body(null, 503)
       if (!agent) return c.body(null, 401)
+      if (c.req.method === 'PUT') {
+        const away = c.req.query('away')
+        if (away !== '0' && away !== '1') return c.body(null, 400)
+        const saved = await setStaffAway(c.env, agent.id, away === '1').catch(() => false)
+        return c.body(null, saved ? 204 : 503)
+      }
       if (login) setCookie(c, sessionCookie, token, sessionOptions)
       // Headers only carry ASCII, so names are percent-encoded.
       c.header('X-Staff-Name', encodeURIComponent(agent.name))
+      c.header('X-Staff-Away', agent.away ? '1' : '0')
       return c.body(null, 204)
     })
     app.get('/calls', async c => {

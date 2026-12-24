@@ -62,7 +62,7 @@ export function callNotFound(request: Request, audience: 'staff' | 'client') {
   <header>Demo<a class="missing-logo" href="${homeUrl}"><img src="/assets/helpbox-logo.png" width="40" height="40" alt="HelpBox"></a>
     ${staff ? `<div class="desk-bar">
       <span class="desk-name" hidden></span>
-      <button class="desk-switch" type="button" role="switch" aria-checked="true"><span>${text.available}</span><i></i></button>
+      <button class="desk-switch" type="button" role="switch" aria-checked="true" hidden><span>${text.available}</span><i></i></button>
       <button class="desk-logout" type="button" title="${text.logout}" aria-label="${text.logout}">${icon('Log out', 24)}</button></div>` : `<div class="demo-info">
       <a href="${aboutUrl}">${text.about}</a>
       <a href="${termsUrl}">${text.terms}</a>
@@ -75,33 +75,39 @@ export function callNotFound(request: Request, audience: 'staff' | 'client') {
     <a href="/">${icon('Back', 18)}${text.back}</a>
     <script>
       const status = document.querySelector('.desk-switch')
-      const awayKey = 'helpbox.staff.away'
-      function showStatus() {
-        const away = Boolean(sessionStorage.getItem(awayKey))
+      let saving = false
+      function showStatus(away) {
         status.setAttribute('aria-checked', String(!away))
         status.firstChild.textContent = away ? '${text.unavailable}' : '${text.available}'
+        status.hidden = false
       }
-      showStatus()
-      status.addEventListener('click', () => {
-        if (sessionStorage.getItem(awayKey)) sessionStorage.removeItem(awayKey)
-        else sessionStorage.setItem(awayKey, '1')
-        showStatus()
+      async function check() {
+        const response = !saving && await fetch('/staff-session', { cache: 'no-store' }).catch(() => null)
+        if (response && response.ok && !saving) {
+          const label = document.querySelector('.desk-name')
+          label.textContent = label.title = decodeURIComponent(response.headers.get('X-Staff-Name') || '')
+          label.hidden = !label.textContent
+          showStatus(response.headers.get('X-Staff-Away') === '1')
+        }
+      }
+      async function poll() {
+        await check()
+        setTimeout(poll, document.hidden ? 5000 : 2000)
+      }
+      poll()
+      status.addEventListener('click', async () => {
+        const away = status.getAttribute('aria-checked') === 'true'
+        saving = status.disabled = true
+        showStatus(away)
+        const response = await fetch('/staff-session?away=' + (away ? '1' : '0'), { method: 'PUT' }).catch(() => null)
+        if (!response || !response.ok) showStatus(!away)
+        saving = status.disabled = false
       })
-      fetch('/staff-session', { cache: 'no-store' }).then(response => {
-        const name = response.ok && decodeURIComponent(response.headers.get('X-Staff-Name') || '')
-        if (!name) return
-        const label = document.querySelector('.desk-name')
-        label.textContent = label.title = name
-        label.hidden = false
-      }).catch(() => {})
       document.querySelector('.desk-logout').addEventListener('click', async event => {
         const button = event.currentTarget
         button.disabled = true
         const response = await fetch('/staff-session', { method: 'DELETE' }).catch(() => null)
-        if (response && response.ok) {
-          sessionStorage.removeItem(awayKey)
-          location.replace('/')
-        }
+        if (response && response.ok) location.replace('/')
         else button.disabled = false
       })
     </script>` :
