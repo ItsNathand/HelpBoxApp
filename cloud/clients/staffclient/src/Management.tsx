@@ -69,6 +69,8 @@ export function DeskNav({ tab, change, busy }: {
 type Item = { id: string; name: string; email?: string; self?: boolean; pending?: boolean }
 type Action = { item: Item; remove?: boolean }
 const copy = (en: string, french: string) => fr ? french : en
+const languages = { en: 'English', fr: 'Français', de: 'Deutsch', es: 'Español' }
+const ownLanguage = Object.keys(languages).find(l => navigator.language.startsWith(l)) || 'en'
 
 function Editor({ action, staff, close, save }: {
   action: Action
@@ -116,6 +118,10 @@ function Editor({ action, staff, close, save }: {
             <input type="text" name="password" autoComplete="off" autoCapitalize="none" spellCheck={false} minLength={8} maxLength={72} />
             <small>{copy('Leave empty to send an invitation by email. The new member then chooses their own password.',
               'Laissez vide pour envoyer une invitation par e-mail. Le nouveau membre choisira son mot de passe.')}</small></label>
+          <label>{copy('Invitation language','Langue de l’invitation')}
+            <select name="language" defaultValue={ownLanguage}>
+              {Object.entries(languages).map(([code, name]) => <option key={code} value={code} lang={code}>{name}</option>)}
+            </select></label>
         </>}
         {!staff && <label>{copy('Image','Image')}
           {preview && <img alt={copy('Ad preview','Aperçu de la publicité')} src={preview} />}

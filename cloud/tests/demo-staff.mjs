@@ -473,6 +473,35 @@ test('refreshing keeps staff on the same page and in the same call', async () =>
   } finally { await browser.close() }
 })
 
+test('the password page follows the browser language', async () => {
+  const dist = new URL('../integrations/demo/dist/', import.meta.url)
+  const browser = await chromium.launch()
+  try {
+    for (const [locale, title, expired] of [
+      ['fr-FR', 'Choisissez votre mot de passe', 'Lien expiré'],
+      ['de-DE', 'Passwort festlegen', 'Link abgelaufen'],
+      ['es-ES', 'Elija su contraseña', 'Enlace caducado'],
+    ]) for (const site of ['staff.demo', 'demo']) {
+      const page = await browser.newPage({ locale })
+      page.setDefaultTimeout(6000)
+      await page.route('**/*', route => {
+        const { pathname, hostname } = new URL(route.request().url())
+        if (pathname === '/staff-session') return route.fulfill({ status: 401 })
+        const file = pathname.startsWith('/assets/') ? pathname.slice(1) : 'index.html'
+        return route.fulfill({ path: fileURLToPath(new URL((hostname.startsWith('staff') ? 'staff/' : 'client/') + file, dist)) })
+      })
+      await page.goto(`https://${site}.helpbox.live/#access_token=a.b.c&type=invite`)
+      await page.getByRole('heading', { name: title }).waitFor()
+      assert.ok(!page.url().includes('access_token'))
+      if (process.env.SHOTS) { await page.waitForTimeout(700); await page.screenshot({ path: `${process.env.SHOTS}/password-${locale}.png` }) }
+      await page.goto('about:blank')
+      await page.goto(`https://${site}.helpbox.live/#error=access_denied&error_code=otp_expired`)
+      await page.getByRole('heading', { name: expired }).waitFor()
+      await page.close()
+    }
+  } finally { await browser.close() }
+})
+
 test('an invitation link opens the staff site, sets a password and signs in', async () => {
   const origin = 'https://staff.demo.helpbox.live'
   const browser = await chromium.launch()

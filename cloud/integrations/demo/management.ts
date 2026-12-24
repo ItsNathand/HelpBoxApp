@@ -11,6 +11,8 @@ type Agent = {
   app_metadata: { staff?: boolean; superstaff?: boolean; staff_name?: string }
 }
 
+// The Supabase invitation template is written in these languages.
+const languages = ['en', 'fr', 'de', 'es']
 const users = '/auth/v1/admin/users'
 const storage = '/storage/v1/object/'
 const manifest = 'demo-ads/list.json'
@@ -43,13 +45,13 @@ export async function management(request: Request, env: Env, url: URL) {
     throw new Error('Management API ' + response.status)
   }
   // Supabase sends the email. Its link opens the page where the person chooses a password.
-  async function sendEmail(kind: 'invite' | 'recover', email: string): Promise<{ id?: string; refused?: Response }> {
+  async function sendEmail(kind: 'invite' | 'recover', email: string, language?: string): Promise<{ id?: string; refused?: Response }> {
     const target = new URL('/auth/v1/' + kind, env.SUPABASE_URL)
     target.searchParams.set('redirect_to', urls.staff + '/')
     const response = await fetch(target, {
       method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(12000),
       headers: { apikey: key, ...(key.startsWith('eyJ') ? { Authorization: 'Bearer ' + key } : {}), 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email }),
+      body: JSON.stringify({ email, ...(language ? { data: { language } } : {}) }),
     })
     const result = await response.json<{ id?: string; error_code?: string }>().catch(() => ({} as { id?: string; error_code?: string }))
     if (response.ok) return { id: result.id }
@@ -89,7 +91,8 @@ export async function management(request: Request, env: Env, url: URL) {
     if (get) return json(roster.filter(u => u.app_metadata.staff === true).map(u => ({
       id: u.id, name: u.app_metadata.staff_name || u.email, email: u.email, self: u.id === agent.id, pending: !u.email_confirmed_at,
     })))
-    const { id, email: address, name, remove, password } = await request.json<{ id?: string; email?: string; name?: string; remove?: boolean; password?: string }>()
+    const { id, email: address, name, remove, password, language: chosen } = await request.json<{ id?: string; email?: string; name?: string; remove?: boolean; password?: string; language?: string }>()
+    const language = languages.find(l => l === chosen)
     const email = address?.trim().toLowerCase()
     const member = roster.find(u => id ? u.id === id : u.email?.toLowerCase() === email)
     if (!id && !remove) {
@@ -97,7 +100,7 @@ export async function management(request: Request, env: Env, url: URL) {
       if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return refuse('invalid-email', 400)
       if (!member) {
         if (!password) {
-          const { id: invited, refused } = await sendEmail('invite', email)
+          const { id: invited, refused } = await sendEmail('invite', email, language)
           if (refused) return refused
           await api(users + '/' + invited, 'PUT', JSON.stringify({ app_metadata: { staff: true, superstaff: false, staff_name: name.trim() } }))
           return error(202)
@@ -110,6 +113,8 @@ export async function management(request: Request, env: Env, url: URL) {
       const waiting = !member.email_confirmed_at && Boolean(member.invited_at) && !password
       if (member.app_metadata.staff === true && !waiting) return refuse('already-staff')
       if (waiting || (member.invited_at && !password)) {
+        // Supabase ignores the language of a repeated invitation, so save it first.
+        if (waiting && language) await api(users + '/' + member.id, 'PUT', JSON.stringify({ user_metadata: { language } }))
         // An invited person may never have chosen a password, so email a link to set one.
         const { refused } = await sendEmail(waiting ? 'invite' : 'recover', email)
         if (refused) return refused

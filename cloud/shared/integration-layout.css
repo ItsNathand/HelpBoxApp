@@ -1434,7 +1434,7 @@
 .staff-desk .manager-dialog h2 { margin: 0; font-size: 28px; line-height: 40px; }
 .manager-dialog form { display: grid; gap: 18px; }
 .manager-dialog label { display: grid; gap: 6px; font-size: 15px; font-weight: 600; }
-.manager-dialog input { width: 100%; min-height: 52px; padding: 10px 17px; border: 1px solid; border-radius: 12px; font: inherit; font-weight: 400; }
+.manager-dialog :is(input, select) { width: 100%; min-height: 52px; padding: 10px 17px; border: 1px solid; border-radius: 12px; font: inherit; font-weight: 400; }
 .manager-dialog img { width: 100%; aspect-ratio: 328/185; object-fit: contain; border-radius: 12px; }
 .management small { display: block; font-weight: 400; }
 .manager-dialog .manage-actions button { flex: 1; }

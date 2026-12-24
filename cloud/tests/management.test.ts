@@ -105,6 +105,30 @@ test('an empty password sends an invitation, and it can be resent or withdrawn',
   }
 })
 
+test('invitations carry the chosen language, also when resent', async t => {
+  const waiting = { id: 'waiting', email: 'waiting@example.com', invited_at: '2026-01-01', app_metadata: { staff: true } }
+  const writes: [string, any][] = []
+  t.mock.method(globalThis, 'fetch', async (input: URL, init: RequestInit = {}) => {
+    const { pathname } = new URL(input)
+    if (pathname === '/auth/v1/user') return Response.json(root)
+    if (!init.method || init.method === 'GET') return Response.json({ users: [root, waiting] })
+    writes.push([pathname, JSON.parse(String(init.body))])
+    return Response.json({ id: 'invited' })
+  })
+  const invite = (email: string, language: string) => demo.fetch(new Request(urls.staff + '/manage/staff', {
+    method: 'POST', body: JSON.stringify({ id: '', name: 'New', password: '', email, language }),
+    headers: { Origin: urls.staff, Cookie: '__Host-helpbox-staff=token' },
+  }), env as never, {} as ExecutionContext)
+  assert.equal((await invite('new@custom.org', 'de')).status, 202)
+  assert.deepEqual(writes.splice(0)[0], ['/auth/v1/invite', { email: 'new@custom.org', data: { language: 'de' } }])
+  assert.equal((await invite(waiting.email, 'es')).status, 202)
+  const [saved, sent] = writes.splice(0)
+  assert.deepEqual(saved, ['/auth/v1/admin/users/waiting', { user_metadata: { language: 'es' } }])
+  assert.equal(sent[0], '/auth/v1/invite')
+  assert.equal((await invite('new@custom.org', '<b>')).status, 202)
+  assert.deepEqual(writes[0], ['/auth/v1/invite', { email: 'new@custom.org' }])
+})
+
 test('accepting a dashboard invitation grants staff access once', async t => {
   const user: Record<string, any> = { id: 'x', email: 'x@example.com', email_confirmed_at: '2026-01-01', invited_at: '2026-01-01', app_metadata: {} }
   t.mock.method(globalThis, 'fetch', async (_input: URL, init: RequestInit = {}) => {
