@@ -9,7 +9,8 @@ const french = navigator.language.startsWith('fr')
 const pollMs = 250
 const leaveMs = 180
 
-export default function CallQueue({ expired, disabled, answer, endedRoom }: {
+export default function CallQueue({ expired, disabled, answer, endedRoom, wentAway }: {
+  wentAway: () => void
   endedRoom: string
   expired: () => void
   disabled: boolean
@@ -48,6 +49,8 @@ export default function CallQueue({ expired, disabled, answer, endedRoom }: {
         const data = await response.json()
         if (!Array.isArray(data.calls)) throw new Error('Invalid queue')
         if (controller.signal.aborted) return
+        // Another session paused calls, so follow it without waiting for the next check.
+        if (data.away) wentAway()
         const next = (data.calls as WaitingCall[]).filter(call => call.room !== endedRoom)
         const previous = callsRef.current || []
         const gone = previous.filter(call => !next.some(item => item.room === call.room))
@@ -88,7 +91,7 @@ export default function CallQueue({ expired, disabled, answer, endedRoom }: {
       window.clearTimeout(leaveTimer)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [expired, answering, endedRoom])
+  }, [expired, answering, endedRoom, wentAway])
 
   useEffect(() => {
     if (!calls?.length || error) return

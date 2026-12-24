@@ -168,7 +168,7 @@ test('two sessions of the same agent share status and sign-out', async () => {
         }
         return route.fulfill({ status: 204, headers: { 'X-Staff-Name': 'Zoe', 'X-Staff-Away': away } })
       }
-      if (pathname === '/calls') return route.fulfill({ json: { calls: [{ room, joinedAt: Date.now() }] } })
+      if (pathname === '/calls') return route.fulfill({ json: away === '1' ? { calls: [], away: true } : { calls: [{ room, joinedAt: Date.now() }] } })
       if (pathname.startsWith('/call/')) return route.fulfill({
         status: 404, contentType: 'text/html', body: await callNotFound(new Request(origin + pathname), 'staff').text(),
       })

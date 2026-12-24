@@ -76,14 +76,16 @@ export function callNotFound(request: Request, audience: 'staff' | 'client') {
     <script>
       const status = document.querySelector('.desk-switch')
       let saving = false
+      let change = 0
       function showStatus(away) {
         status.setAttribute('aria-checked', String(!away))
         status.firstChild.textContent = away ? '${text.unavailable}' : '${text.available}'
         status.hidden = false
       }
       async function check() {
+        const before = change
         const response = !saving && await fetch('/staff-session', { cache: 'no-store' }).catch(() => null)
-        if (response && response.ok && !saving) {
+        if (response && response.ok && !saving && before === change) {
           const label = document.querySelector('.desk-name')
           label.textContent = label.title = decodeURIComponent(response.headers.get('X-Staff-Name') || '')
           label.hidden = !label.textContent
@@ -98,9 +100,9 @@ export function callNotFound(request: Request, audience: 'staff' | 'client') {
       status.addEventListener('click', async () => {
         const away = status.getAttribute('aria-checked') === 'true'
         saving = status.disabled = true
-        showStatus(away)
         const response = await fetch('/staff-session?away=' + (away ? '1' : '0'), { method: 'PUT' }).catch(() => null)
-        if (!response || !response.ok) showStatus(!away)
+        change++
+        if (response && response.ok) showStatus(away)
         saving = status.disabled = false
       })
       document.querySelector('.desk-logout').addEventListener('click', async event => {

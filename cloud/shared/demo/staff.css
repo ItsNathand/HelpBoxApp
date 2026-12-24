@@ -133,7 +133,7 @@
 .desk-call textarea:focus { background:white; outline:2px solid #2145e6; outline-offset:1px }
 
 .staff-desk .desk-nav button { color:#52617a; }
-.staff-desk .desk-nav button[aria-current] { background:white; color:#2145e6; }
+.staff-desk .desk-nav button[aria-current] { color:#2145e6; }
 .management li > span,.desk-away > svg,.management b { background:#edf1ff; color:#2145e6; }
 .management li:nth-child(3n + 2) > span { background:#def7f0; color:#087666; }
 .management li:nth-child(3n) > span { background:#f2ebff; color:#7240b5; }

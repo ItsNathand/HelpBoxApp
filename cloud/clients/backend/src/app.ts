@@ -125,6 +125,7 @@ export function createTokenApp(roomPrefix: string | string[], staff?: StaffPolic
       const agent = await verifySupabaseAccessToken(c.env, token)
       if (agent === undefined) return c.body(null, 503)
       if (!agent) return c.body(null, 401)
+      if (agent.away) return c.json({ calls: [], away: true })
       try {
         return c.json({ calls: await waitingCalls(c.env, isRoom) })
       } catch {
@@ -159,6 +160,7 @@ export function createTokenApp(roomPrefix: string | string[], staff?: StaffPolic
     const role = roleResult.value
 
     let agentId: string | undefined
+    let away = false
     if (role === 'agent') {
       if (staff && !fromStaff(c.req.raw, staff)) return c.body(null, 403)
       const accessToken = staff ? getCookie(c, sessionCookie) : c.req.header('Authorization')?.match(/^Bearer\s+(.+)$/i)?.[1]
@@ -169,6 +171,7 @@ export function createTokenApp(roomPrefix: string | string[], staff?: StaffPolic
         return c.json({ error: 'A valid staff session is required' }, 401)
       }
       agentId = agent.id
+      away = agent.away
     }
 
     const parsed = parseTokenRequest(body, role, codecs, defaultRoomPrefix)
@@ -191,6 +194,7 @@ export function createTokenApp(roomPrefix: string | string[], staff?: StaffPolic
 
     if (queueEnabled && role === 'agent') {
       if (!hasRoomName || !answersCall) return c.json({ error: 'Answer a waiting call from the queue' }, 400)
+      if (away) return c.json({ error: 'Set your status to available to answer calls' }, 409)
       try {
         const status = await callStatus(c.env, room)
         const listed = (await roomService(c.env).listRooms([room])).find(item => item.name === room)

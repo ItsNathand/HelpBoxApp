@@ -75,11 +75,21 @@ test('demo checks staff approval for queue access and agent tokens', async conte
   ])
   context.mock.method(RoomServiceClient.prototype, 'listParticipants', async () => [{ attributes: { role: 'client' } }])
   let user = { id: 'new', email_confirmed_at: '2026-01-01', user_metadata: { staff: true }, app_metadata: {} }
-  context.mock.method(globalThis, 'fetch', async () => Response.json(user))
+  context.mock.method(globalThis, 'fetch', async (url: unknown) => Response.json(
+    String(url).includes('/rest/v1/Call') ? [{ room_name: 'helpbox-demo-' + id }] : user))
   assert.equal((await app.request(origin + '/calls', { headers }, env)).status, 401)
   assert.equal((await agent()).status, 401)
   user.app_metadata = { staff: true }
   assert.equal((await agent(false)).status, 400)
+  assert.equal((await agent()).status, 201)
+  // The server hides the queue and refuses answers while the agent is unavailable.
+  user.app_metadata = { staff: true, staff_away: true }
+  const paused = await app.request(origin + '/calls', { headers }, env)
+  assert.deepEqual(await paused.json(), { calls: [], away: true })
+  assert.equal((await agent()).status, 409)
+  user.app_metadata = { staff: true, staff_away: false }
+  const waiting = await app.request(origin + '/calls', { headers }, env)
+  assert.equal((await waiting.json()).calls.length, 1)
   assert.equal((await agent()).status, 201)
   user = { ...user, id, app_metadata: {} }
   assert.equal((await agent()).status, 401)
