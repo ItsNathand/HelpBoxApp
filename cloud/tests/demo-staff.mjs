@@ -318,6 +318,7 @@ test('demo staff login exchanges Supabase credentials for an HTTP-only session',
   const browser = await chromium.launch()
   let approved = false
   let revoked = false
+  let polls = 0
   t.mock.method(globalThis, 'fetch', async (url, init) => {
     assert.equal(new Headers(init.headers).get('authorization'), 'Bearer mock.session.token')
     if (String(url).endsWith('/auth/v1/logout?scope=local')) {
@@ -342,6 +343,7 @@ test('demo staff login exchanges Supabase credentials for an HTTP-only session',
         return route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers) })
       }
       if (pathname === '/calls') {
+        polls++
         // A poll can race sign-out. The Worker answers 401 without the cookie.
         const { cookie = '' } = await request.allHeaders()
         if (!cookie.includes('__Host-helpbox-staff=mock.session.token')) return route.fulfill({ status: 401 })
@@ -359,6 +361,17 @@ test('demo staff login exchanges Supabase credentials for an HTTP-only session',
     assert.equal((await page.context().cookies()).length, 0)
     approved = true
     await page.locator('.staff-auth-submit').click()
+    // Calls stay hidden for ten seconds after signing in, and a refresh does not restart that.
+    await page.getByText('Get ready').waitFor()
+    const signedInAt = Date.now()
+    if (process.env.SHOTS) { await page.waitForTimeout(700); await page.screenshot({ path: process.env.SHOTS + '/grace.png' }) }
+    await page.waitForTimeout(4000)
+    await page.reload()
+    await page.getByText('Get ready').waitFor()
+    assert.equal(polls, 0)
+    await page.getByText('No calls waiting').waitFor({ timeout: 15000 })
+    assert.ok(Date.now() - signedInAt > 9000 && Date.now() - signedInAt < 13000)
+    await page.reload()
     await page.getByText('No calls waiting').waitFor()
     const [cookie] = await page.context().cookies()
     assert.ok(cookie.httpOnly && cookie.secure && cookie.sameSite === 'Strict')
@@ -500,7 +513,8 @@ test('an invitation link opens the staff site, sets a password and signs in', as
     await page.getByText('Choose a stronger password.').waitFor()
     answer = { status: 200, json: {} }
     await save.click()
-    await page.getByText('No calls waiting').waitFor()
+    await page.getByText('Get ready').waitFor()
+    await page.getByText('No calls waiting').waitFor({ timeout: 15000 })
     assert.deepEqual(saved, [{ password: 'long enough' }, { password: 'long enough' }])
     signedIn = false
     await page.goto('about:blank')

@@ -174,8 +174,9 @@ try {
     }
     if (!live) {
       if (pair.name === 'demo') {
+        const waitingRoom = pair.prefix + crypto.randomUUID()
         await staff.route('**/calls', route => route.fulfill({ json: {
-          calls: [{ room: pair.prefix + crypto.randomUUID(), joinedAt: Date.now() - 15000 }],
+          calls: [{ room: waitingRoom, joinedAt: Date.now() - 15000 }],
         } }))
       }
     }

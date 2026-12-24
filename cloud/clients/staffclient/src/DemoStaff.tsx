@@ -7,6 +7,7 @@ import { callTitle } from './call-title.ts'
 import StaffDialog from './StaffDialog.tsx'
 import CallQueue from './CallQueue.tsx'
 import { useStaffStatus } from './use-staff-status.ts'
+import { useLoginGrace } from './login-grace.ts'
 import { armPendingRing, releasePendingRing } from './pending-ring.ts'
 import '../../../shared/demo/staff.css'
 
@@ -141,6 +142,7 @@ function StaffQueue({ controller, expired, mediaAccess, dismissNotice, available
   dismissNotice: () => void
 }) {
   const { busy, message } = controller
+  const grace = useLoginGrace()
   return <div className="desk-grid">
     <section id="queue" tabIndex={-1}>
       <div className="queue-heading">
@@ -168,7 +170,11 @@ function StaffQueue({ controller, expired, mediaAccess, dismissNotice, available
             : message}
           <button type="button" aria-label={t.close} onClick={controller.clearMessage}>×</button>
         </div>}
-        <CallQueue wentAway={refreshStatus} endedRoom={controller.endedRoom} expired={expired} disabled={busy} answer={controller.answer} />
+        {grace > 0 ? <div className="desk-empty">
+          <span><Glyph name="Availability" /></span>
+          <h2 role="status">{french ? 'Préparez-vous' : 'Get ready'}</h2>
+          <p>{french ? `Les appels apparaîtront dans ${grace} s.` : `Calls will appear in ${grace} s.`}</p>
+        </div> : <CallQueue wentAway={refreshStatus} endedRoom={controller.endedRoom} expired={expired} disabled={busy} answer={controller.answer} />}
       </>}
     </section>
   </div>

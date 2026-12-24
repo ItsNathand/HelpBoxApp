@@ -8,6 +8,7 @@ import { demoSession, endStaffSession, isValidSession, readEmailLink } from '../
 import StaffAuth from './Auth.tsx'
 import ChoosePassword from './ChoosePassword.tsx'
 import Welcome from './Welcome.tsx'
+import { startLoginGrace } from './login-grace.ts'
 
 const Call = lazy(() => import('./Call.tsx'))
 const sessionKey = 'helpbox.staff.access-token'
@@ -32,16 +33,21 @@ function DemoApp() {
     return () => { active = false }
   }, [])
 
+  function loggedIn() {
+    startLoginGrace()
+    setSignedIn(true)
+  }
+
   async function signOut() {
     if (!await demoSession('DELETE').catch(() => false)) return false
     setSignedIn(false)
     return true
   }
 
-  if (link) return <ChoosePassword link={link} cancel={() => setLink(undefined)} done={() => { setLink(undefined); setSignedIn(true) }} />
+  if (link) return <ChoosePassword link={link} cancel={() => setLink(undefined)} done={() => { setLink(undefined); loggedIn() }} />
   if (signedIn === null) return <Checking />
   if (signedIn) return <StaffDesk signOut={signOut} expired={expired} />
-  return <StaffEntry renderLogin={onBack => <StaffAuth onSuccess={() => setSignedIn(true)} onBack={onBack} />} />
+  return <StaffEntry renderLogin={onBack => <StaffAuth onSuccess={loggedIn} onBack={onBack} />} />
 }
 
 export default function App() {
