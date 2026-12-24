@@ -9,6 +9,7 @@ const hiddenMs = 5000
 // This only shows what the server confirmed, on every tab and device.
 export function useStaffStatus(inCall: boolean, expired: () => void) {
   const [name, setName] = useState('')
+  const [devices, setDevices] = useState(0)
   const [available, show] = useState<boolean>()
   const [saving, setSaving] = useState(false)
   const change = useRef(0)
@@ -32,6 +33,7 @@ export function useStaffStatus(inCall: boolean, expired: () => void) {
         if (response.status === 401 && !calling.current) return expired()
         if (response.ok) {
           setName(decodeURIComponent(response.headers.get('X-Staff-Name') || ''))
+          setDevices(Number(response.headers.get('X-Staff-Devices')))
           // Ignore an answer that was requested before the latest change here.
           if (before === change.current) show(response.headers.get('X-Staff-Away') !== '1')
         }
@@ -65,5 +67,5 @@ export function useStaffStatus(inCall: boolean, expired: () => void) {
 
   const refresh = useCallback(() => recheck.current(), [])
 
-  return { name, available, saving, setAvailable, refresh }
+  return { name, devices, available, saving, setAvailable, refresh }
 }

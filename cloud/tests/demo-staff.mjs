@@ -228,7 +228,33 @@ test('the staff logo returns to the queue and asks before ending a call', async 
     })
     await page.goto(origin)
     const logo = page.getByRole('link', { name: 'Back to home' })
+    // The raised pill glides to the selected tab and lands exactly on it.
+    const pill = () => page.evaluate(() => {
+      const box = el => { const { x, y, width, height } = el.getBoundingClientRect(); return [x, y, width, height].map(Math.round) }
+      return { pill: box(document.querySelector('.desk-nav i')), tab: box(document.querySelector('.desk-nav [aria-current]')) }
+    })
+    await page.getByRole('button', { name: 'Manage Staff' }).waitFor()
+    const start = await pill()
+    assert.deepEqual(start.pill, start.tab)
     await page.getByRole('button', { name: 'Manage Staff' }).click()
+    const path = await page.evaluate(async () => {
+      const el = document.querySelector('.desk-nav i')
+      const running = el.getAnimations()
+      running.forEach(animation => { animation.pause(); animation.currentTime = 80 })
+      const x = el.getBoundingClientRect().x
+      running.forEach(animation => animation.play())
+      return x
+    })
+    await page.waitForFunction(() => !document.querySelector('.desk-nav i').getAnimations().length)
+    const end = await pill()
+    assert.deepEqual(end.pill, end.tab)
+    assert.ok(path > start.pill[0] && path < end.pill[0])
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.waitForFunction(() => {
+      const [a, b] = ['.desk-nav i', '.desk-nav [aria-current]'].map(s => document.querySelector(s).getBoundingClientRect())
+      return Math.abs(a.x - b.x) < 1 && Math.abs(a.y - b.y) < 1 && Math.abs(a.width - b.width) < 1 && Math.abs(a.height - b.height) < 1
+    })
+    await page.setViewportSize({ width: 1280, height: 840 })
     await page.getByRole('heading', { name: 'Manage Staff' }).waitFor()
     await logo.click()
     await page.getByRole('heading', { name: 'Answer Calls' }).waitFor()
@@ -245,6 +271,42 @@ test('the staff logo returns to the queue and asks before ending a call', async 
     await page.getByRole('heading', { name: 'Answer Calls' }).waitFor()
     assert.deepEqual(departures, ['?ended=1'])
     assert.equal(page.url(), origin + '/')
+  } finally { await browser.close() }
+})
+
+test('management shows a message while more than two devices are connected', async () => {
+  const dist = new URL('../integrations/demo/dist/staff/', import.meta.url)
+  const browser = await chromium.launch()
+  let devices = 3
+  try {
+    const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 840 } })
+    page.setDefaultTimeout(6000)
+    await page.route('**/*', route => {
+      const { pathname } = new URL(route.request().url())
+      if (pathname === '/staff-session') return route.fulfill({ status: 204, headers: { 'X-Staff-Devices': String(devices) } })
+      if (pathname === '/manage') return route.fulfill({ json: { superstaff: true } })
+      if (pathname.startsWith('/manage/')) return route.fulfill(devices > 2 ? { status: 409, json: { error: 'too-many-devices' } } : { json: [] })
+      if (pathname === '/calls') return route.fulfill({ json: { calls: [] } })
+      const file = pathname.startsWith('/assets/') ? pathname.slice(1) : 'index.html'
+      return route.fulfill({ path: fileURLToPath(new URL(file, dist)) })
+    })
+    await page.goto('https://staff.demo.helpbox.live')
+    await page.getByText('No calls waiting').waitFor()
+    for (const name of ['Manage Ads', 'Manage Staff']) {
+      await page.getByRole('button', { name }).click()
+      await page.getByRole('heading', { name, exact: true }).waitFor()
+      await page.getByText('Looks like more than two devices are connected').waitFor()
+      await page.getByText('Please log out from at least one device.').waitFor()
+      if (process.env.SHOTS) {
+        await page.screenshot({ path: process.env.SHOTS + '/slide.png', clip: { x: 640, y: 0, width: 640, height: 110 } })
+        await page.waitForTimeout(700)
+        await page.screenshot({ path: process.env.SHOTS + '/devices.png' })
+      }
+    }
+    devices = 2
+    await page.getByText('No staff members').waitFor()
+    devices = 3
+    await page.getByText('Please log out from at least one device.').waitFor()
   } finally { await browser.close() }
 })
 

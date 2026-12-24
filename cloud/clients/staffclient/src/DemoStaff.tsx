@@ -80,7 +80,7 @@ export function StaffDesk({ expired, signOut }: { expired: () => void; signOut: 
   }, [])
   const controller = useSession('agent', undefined, expired)
   const { session, finish } = controller
-  const { name, available, saving, setAvailable, refresh } = useStaffStatus(Boolean(session), expired)
+  const { name, devices, available, saving, setAvailable, refresh } = useStaffStatus(Boolean(session), expired)
   const status = available ? (french ? 'Disponible' : 'Available') : (french ? 'Indisponible' : 'Unavailable')
   function goHome() {
     // Ending a call always returns to the queue, so only ask to end it.
@@ -107,7 +107,7 @@ export function StaffDesk({ expired, signOut }: { expired: () => void; signOut: 
     </header>
     {session ? <Suspense fallback={<p className="desk-loading" role="status">{t.connecting}</p>}>
       <Call autoStartMedia={mediaAccess === 'allowed'} session={session} role="agent" onFinish={finish} onRequestEnd={controller.requestEnd} onTokenRefresh={controller.refreshToken} />
-    </Suspense> : superstaff && tab !== 'calls' ? <Management key={tab} tab={tab} expired={expired} /> : <StaffQueue superstaff={superstaff} saving={saving} refreshStatus={refresh} available={available} setAvailable={setAvailable} controller={controller} expired={expired}
+    </Suspense> : superstaff && tab !== 'calls' ? <Management key={tab} tab={tab} blocked={devices > 2} expired={expired} /> : <StaffQueue superstaff={superstaff} saving={saving} refreshStatus={refresh} available={available} setAvailable={setAvailable} controller={controller} expired={expired}
       mediaAccess={dismissed ? undefined : mediaAccess} dismissNotice={() => setDismissed(true)} />}
     {confirmSignOut && <StaffDialog kind="signout" title={french ? 'Se déconnecter ?' : 'Sign out?'}
       cancel={() => { setConfirmSignOut(false); setLogout('idle') }}

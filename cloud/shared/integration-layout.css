@@ -1094,6 +1094,7 @@
 }
 .staff-desk .desk-away > svg { width: 80px; height: 80px; padding: 28px; margin-bottom: 22px; }
 .staff-desk .desk-away[data-superstaff] p { margin: 2px 0 30px; }
+.staff-desk .management .desk-away p { margin-bottom: 0; }
 .staff-desk .desk-away[data-superstaff] button { width: auto; min-width: 196px; min-height: 48px; padding: 0 24px; border-radius: 15px; font-size: 16px; }
 .staff-desk .desk-away button svg { width: 24px; height: 24px; }
 
@@ -1168,7 +1169,10 @@
   :is(.desk-confirm, .call-leave-dialog, .doc-reader)[open]::backdrop {
     animation: backdrop-in var(--motion-control) ease-out;
   }
-  .desk-inline-status, .waiting-calls li, .desk-empty, .desk-docs article {
+  .desk-nav i[data-slide] {
+    transition: transform var(--motion-panel) var(--motion-ease), width var(--motion-panel) var(--motion-ease);
+  }
+  .management, .desk-inline-status, .waiting-calls li, .desk-empty, .desk-docs article {
     animation: desk-enter var(--motion-panel) var(--motion-ease);
   }
   .app :is(.home-call-action, .assistance-action, .return-home, .learn-more, .switch-camera,
@@ -1315,12 +1319,16 @@
   color: #b3213a;
 }
 .desk-logout svg { width: 24px; height: 24px; }
-.desk-nav { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.desk-nav { position: relative; display: flex; align-items: center; gap: 4px; margin-left: auto; }
 .desk-nav::after { margin-inline: 7px 4px; }
 .desk-nav + .desk-logout { margin-left: 0; }
 .staff-desk .desk-nav button { position: relative; min-height: 32px; padding: 0 14.4px 0 12px; gap: 8px; border-radius: 10px; font-size: 14px; font-weight: 600; }
 .staff-desk .desk-nav button::before { content: ''; position: absolute; inset: -4px 0; }
-.staff-desk .desk-nav button[aria-current] {
+.desk-nav i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 10px;
   background: linear-gradient(white, #eef2fb);
   box-shadow: 1px 1px 2px #42567f42, 2px 3px 6px #42567f33, -1px -1px 2px #ffffffe6, inset 1px 1px 1px white, inset -1px -1px 1px #42567f1a;
 }

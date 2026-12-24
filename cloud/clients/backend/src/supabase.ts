@@ -23,9 +23,22 @@ export async function checkSupabaseConnection(env: SupabaseCredentials): Promise
   }
 }
 
+type Devices = Record<string, number>
+export const maxDevices = 2
+
+// Only read claims from a token that Supabase has already accepted.
+function signIn(token: string) {
+  try {
+    const { session_id: id, exp } = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))
+    return typeof id === 'string' && typeof exp === 'number' ? { id, exp } : undefined
+  } catch {
+    return undefined
+  }
+}
+
 // A rejected credential returns null. A transient Auth outage returns undefined
 // so a temporary failure does not sign out an approved agent.
-export async function verifySupabaseAccessToken(env: SupabaseCredentials, accessToken: string): Promise<{ id: string; name: string; away: boolean; superstaff: boolean } | null | undefined> {
+export async function verifySupabaseAccessToken(env: SupabaseCredentials, accessToken: string): Promise<{ id: string; name: string; away: boolean; superstaff: boolean; device?: string; newDevice: boolean; devices: Devices } | null | undefined> {
   if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY || !accessToken) return null
 
   try {
@@ -41,26 +54,31 @@ export async function verifySupabaseAccessToken(env: SupabaseCredentials, access
     })
     if (response.status === 429 || response.status >= 500) return undefined
     if (!response.ok) return null
-    const user = await response.json<{ id: string; email?: string; email_confirmed_at?: string; is_anonymous?: boolean; banned_until?: string; app_metadata?: { staff?: boolean; superstaff?: boolean; staff_name?: string; staff_away?: boolean } }>()
+    const user = await response.json<{ id: string; email?: string; email_confirmed_at?: string; is_anonymous?: boolean; banned_until?: string; app_metadata?: { staff?: boolean; superstaff?: boolean; staff_name?: string; staff_away?: boolean; staff_devices?: Devices } }>()
     // Only Supabase administrators can set app_metadata. Never trust user_metadata.
     if (!user.id || !user.email_confirmed_at || user.is_anonymous || user.app_metadata?.staff !== true) return null
     if (user.banned_until && !(Date.parse(user.banned_until) <= Date.now())) return null
-    return { id: user.id, name: user.app_metadata.staff_name || user.email || '', away: user.app_metadata.staff_away === true, superstaff: user.app_metadata.superstaff === true && user.email?.toLowerCase() === 'root@example.test' }
+    // A device counts from sign-in until it signs out or its token expires.
+    const current = signIn(accessToken)
+    const listed = user.app_metadata.staff_devices || {}
+    const devices = Object.fromEntries(Object.entries(listed).filter(([, exp]) => exp * 1000 > Date.now()))
+    if (current) devices[current.id] = current.exp
+    return { device: current?.id, newDevice: Boolean(current && !listed[current.id]), devices, id: user.id, name: user.app_metadata.staff_name || user.email || '', away: user.app_metadata.staff_away === true, superstaff: user.app_metadata.superstaff === true && user.email?.toLowerCase() === 'root@example.test' }
   } catch {
     return undefined
   }
 }
 
-// Stored on the account so every session of the same agent shares one status.
+// Stored on the account so every session of the same agent shares it.
 // Supabase merges app_metadata by key, so the staff role is left untouched.
-export async function setStaffAway(env: SupabaseCredentials, id: string, away: boolean) {
+export async function updateStaff(env: SupabaseCredentials, id: string, values: { staff_away: boolean } | { staff_devices: Devices }) {
   const url = new URL('/auth/v1/admin/users/' + encodeURIComponent(id), env.SUPABASE_URL)
   if (url.protocol !== 'https:') return false
   const key = env.SUPABASE_SECRET_KEY
   const response = await fetch(url, {
     method: 'PUT', redirect: 'manual', signal: AbortSignal.timeout(6000),
     headers: { apikey: key, ...(key.startsWith('eyJ') ? { Authorization: 'Bearer ' + key } : {}), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ app_metadata: { staff_away: away } }),
+    body: JSON.stringify({ app_metadata: values }),
   })
   await response.body?.cancel()
   return response.ok

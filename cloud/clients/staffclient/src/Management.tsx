@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 const paths = {
   "Call": "M3 11a9 9 0 0 1 18 0v5a4 4 0 0 1-4 4h-4 M3 11h3q1 0 1 1v4q0 1-1 1H5q-2 0-2-2z M21 11h-3q-1 0-1 1v4q0 1 1 1h2",
@@ -29,7 +29,36 @@ export type Tab = keyof typeof tabs
 export function DeskNav({ tab, change, busy }: {
   tab: Tab; change: (tab: Tab) => void; busy: boolean
 }) {
-  return <nav className="desk-nav">
+  const nav = useRef<HTMLElement>(null)
+  const pill = useRef<HTMLElement>(null)
+  const shown = useRef(tab)
+  // One raised pill moves between the tabs, so it must match the selected one.
+  const place = useCallback((slide: boolean) => {
+    const selected = nav.current?.querySelector('[aria-current]')
+    if (!nav.current || !pill.current || !selected) return
+    const from = nav.current.getBoundingClientRect()
+    const to = selected.getBoundingClientRect()
+    pill.current.toggleAttribute('data-slide', slide)
+    Object.assign(pill.current.style, {
+      width: to.width + 'px', height: to.height + 'px',
+      transform: `translate(${to.left - from.left}px, ${to.top - from.top}px)`,
+    })
+  }, [])
+  useLayoutEffect(() => {
+    // Follow the layout without animating when the window or font changes.
+    place(false)
+    const observer = new ResizeObserver(() => place(false))
+    nav.current!.querySelectorAll('button').forEach(button => observer.observe(button))
+    observer.observe(nav.current!)
+    return () => observer.disconnect()
+  }, [place])
+  useLayoutEffect(() => {
+    if (shown.current === tab) return
+    shown.current = tab
+    place(true)
+  }, [tab, place])
+  return <nav className="desk-nav" ref={nav}>
+    <i ref={pill} aria-hidden="true" />
     {(['calls','ads','staff'] as const).map(key => <button key={key} aria-current={tab === key ? 'page' : undefined}
       disabled={busy} onClick={() => change(key)}>
       <Glyph name={key === 'calls' ? 'Call' : key === 'ads' ? 'Campaign' : 'Staff'} />{tabs[key]}
@@ -109,6 +138,7 @@ function Editor({ action, staff, close, save }: {
 }
 
 const refusals: Record<string, string> = {
+  'too-many-devices': copy('Looks like more than two devices are connected. Please log out from at least one device.', 'Plus de deux appareils semblent connectés. Déconnectez au moins un appareil.'),
   'no-account': copy('No account uses this email yet. Enter a password to create one.', 'Aucun compte n’utilise cet e-mail. Saisissez un mot de passe pour le créer.'),
   'account-exists': copy('This email already has an account. Leave the password empty to give it staff access.', 'Cet e-mail a déjà un compte. Laissez le mot de passe vide pour lui donner accès.'),
   'already-staff': copy('This person is already a staff member.', 'Cette personne fait déjà partie du personnel.'),
@@ -117,7 +147,21 @@ const refusals: Record<string, string> = {
   'invalid-email': copy('Enter a valid email address.', 'Saisissez une adresse e-mail valide.'),
 }
 
-export function Management({ tab, expired }: { tab: 'staff' | 'ads'; expired: () => void }) {
+const tooMany = copy('Looks like more than two devices are connected', 'Plus de deux appareils semblent connectés')
+const logOutOne = copy('Please log out from at least one device.', 'Déconnectez au moins un appareil.')
+
+type Props = { tab: 'staff' | 'ads'; expired: () => void }
+// The server refuses these pages too. Leaving the blocked state loads a fresh list.
+export function Management({ blocked, ...props }: Props & { blocked: boolean }) {
+  if (!blocked) return <ManagementList {...props} />
+  return <section className="management">
+    <div className="manage-title"><h1>{tabs[props.tab]}</h1></div>
+    <div className="desk-away" data-superstaff role="status"><Glyph name="Staff" />
+      <h3>{tooMany}</h3><p>{logOutOne}</p></div>
+  </section>
+}
+
+function ManagementList({ tab, expired }: Props) {
   const staff = tab === 'staff'
   const endpoint = '/manage/' + tab
   const [items, setItems] = useState<Item[]>()

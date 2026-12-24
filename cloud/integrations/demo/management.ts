@@ -1,4 +1,4 @@
-import { verifySupabaseAccessToken } from '../../clients/backend/src/supabase.ts'
+import { maxDevices, verifySupabaseAccessToken } from '../../clients/backend/src/supabase.ts'
 import { urls, clientConfig } from './config.ts'
 import { matchesType } from './file-signature.ts'
 
@@ -59,6 +59,7 @@ export async function management(request: Request, env: Env, url: URL) {
   if (!agent.superstaff) return error(403)
   const get = request.method === 'GET'
   if (url.pathname === '/manage') return get ? json({ superstaff: true }) : error(405)
+  if (Object.keys(agent.devices).length > maxDevices) return refuse('too-many-devices')
   if (url.pathname === '/manage/staff') {
     const roster: Agent[] = []
     for (let page = 1; ; page++) {

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import demo from '../integrations/demo/worker.ts'
 import { urls } from '../integrations/demo/config.ts'
 
-const env = { SUPABASE_URL: 'https://auth.invalid', SUPABASE_SECRET_KEY: 'sb_secret_test' } as Env
+const env = { AGENT_URL: urls.staff, SUPABASE_URL: 'https://auth.invalid', SUPABASE_SECRET_KEY: 'sb_secret_test' } as Env
 const root = { id: 'root', email: 'root@example.test', email_confirmed_at: '2026-01-01', app_metadata: { staff: true, superstaff: true } }
 const agent = { id: 'agent', email: 'agent@example.com', email_confirmed_at: '2026-01-01', app_metadata: { staff: true } }
 const former = { id: 'former', email: 'former@example.com', email_confirmed_at: '2026-01-01', app_metadata: { staff: false } }
@@ -104,4 +104,48 @@ test('ads are uploaded, listed, renamed and removed', async t => {
   assert.equal((await post({ id: uploaded.id, remove: '1' })).status, 204)
   assert.equal((await list()).length, 1)
   assert.equal((await post({ id: '', name: 'Fake', file: new File(['<html>'], 'x.png', { type: 'image/png' }) })).status, 415)
+})
+
+test('more than two SuperStaff devices block management until one signs out', async t => {
+  const user = structuredClone(root) as typeof root & { app_metadata: { staff_devices?: Record<string, number> } }
+  const signedOut = new Set<string>()
+  const exp = Math.floor(Date.now() / 1000) + 3600
+  const tokenOf = (id: string, expires = exp) => 'e30.' + Buffer.from(JSON.stringify({ session_id: id, exp: expires })).toString('base64url') + '.sig'
+  t.mock.method(globalThis, 'fetch', async (input: URL, init: RequestInit = {}) => {
+    const { pathname } = new URL(input)
+    const token = new Headers(init.headers).get('Authorization')?.slice(7) || ''
+    if (pathname === '/auth/v1/user') return signedOut.has(token) ? new Response(null, { status: 403 }) : Response.json(user)
+    if (pathname === '/auth/v1/logout') signedOut.add(token)
+    if (pathname === '/auth/v1/admin/users/root') Object.assign(user.app_metadata, JSON.parse(String(init.body)).app_metadata)
+    if (pathname === '/auth/v1/admin/users') return Response.json({ users: [user] })
+    return Response.json([])
+  })
+  const send = (path: string, id: string, method = 'GET', body?: string) => demo.fetch(new Request(urls.staff + path, { method, body, headers: {
+    Origin: urls.staff, ...(method === 'POST' && !body ? { Authorization: 'Bearer ' + tokenOf(id) } : { Cookie: '__Host-helpbox-staff=' + tokenOf(id) }),
+  } }), env as never, {} as ExecutionContext)
+  const devices = async (id: string) => (await send('/staff-session', id)).headers.get('X-Staff-Devices')
+
+  user.app_metadata.staff_devices = { expired: exp - 7200 }
+  await send('/staff-session', 'a', 'POST')
+  await send('/staff-session', 'b', 'POST')
+  assert.equal(await devices('a'), '2')
+  assert.equal((await send('/manage/ads', 'a')).status, 200)
+  await send('/staff-session', 'c', 'POST')
+  assert.deepEqual(Object.keys(user.app_metadata.staff_devices!), ['a', 'b', 'c'])
+  assert.equal(await devices('a'), '3')
+  for (const path of ['/manage/ads', '/manage/staff']) for (const id of ['a', 'b', 'c']) {
+    const response = await send(path, id)
+    assert.equal(response.status, 409)
+    assert.deepEqual(await response.json(), { error: 'too-many-devices' })
+  }
+  assert.equal((await send('/manage/staff', 'a', 'POST', '{"id":"agent","remove":true}')).status, 409)
+  assert.equal((await send('/manage', 'a')).status, 200)
+  await send('/staff-session', 'b', 'DELETE')
+  assert.equal(await devices('a'), '2')
+  assert.equal((await send('/manage/staff', 'c')).status, 200)
+  // A device that was signed in before counting began is added by its status check.
+  user.app_metadata.staff_devices = {}
+  await devices('a')
+  await devices('c')
+  assert.deepEqual(Object.keys(user.app_metadata.staff_devices), ['a', 'c'])
 })

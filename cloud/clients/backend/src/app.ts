@@ -6,7 +6,7 @@ import { cors } from 'hono/cors'
 import { callStatus, demoRoomOptions, roomService, roomStillWaiting, waitingCalls, waitingClient } from './queue.ts'
 import { AccessToken, RoomConfiguration } from 'livekit-server-sdk'
 import { createRoomCodec } from '../../webclient/src/rooms.ts'
-import { checkSupabaseConnection, revokeStaffSession, setStaffAway, verifySupabaseAccessToken } from './supabase.ts'
+import { checkSupabaseConnection, revokeStaffSession, updateStaff, verifySupabaseAccessToken } from './supabase.ts'
 
 type TokenRequest = {
   role: 'client' | 'agent'
@@ -96,7 +96,15 @@ export function createTokenApp(roomPrefix: string | string[], staff?: StaffPolic
       const current = getCookie(c, sessionCookie)
       if (c.req.method === 'DELETE') {
         deleteCookie(c, sessionCookie, sessionOptions)
-        if (current) await revokeStaffSession(c.env, current).catch(() => undefined)
+        if (current) {
+          const agent = await verifySupabaseAccessToken(c.env, current)
+          // Revoke first so a status check in progress cannot list this device again.
+          await revokeStaffSession(c.env, current).catch(() => undefined)
+          if (agent?.superstaff && agent.device) {
+            delete agent.devices[agent.device]
+            await updateStaff(c.env, agent.id, { staff_devices: agent.devices }).catch(() => false)
+          }
+        }
         return c.body(null, 204)
       }
       const login = c.req.method === 'POST'
@@ -108,10 +116,15 @@ export function createTokenApp(roomPrefix: string | string[], staff?: StaffPolic
       if (c.req.method === 'PUT') {
         const away = c.req.query('away')
         if (away !== '0' && away !== '1') return c.body(null, 400)
-        const saved = await setStaffAway(c.env, agent.id, away === '1').catch(() => false)
+        const saved = await updateStaff(c.env, agent.id, { staff_away: away === '1' }).catch(() => false)
         return c.body(null, saved ? 204 : 503)
       }
       if (login) setCookie(c, sessionCookie, token, sessionOptions)
+      if (agent.superstaff) {
+        // Status checks also list devices that signed in earlier or lost a simultaneous write.
+        if (agent.newDevice) await updateStaff(c.env, agent.id, { staff_devices: agent.devices }).catch(() => false)
+        c.header('X-Staff-Devices', String(Object.keys(agent.devices).length))
+      }
       // Headers only carry ASCII, so names are percent-encoded.
       c.header('X-Staff-Name', encodeURIComponent(agent.name))
       c.header('X-Staff-Away', agent.away ? '1' : '0')
