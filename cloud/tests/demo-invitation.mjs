@@ -70,7 +70,7 @@ test('leaving a demo call shows the completion screen until the caller returns h
     await page.routeWebSocket('wss://signal.test/**', () => {})
     await page.route('**/*', route => {
       const { pathname } = new URL(route.request().url())
-      if (pathname === '/waiting-ads') return route.fulfill({ json: [{ src: '/assets/ads/coca-cola.png', alt: { en: 'Share a Coke' } }] })
+      if (pathname === '/waiting-ads') return route.fulfill({ json: [{ src: '/assets/helpbox-logo.png', alt: { en: 'Share a Coke' } }] })
       if (pathname === '/token') return route.fulfill({ json: {
         room_name: 'helpbox-demo-' + crypto.randomUUID(),
         participant_token: 'test-token',
@@ -215,7 +215,7 @@ test('the waiting screen never shows the phone while ads load, are empty or fail
         if (pathname === '/waiting-ads') {
           await held
           return outcome === 'failed' ? route.fulfill({ status: 503 })
-            : route.fulfill({ json: outcome === 'empty' ? [] : [{ src: '/assets/ads/coca-cola.png', alt: { en: 'Share a Coke' } }] })
+            : route.fulfill({ json: outcome === 'empty' ? [] : [{ src: '/assets/helpbox-logo.png', alt: { en: 'Share a Coke' } }] })
         }
         if (pathname === '/token') return route.fulfill({ json: {
           room_name: 'helpbox-demo-' + crypto.randomUUID(), participant_token: 'test-token', server_url: 'wss://signal.test',

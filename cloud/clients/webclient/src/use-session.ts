@@ -24,11 +24,15 @@ function updateScreen(update: () => void, animate = !config.demoClient && !confi
   startViewTransition.call(document, () => flushSync(update))
 }
 
+// Lets a refreshed staff page return to the call it was on.
+const staffCallKey = 'helpbox.staff.call'
+
 export function useSession(role: CallRole, accessToken?: string, onExpired?: () => void) {
   const isAgent = role === 'agent'
   const missingCall = config.demoClient && !isAgent && document.getElementById('root')?.hasAttribute('data-missing-call')
   const [invitedRoom] = useState(() => missingCall ? '' : rooms.fromUrl(new URL(location.href)))
   const [session, setSession] = useState<Session | null>(null)
+  const [resuming, setResuming] = useState(() => Boolean(config.demoStaff && isAgent && sessionStorage.getItem(staffCallKey)))
   const [mode, setMode] = useState<'start' | 'join'>(isAgent || invitedRoom ? 'join' : 'start')
   const [pagePath, setPagePath] = useState(() => missingCall ? '/missing' : config.demoClient && !isAgent ? stripLanguagePrefix(location.pathname) : '/')
   const [code, setCode] = useState(invitedRoom)
@@ -157,7 +161,7 @@ export function useSession(role: CallRole, accessToken?: string, onExpired?: () 
     return connect(code)
   }
 
-  const connect = useCallback(async (input: string, answer = false) => {
+  const connect = useCallback(async (input: string, answer = false, resume = false) => {
     if (pending.current) return
     const room = rooms.fromInput(input, location.origin)
     if ((isAgent || mode === 'join') && !room) {
@@ -180,6 +184,7 @@ export function useSession(role: CallRole, accessToken?: string, onExpired?: () 
         body: JSON.stringify({
           ...(isAgent || mode === 'join' ? { room_name: room } : {}),
           ...(answer ? { answer: true } : {}),
+          ...(resume ? { resume: true } : {}),
           room_prefix: config.roomPrefix,
           participant_name: isAgent ? t.agentName : t.clientName,
           role,
@@ -187,6 +192,7 @@ export function useSession(role: CallRole, accessToken?: string, onExpired?: () 
       })
       if (!response.ok) {
         releaseConnectionChime()
+        if (resume && response.status < 500) sessionStorage.removeItem(staffCallKey)
         if (response.status === 401 && isAgent && onExpired) {
           onExpired()
           return
@@ -222,6 +228,7 @@ export function useSession(role: CallRole, accessToken?: string, onExpired?: () 
       const path = callUrl(result.room_name, role).pathname
       if (location.pathname !== path || !history.state?.inCall) history.pushState({ inCall: true }, '', path)
       activeSession.current = result
+      if (config.demoStaff && isAgent) sessionStorage.setItem(staffCallKey, result.room_name)
       // Keep the demo loader on screen while the lazy call bundle loads.
       // A deferred view transition would clear busy before mounting the fallback.
       if (config.demoClient && !isAgent) {
@@ -246,12 +253,21 @@ export function useSession(role: CallRole, accessToken?: string, onExpired?: () 
     return () => window.clearTimeout(timer)
   }, [connect, invitedRoom, isAgent, mode])
 
+  useEffect(() => {
+    const room = config.demoStaff && isAgent && sessionStorage.getItem(staffCallKey)
+    if (!room || activeSession.current) return
+    const timer = window.setTimeout(() => void connect(room, false, true).finally(() => setResuming(false)), 0)
+    return () => window.clearTimeout(timer)
+  }, [connect, isAgent])
+
   const finish = useCallback((result: CallResult, peerLeft = false) => {
     const current = activeSession.current
     if (!current) return
     if (!peerLeft) recordDeparture(result === 'ended')
     setLeavePrompt(false)
     activeSession.current = null
+    // Refreshing also disconnects, so only an ended call is forgotten.
+    if (config.demoStaff && isAgent && result === 'ended') sessionStorage.removeItem(staffCallKey)
     leavingHome.current = false
     releaseConnectionChime()
     updateScreen(() => {
@@ -304,7 +320,7 @@ export function useSession(role: CallRole, accessToken?: string, onExpired?: () 
     if (home && !isAgent) returnHome()
   }
 
-  return { endedRoom, refreshToken, requestEnd: () => setLeavePrompt(true), endStaffCall, clearMessage: () => setMessage(''),
+  return { resuming, endedRoom, refreshToken, requestEnd: () => setLeavePrompt(true), endStaffCall, clearMessage: () => setMessage(''),
     session, pagePath, navigate, goHome, returnToCall, returnHome, completionMs, mode, code, busy, message, leavePrompt, stayOnCall, cancelCall, setCode, submit, answer: (room: string) => connect(room, true), finish, toggleMode }
 }
 

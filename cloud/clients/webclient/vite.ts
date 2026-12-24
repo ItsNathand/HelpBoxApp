@@ -17,11 +17,10 @@ const contentTypes: Record<string, string> = {
 // Keep each integration's files out of the other builds.
 function integrationAssets(brand: Brand | undefined, role: 'client' | 'staff', demo = false): Plugin {
   const files = new Map<string, string>()
-  function addAssets(directory: string, prefix = 'assets') {
+  function addAssets(directory: string) {
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
       const file = resolve(directory, entry.name)
-      const url = `${prefix}/${entry.name}`
-      if (entry.isDirectory() && entry.name === 'ads') addAssets(file, url)
+      const url = `assets/${entry.name}`
       if (!entry.isFile() || !contentTypes[extname(entry.name)]) continue
       if (entry.name === `theme-${role}.css`) files.set('assets/integration-theme.css', file)
       else if (!entry.name.endsWith('.css') || entry.name === 'integration-layout.css') files.set(url, file)

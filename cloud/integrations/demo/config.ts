@@ -13,11 +13,6 @@ export const clientConfig = {
     de: '/help',
   },
   connectionChime: true,
-  waitingAds: [
-    { src: '/assets/ads/coca-cola.png', alt: { en: 'Share a Coke', fr: 'Share a Coke', pl: 'Share a Coke', es: 'Share a Coke', de: 'Share a Coke' } },
-    { src: '/assets/ads/eurostar.webp', alt: { en: 'Eurostar: Together We Go Further', fr: 'Eurostar : Together We Go Further', pl: 'Eurostar: Together We Go Further', es: 'Eurostar: Together We Go Further', de: 'Eurostar: Together We Go Further' } },
-    { src: '/assets/ads/mcdonalds.webp', alt: { en: 'McDonald’s: Destined for Greatness', fr: 'McDonald’s : Destined for Greatness', pl: 'McDonald’s: Destined for Greatness', es: 'McDonald’s: Destined for Greatness', de: 'McDonald’s: Destined for Greatness' } },
-  ],
   demoClient: true,
   labels: {
     en: {

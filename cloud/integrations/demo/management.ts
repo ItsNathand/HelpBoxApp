@@ -1,5 +1,6 @@
 import { maxDevices, verifySupabaseAccessToken } from '../../clients/backend/src/supabase.ts'
-import { urls, clientConfig } from './config.ts'
+import type { AppConfig } from '../../clients/webclient/src/schema.ts'
+import { urls } from './config.ts'
 import { matchesType } from './file-signature.ts'
 
 type Agent = {
@@ -40,7 +41,7 @@ export async function management(request: Request, env: Env, url: URL) {
     if (code === 'email_address_invalid' || code === 'validation_failed') return refuse('invalid-email', 400)
     throw new Error('Management API ' + response.status)
   }
-  const readAds = async () => (await api(storage + 'authenticated/' + manifest)).json<typeof clientConfig.waitingAds>()
+  const readAds = async () => (await api(storage + 'authenticated/' + manifest)).json<NonNullable<AppConfig['waitingAds']>>()
   if (request.method === 'GET' && url.pathname === '/waiting-ads') return json(await readAds())
   const image = url.pathname.match(/^\/waiting-ads\/([a-f0-9-]{36}\.(?:png|jpeg|webp))$/)
   if (request.method === 'GET' && image) {
@@ -104,6 +105,7 @@ export async function management(request: Request, env: Env, url: URL) {
   const id = form.get('id')
   const index = ads.findIndex(ad => ad.src === id)
   if (id && index < 0) return error(409)
+  const previous = ads[index]?.src
   if (form.has('remove')) {
     if (index < 0) return error(400)
     ads.splice(index, 1)
@@ -111,7 +113,7 @@ export async function management(request: Request, env: Env, url: URL) {
     const name = String(form.get('name') || '').trim()
     if (!name || name.length > 100) return error(400)
     const file = form.get('file')
-    let src = ads[index]?.src
+    let src = previous
     if (file instanceof File && file.size) {
       if (!['image/png','image/jpeg','image/webp'].includes(file.type) || file.size > 5242880) return error(415)
       const bytes = await file.arrayBuffer()
@@ -124,5 +126,10 @@ export async function management(request: Request, env: Env, url: URL) {
     ads[index < 0 ? ads.length : index] = { src, alt: { en: name, fr: name, es: name, de: name, pl: name } }
   }
   await api(storage + manifest, 'PUT', JSON.stringify(ads))
+  // Delete the image only once the saved list no longer uses it.
+  if (previous?.startsWith('/waiting-ads/') && !ads.some(ad => ad.src === previous)) {
+    await api(storage + 'demo-ads/' + previous.slice('/waiting-ads/'.length), 'DELETE')
+      .catch(() => console.error('Unused ad image was not deleted'))
+  }
   return error(204)
 }

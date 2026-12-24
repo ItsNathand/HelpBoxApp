@@ -12,6 +12,7 @@ import '../../../shared/demo/staff.css'
 
 const Call = lazy(() => import('./Call.tsx'))
 const french = navigator.language.startsWith('fr')
+const savedTab = (): Tab => location.hash === '#ads' ? 'ads' : location.hash === '#staff' ? 'staff' : 'calls'
 function Logo({ goHome }: { goHome: () => void }) {
   return <a className="desk-logo" href="/" aria-label={t.backHome} onClick={event => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -40,10 +41,16 @@ function EndCallDialog({ controller }: { controller: SessionController }) {
 }
 
 export function StaffDesk({ expired, signOut }: { expired: () => void; signOut: () => Promise<boolean> }) {
-  const [tab, setTab] = useState<Tab>('calls')
-  const [superstaff, setSuperstaff] = useState(false)
+  const [tab, showTab] = useState(savedTab)
+  // The address keeps the page, so refreshing stays on it.
+  function setTab(next: Tab) {
+    showTab(next)
+    history.replaceState(null, '', next === 'calls' ? '/' : '/#' + next)
+  }
+  // Undefined until the server answers.
+  const [superstaff, setSuperstaff] = useState<boolean>()
   useEffect(() => {
-    fetch('/manage').then(r => { if (r.ok && r.headers.get('content-type')?.includes('application/json')) setSuperstaff(true) }).catch(() => {})
+    fetch('/manage').then(r => setSuperstaff(Boolean(r.ok && r.headers.get('content-type')?.includes('application/json')))).catch(() => setSuperstaff(false))
   }, [])
   const [logout, setLogout] = useState<'idle' | 'busy' | 'failed'>('idle')
   const [confirmSignOut, setConfirmSignOut] = useState(false)
@@ -91,7 +98,9 @@ export function StaffDesk({ expired, signOut }: { expired: () => void; signOut: 
   async function confirmLogout() {
     setLogout('busy')
     // End the call first so the passenger is never left waiting for a signed-out agent.
-    if ((session && !await controller.endStaffCall()) || !await signOut()) setLogout('failed')
+    if ((session && !await controller.endStaffCall()) || !await signOut()) return setLogout('failed')
+    // The next person to sign in starts on the queue.
+    history.replaceState(null, '', '/')
   }
   return <main className="staff-desk">
     <header>
@@ -107,7 +116,8 @@ export function StaffDesk({ expired, signOut }: { expired: () => void; signOut: 
     </header>
     {session ? <Suspense fallback={<p className="desk-loading" role="status">{t.connecting}</p>}>
       <Call autoStartMedia={mediaAccess === 'allowed'} session={session} role="agent" onFinish={finish} onRequestEnd={controller.requestEnd} onTokenRefresh={controller.refreshToken} />
-    </Suspense> : superstaff && tab !== 'calls' ? <Management key={tab} tab={tab} blocked={devices > 2} expired={expired} /> : <StaffQueue superstaff={superstaff} saving={saving} refreshStatus={refresh} available={available} setAvailable={setAvailable} controller={controller} expired={expired}
+    </Suspense> : controller.resuming || (superstaff === undefined && tab !== 'calls') ? <p className="desk-loading" role="status">{controller.resuming ? t.connecting : french ? 'Chargement…' : 'Loading…'}</p>
+      : superstaff && tab !== 'calls' ? <Management key={tab} tab={tab} blocked={devices > 2} expired={expired} /> : <StaffQueue superstaff={Boolean(superstaff)} saving={saving} refreshStatus={refresh} available={available} setAvailable={setAvailable} controller={controller} expired={expired}
       mediaAccess={dismissed ? undefined : mediaAccess} dismissNotice={() => setDismissed(true)} />}
     {confirmSignOut && <StaffDialog kind="signout" title={french ? 'Se déconnecter ?' : 'Sign out?'}
       cancel={() => { setConfirmSignOut(false); setLogout('idle') }}

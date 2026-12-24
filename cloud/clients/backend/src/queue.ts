@@ -59,6 +59,16 @@ export async function waitingClient(service: RoomServiceClient, room: string, st
   return { room, joinedAt: started || Number(people[0].joinedAt) * 1000 }
 }
 
+// The refreshed page can ask to return before LiveKit notices the old one left.
+export async function agentLeft(service: RoomServiceClient, room: string) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    if (attempt) await new Promise(resolve => setTimeout(resolve, 500))
+    const people = await service.listParticipants(room)
+    if (!people.some(person => person.attributes.role === 'agent')) return true
+  }
+  return false
+}
+
 // LiveKit's full room list can lag several seconds behind create and delete.
 // Open demo calls are already stored, and a lookup by those names is current.
 async function openCallRooms(env: Env) {

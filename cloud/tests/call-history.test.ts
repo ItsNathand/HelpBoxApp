@@ -82,6 +82,51 @@ test('agent assignment uses Supabase identity and explicit hang-ups only end the
   assert.deepEqual(writes[1][1].p_rooms, [room])
 })
 
+test('only the agent who answered can return to a call after a refresh', async t => {
+  const agent = crypto.randomUUID()
+  let owner = agent
+  let user = agent
+  let metadata = 'departed:' + Date.now()
+  let people = [{ attributes: { role: 'client' } }]
+  t.mock.method(RoomServiceClient.prototype, 'listRooms', async () => [
+    { name: room, creationTimeMs: BigInt(Date.now() - 60000), numParticipants: people.length, metadata },
+  ])
+  const listed = t.mock.method(RoomServiceClient.prototype, 'listParticipants', async () => people)
+  t.mock.method(globalThis, 'fetch', async (input, init) => {
+    const url = new URL(String(input))
+    // Being unavailable must not lock an agent out of a call in progress.
+    if (url.pathname === '/auth/v1/user') return Response.json({ id: user, email_confirmed_at: '2026-01-01', app_metadata: { staff: true, staff_away: true } })
+    if (url.pathname === '/rest/v1/Call') {
+      assert.equal(url.searchParams.get('room_name'), 'eq.' + room)
+      assert.equal(url.searchParams.get('ended_at'), 'is.null')
+      return Response.json(url.searchParams.get('agent_id') === 'eq.' + owner ? [{ room_name: room }] : [])
+    }
+    assert.equal(JSON.parse(init.body).p_user, agent)
+    return new Response(null, { status: 204 })
+  })
+  const join = async (body: object) => (await demo.fetch(new Request(urls.staff + '/token', {
+    method: 'POST', headers: { Origin: urls.staff, Cookie: '__Host-helpbox-staff=test', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ role: 'agent', room_name: room, ...body }),
+  }), env, {} as ExecutionContext)).status
+  assert.equal(await join({ resume: true }), 201)
+  assert.equal(await join({ answer: true }), 409)
+  user = crypto.randomUUID()
+  assert.equal(await join({ resume: true }), 409)
+  user = agent
+  owner = ''
+  assert.equal(await join({ resume: true }), 409)
+  owner = agent
+  // The old page may still be leaving. A second open page never gets in.
+  const both = [{ attributes: { role: 'client' } }, { attributes: { role: 'agent' } }]
+  listed.mock.mockImplementationOnce(async () => both, listed.mock.callCount())
+  assert.equal(await join({ resume: true }), 201)
+  people = both
+  assert.equal(await join({ resume: true }), 409)
+  metadata = 'ended:' + Date.now()
+  people = []
+  assert.equal(await join({ resume: true }), 409)
+})
+
 test('reconciliation ignores other integrations and never closes calls on a LiveKit outage', async t => {
   const list = t.mock.method(RoomServiceClient.prototype, 'listRooms', async () => [
     { name: room }, { name: 'other' }, { name: 'helpbox-demo-ended', metadata: 'ended:123' },

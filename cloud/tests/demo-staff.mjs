@@ -409,3 +409,53 @@ test('logging out during a call ends the call before the session', async () => {
     assert.deepEqual(requests, ['end call?ended=1', 'sign out'])
   } finally { await browser.close() }
 })
+
+test('refreshing keeps staff on the same page and in the same call', async () => {
+  const dist = new URL('../integrations/demo/dist/staff/', import.meta.url)
+  const origin = 'https://staff.demo.helpbox.live'
+  const room = 'helpbox-demo-' + crypto.randomUUID()
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 840 } })
+    page.setDefaultTimeout(6000)
+    await page.routeWebSocket('wss://signal.test/**', () => {})
+    const tokens = []
+    let available = true
+    await page.route('**/*', route => {
+      const { pathname } = new URL(route.request().url())
+      if (pathname === '/staff-session') return route.fulfill({ status: 204 })
+      if (pathname === '/manage') return route.fulfill({ json: { superstaff: true } })
+      if (pathname.startsWith('/manage/')) return route.fulfill({ json: [] })
+      if (pathname === '/calls') return route.fulfill({ json: { calls: tokens.length ? [] : [{ room, joinedAt: Date.now() }] } })
+      if (pathname === '/call-departure') return route.fulfill({ status: 204 })
+      if (pathname === '/token') {
+        tokens.push(route.request().postDataJSON())
+        return available ? route.fulfill({ json: { room_name: room, participant_token: 'test-token', server_url: 'wss://signal.test' } })
+          : route.fulfill({ status: 409, json: {} })
+      }
+      const file = pathname.startsWith('/assets/') ? pathname.slice(1) : 'index.html'
+      return route.fulfill({ path: fileURLToPath(new URL(file, dist)) })
+    })
+    await page.goto(origin)
+    for (const name of ['Manage Ads', 'Manage Staff', 'Answer Calls']) {
+      await page.getByRole('button', { name, exact: true }).click()
+      await page.reload()
+      await page.getByRole('heading', { name, exact: true }).waitFor()
+      assert.equal(await page.locator('.desk-nav [aria-current]').innerText(), name)
+    }
+    assert.equal(page.url(), origin + '/')
+    await page.locator('.waiting-calls button').click()
+    await page.locator('.desk-end').waitFor()
+    await page.reload()
+    await page.locator('.desk-end').waitFor()
+    assert.deepEqual(tokens.map(body => [body.room_name, body.answer, body.resume]), [[room, true, undefined], [room, undefined, true]])
+    // A call that is over returns to the queue once, then is forgotten.
+    available = false
+    await page.reload()
+    await page.getByText('This call is no longer available.').waitFor()
+    await page.getByText('No calls waiting').waitFor()
+    await page.reload()
+    await page.getByText('No calls waiting').waitFor()
+    assert.equal(tokens.length, 3)
+  } finally { await browser.close() }
+})

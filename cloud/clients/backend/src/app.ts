@@ -1,9 +1,9 @@
-import { saveDemoCall } from './call-history.ts'
+import { answeredBy, saveDemoCall } from './call-history.ts'
 import { Hono } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { bodyLimit } from 'hono/body-limit'
 import { cors } from 'hono/cors'
-import { callStatus, demoRoomOptions, roomService, roomStillWaiting, waitingCalls, waitingClient } from './queue.ts'
+import { agentLeft, callStatus, demoRoomOptions, roomService, roomStillWaiting, waitingCalls, waitingClient } from './queue.ts'
 import { AccessToken, RoomConfiguration } from 'livekit-server-sdk'
 import { createRoomCodec } from '../../webclient/src/rooms.ts'
 import { checkSupabaseConnection, revokeStaffSession, updateStaff, verifySupabaseAccessToken } from './supabase.ts'
@@ -14,6 +14,7 @@ type TokenRequest = {
   name?: string
   hasRoomName: boolean
   answersCall: boolean
+  resumesCall: boolean
 }
 
 type TokenRoleResult = { value: 'client' | 'agent' } | { error: string; status: 400 }
@@ -57,6 +58,7 @@ function parseTokenRequest(
       name: name?.trim(),
       hasRoomName,
       answersCall: 'answer' in body && body.answer === true,
+      resumesCall: 'resume' in body && body.resume === true,
     },
   }
 }
@@ -189,7 +191,7 @@ export function createTokenApp(roomPrefix: string | string[], staff?: StaffPolic
 
     const parsed = parseTokenRequest(body, role, codecs, defaultRoomPrefix)
     if ('error' in parsed) return c.json({ error: parsed.error }, parsed.status)
-    const { room, name, hasRoomName, answersCall } = parsed.value
+    const { room, name, hasRoomName, answersCall, resumesCall } = parsed.value
 
     // A new call gets a fresh room; invitations join an existing room in this integration.
     let started = Date.now()
@@ -206,13 +208,20 @@ export function createTokenApp(roomPrefix: string | string[], staff?: StaffPolic
     }
 
     if (queueEnabled && role === 'agent') {
-      if (!hasRoomName || !answersCall) return c.json({ error: 'Answer a waiting call from the queue' }, 400)
-      if (away) return c.json({ error: 'Set your status to available to answer calls' }, 409)
+      if (!hasRoomName || !(answersCall || resumesCall)) return c.json({ error: 'Answer a waiting call from the queue' }, 400)
+      // An agent who became unavailable during a call can still return to it.
+      if (away && !resumesCall) return c.json({ error: 'Set your status to available to answer calls' }, 409)
       try {
-        const status = await callStatus(c.env, room)
-        const listed = (await roomService(c.env).listRooms([room])).find(item => item.name === room)
-        if (!status.active || !listed || !roomStillWaiting(listed) || !await waitingClient(roomService(c.env), room)) {
-          return c.json({ error: 'Call no longer available' }, 409)
+        const status = await callStatus(c.env, room, resumesCall)
+        if (resumesCall) {
+          if (!status.active || !agentId || !await answeredBy(c.env, room, agentId) || !await agentLeft(roomService(c.env), room)) {
+            return c.json({ error: 'Call no longer available' }, 409)
+          }
+        } else {
+          const listed = (await roomService(c.env).listRooms([room])).find(item => item.name === room)
+          if (!status.active || !listed || !roomStillWaiting(listed) || !await waitingClient(roomService(c.env), room)) {
+            return c.json({ error: 'Call no longer available' }, 409)
+          }
         }
         started = status.started
       } catch {

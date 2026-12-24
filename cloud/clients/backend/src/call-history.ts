@@ -23,6 +23,20 @@ export function saveDemoCall(env: Env, room: string, started: number, userId?: s
   })
 }
 
+// Only the agent who answered an open call may return to it after a refresh.
+export async function answeredBy(env: Env, room: string, userId: string) {
+  const url = new URL('/rest/v1/Call', env.SUPABASE_URL)
+  url.search = new URLSearchParams({
+    select: 'room_name', room_name: 'eq.' + room, agent_id: 'eq.' + userId, ended_at: 'is.null',
+  }).toString()
+  const key = env.SUPABASE_SECRET_KEY
+  const headers = new Headers({ apikey: key })
+  if (key.startsWith('eyJ')) headers.set('Authorization', 'Bearer ' + key)
+  const response = await fetch(url, { headers, redirect: 'manual', signal: AbortSignal.timeout(4000) })
+  if (!response.ok) throw new Error('Call assignment unavailable')
+  return (await response.json<unknown[]>()).length > 0
+}
+
 export function endDemoCall(env: Env, room: string, ended: number) {
   return write(env, 'end_demo_calls', { p_rooms: [room], p_ended_at: new Date(ended).toISOString() })
 }
