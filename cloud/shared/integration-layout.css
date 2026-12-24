@@ -1264,6 +1264,7 @@
   padding-inline: 16px;
   border-radius: 16px;
   background: #edf1ff;
+  box-shadow: 3px 3px 6px #42567f33, -2px -2px 5px #ffffffe6, inset 1px 1px 2px #ffffffe6, inset -1px -1px 3px #42567f14;
 }
 .desk-name { display: flex; align-items: center; min-width: 0; max-width: 190px; color: #2145e6; font-size: 14px; font-weight: 500; white-space: nowrap; }
 .desk-name::after, .desk-nav::after { content: ''; flex: none; width: 1px; height: 22px; background: #79869b; }
