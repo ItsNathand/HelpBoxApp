@@ -17,30 +17,39 @@ export function armConnectionChime() {
   }
 }
 
-function playNote(audio: AudioContext, start: number, frequency: number, level: number) {
+// A short rising tune: [start, length, frequency] in seconds and hertz.
+const tune = [
+  [0, 0.3, 523.25], [0.18, 0.3, 659.25], [0.36, 0.3, 783.99],
+  [0.54, 0.45, 1046.5], [0.9, 0.3, 783.99], [1.08, 1.1, 1046.5],
+  // A soft low chord under the last note.
+  [1.08, 1.1, 523.25], [1.08, 1.1, 659.25],
+]
+const level = 0.14
+
+function playNote(audio: AudioContext, start: number, length: number, frequency: number) {
   const tone = audio.createOscillator()
   const envelope = audio.createGain()
+  const volume = start === 1.08 && frequency < 700 ? level * 0.4 : level
+  tone.type = 'triangle'
   tone.frequency.value = frequency
-  envelope.gain.setValueAtTime(0, start)
-  envelope.gain.linearRampToValueAtTime(level, start + 0.018)
-  envelope.gain.exponentialRampToValueAtTime(level * 0.35, start + 0.11)
-  envelope.gain.exponentialRampToValueAtTime(0.0001, start + 0.39)
-  envelope.gain.linearRampToValueAtTime(0, start + 0.41)
+  const at = audio.currentTime + 0.02 + start
+  envelope.gain.setValueAtTime(0, at)
+  envelope.gain.linearRampToValueAtTime(volume, at + 0.015)
+  envelope.gain.exponentialRampToValueAtTime(0.0001, at + length)
   tone.connect(envelope).connect(audio.destination)
-  tone.start(start)
-  tone.stop(start + 0.41)
+  tone.start(at)
+  tone.stop(at + length)
   return tone
 }
 
-export function playConnectionChime(agentPresent: boolean) {
+export async function playConnectionChime() {
   const audio = context
-  if (!audio || audio.state !== 'running') return
-  // Leave room for the first words of a live conversation.
-  const level = agentPresent ? 0.032 : 0.055
-  const start = audio.currentTime + 0.01
-  playNote(audio, start, 440, level)
-  const last = playNote(audio, start + 0.14, 659.25, level * 0.8)
-  last.onended = () => {
+  if (!audio) return
+  // Phones can suspend audio while the caller waits or allows the camera.
+  if (audio.state !== 'running') await audio.resume().catch(() => {})
+  if (context !== audio || audio.state !== 'running') return
+  const notes = tune.map(([start, length, frequency]) => playNote(audio, start, length, frequency))
+  notes[notes.length - 1].onended = () => {
     if (context === audio) releaseConnectionChime()
   }
 }

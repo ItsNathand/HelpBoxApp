@@ -23,14 +23,18 @@ export async function checkSupabaseConnection(env: SupabaseCredentials): Promise
   }
 }
 
+// When each sign-in last had the staff page open, in seconds.
 type Devices = Record<string, number>
 export const maxDevices = 2
+// Browsers slow a hidden tab to one check a minute, so allow a few to be missed.
+const connectedSeconds = 180
+const recordEverySeconds = 45
 
 // Only read claims from a token that Supabase has already accepted.
-function signIn(token: string) {
+export function deviceOf(token: string) {
   try {
-    const { session_id: id, exp } = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))
-    return typeof id === 'string' && typeof exp === 'number' ? { id, exp } : undefined
+    const { session_id: id } = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))
+    return typeof id === 'string' ? id : undefined
   } catch {
     return undefined
   }
@@ -38,7 +42,7 @@ function signIn(token: string) {
 
 // A rejected credential returns null. A transient Auth outage returns undefined
 // so a temporary failure does not sign out an approved agent.
-export async function verifySupabaseAccessToken(env: SupabaseCredentials, accessToken: string): Promise<{ id: string; name: string; away: boolean; superstaff: boolean; device?: string; newDevice: boolean; devices: Devices } | null | undefined> {
+export async function verifySupabaseAccessToken(env: SupabaseCredentials, accessToken: string): Promise<{ id: string; name: string; away: boolean; superstaff: boolean; device?: string; recordDevice: boolean; devices: Devices } | null | undefined> {
   if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY || !accessToken) return null
 
   try {
@@ -58,12 +62,14 @@ export async function verifySupabaseAccessToken(env: SupabaseCredentials, access
     // Only Supabase administrators can set app_metadata. Never trust user_metadata.
     if (!user.id || !user.email_confirmed_at || user.is_anonymous || user.app_metadata?.staff !== true) return null
     if (user.banned_until && !(Date.parse(user.banned_until) <= Date.now())) return null
-    // A device counts from sign-in until it signs out or its token expires.
-    const current = signIn(accessToken)
+    // A device counts while its page keeps checking in, not for as long as it is signed in.
+    const device = deviceOf(accessToken)
+    const now = Math.floor(Date.now() / 1000)
     const listed = user.app_metadata.staff_devices || {}
-    const devices = Object.fromEntries(Object.entries(listed).filter(([, exp]) => exp * 1000 > Date.now()))
-    if (current) devices[current.id] = current.exp
-    return { device: current?.id, newDevice: Boolean(current && !listed[current.id]), devices, id: user.id, name: user.app_metadata.staff_name || user.email || '', away: user.app_metadata.staff_away === true, superstaff: user.app_metadata.superstaff === true && user.email?.toLowerCase() === 'root@example.test' }
+    const devices = Object.fromEntries(Object.entries(listed).filter(([, seen]) => seen > now - connectedSeconds && seen <= now + 60))
+    const recordDevice = Boolean(device && !(devices[device] > now - recordEverySeconds))
+    if (device) devices[device] = now
+    return { device, recordDevice, devices, id: user.id, name: user.app_metadata.staff_name || user.email || '', away: user.app_metadata.staff_away === true, superstaff: user.app_metadata.superstaff === true && user.email?.toLowerCase() === 'root@example.test' }
   } catch {
     return undefined
   }

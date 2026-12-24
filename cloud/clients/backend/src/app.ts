@@ -6,7 +6,7 @@ import { cors } from 'hono/cors'
 import { agentLeft, callStatus, demoRoomOptions, roomService, roomStillWaiting, waitingCalls, waitingClient } from './queue.ts'
 import { AccessToken, RoomConfiguration } from 'livekit-server-sdk'
 import { createRoomCodec } from '../../webclient/src/rooms.ts'
-import { checkSupabaseConnection, revokeStaffSession, updateStaff, verifySupabaseAccessToken } from './supabase.ts'
+import { checkSupabaseConnection, deviceOf, revokeStaffSession, updateStaff, verifySupabaseAccessToken } from './supabase.ts'
 
 type TokenRequest = {
   role: 'client' | 'agent'
@@ -123,8 +123,11 @@ export function createTokenApp(roomPrefix: string | string[], staff?: StaffPolic
       }
       if (login) setCookie(c, sessionCookie, token, sessionOptions)
       if (agent.superstaff) {
-        // Status checks also list devices that signed in earlier or lost a simultaneous write.
-        if (agent.newDevice) await updateStaff(c.env, agent.id, { staff_devices: agent.devices }).catch(() => false)
+        // Signing in again on the same browser replaces its earlier sign-in.
+        const replaced = login && current ? deviceOf(current) : undefined
+        if (replaced && replaced !== agent.device) delete agent.devices[replaced]
+        // Status checks keep this device listed and repair a lost simultaneous write.
+        if (agent.recordDevice) await updateStaff(c.env, agent.id, { staff_devices: agent.devices }).catch(() => false)
         c.header('X-Staff-Devices', String(Object.keys(agent.devices).length))
       }
       // Headers only carry ASCII, so names are percent-encoded.

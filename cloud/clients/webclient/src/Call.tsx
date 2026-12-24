@@ -102,7 +102,7 @@ function ClientCall({ room, role, leave, onAgentConnected, participantToken, ela
     if (chimePlayed.current || !connected) return
     chimePlayed.current = true
     onAgentConnected?.()
-    if (config.connectionChime) playConnectionChime(connected)
+    if (config.connectionChime) void playConnectionChime()
   }, [connected, onAgentConnected])
 
   useEffect(() => {

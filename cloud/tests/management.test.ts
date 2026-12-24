@@ -130,12 +130,13 @@ test('more than two SuperStaff devices block management until one signs out', as
     if (pathname === '/auth/v1/admin/users') return Response.json({ users: [user] })
     return Response.json([])
   })
-  const send = (path: string, id: string, method = 'GET', body?: string) => demo.fetch(new Request(urls.staff + path, { method, body, headers: {
-    Origin: urls.staff, ...(method === 'POST' && !body ? { Authorization: 'Bearer ' + tokenOf(id) } : { Cookie: '__Host-helpbox-staff=' + tokenOf(id) }),
+  const send = (path: string, id: string, method = 'GET', body?: string, cookie?: string) => demo.fetch(new Request(urls.staff + path, { method, body, headers: {
+    Origin: urls.staff, ...(method === 'POST' && !body ? { Authorization: 'Bearer ' + tokenOf(id), ...(cookie ? { Cookie: '__Host-helpbox-staff=' + tokenOf(cookie) } : {}) } : { Cookie: '__Host-helpbox-staff=' + tokenOf(id) }),
   } }), env as never, {} as ExecutionContext)
   const devices = async (id: string) => (await send('/staff-session', id)).headers.get('X-Staff-Devices')
 
-  user.app_metadata.staff_devices = { expired: exp - 7200 }
+  // One closed earlier, and one saved by the old version as an expiry time.
+  user.app_metadata.staff_devices = { closed: exp - 3600 - 200, old: exp }
   await send('/staff-session', 'a', 'POST')
   await send('/staff-session', 'b', 'POST')
   assert.equal(await devices('a'), '2')
@@ -158,4 +159,16 @@ test('more than two SuperStaff devices block management until one signs out', as
   await devices('a')
   await devices('c')
   assert.deepEqual(Object.keys(user.app_metadata.staff_devices), ['a', 'c'])
+  // Closing a page without signing out frees its place, and coming back takes it again.
+  const now = Math.floor(Date.now() / 1000)
+  user.app_metadata.staff_devices = { a: now - 10, b: now - 100, c: now - 200 }
+  assert.equal(await devices('a'), '2')
+  assert.equal((await send('/manage/ads', 'a')).status, 200)
+  assert.equal(user.app_metadata.staff_devices.a, now - 10)
+  assert.equal(await devices('c'), '3')
+  assert.equal((await send('/manage/ads', 'a')).status, 409)
+  // Signing in again on one browser is still one device.
+  user.app_metadata.staff_devices = { a: now, b: now }
+  await send('/staff-session', 'a2', 'POST', undefined, 'a')
+  assert.deepEqual(Object.keys(user.app_metadata.staff_devices), ['b', 'a2'])
 })
