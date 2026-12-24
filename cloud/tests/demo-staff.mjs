@@ -459,3 +459,55 @@ test('refreshing keeps staff on the same page and in the same call', async () =>
     assert.equal(tokens.length, 3)
   } finally { await browser.close() }
 })
+
+test('an invitation link opens the staff site, sets a password and signs in', async () => {
+  const origin = 'https://staff.demo.helpbox.live'
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 840 } })
+    page.setDefaultTimeout(6000)
+    const saved = []
+    let signedIn = false
+    let answer = { status: 422, json: { error_code: 'weak_password' } }
+    await page.route('**/*', route => {
+      const request = route.request()
+      const { pathname, search, hostname } = new URL(request.url())
+      if (pathname === '/auth/v1/user') {
+        assert.equal(request.headers().authorization, 'Bearer invite.token.x')
+        saved.push(request.postDataJSON())
+        return route.fulfill(answer)
+      }
+      if (pathname === '/staff-session') {
+        if (request.method() === 'POST') {
+          assert.equal(search, '?invited=1')
+          assert.equal(request.headers().authorization, 'Bearer invite.token.x')
+          signedIn = true
+        }
+        return route.fulfill({ status: signedIn ? 204 : 401 })
+      }
+      if (pathname === '/manage') return route.fulfill({ status: 403 })
+      if (pathname === '/calls') return route.fulfill({ json: { calls: [] } })
+      const dist = new URL(`../integrations/demo/dist/${hostname.startsWith('staff') ? 'staff' : 'client'}/`, import.meta.url)
+      return route.fulfill({ path: fileURLToPath(new URL(pathname.startsWith('/assets/') ? pathname.slice(1) : 'index.html', dist)) })
+    })
+    await page.goto('https://demo.helpbox.live/#access_token=invite.token.x&expires_in=3600&refresh_token=r&token_type=bearer&type=invite')
+    await page.getByRole('heading', { name: 'Choose your password' }).waitFor()
+    assert.equal(page.url(), origin + '/')
+    if (process.env.SHOTS) { await page.waitForTimeout(700); await page.screenshot({ path: process.env.SHOTS + '/password.png' }) }
+    await page.getByLabel('New password').fill('long enough')
+    const save = page.getByRole('button', { name: 'Save and sign in' })
+    await save.click()
+    await page.getByText('Choose a stronger password.').waitFor()
+    answer = { status: 200, json: {} }
+    await save.click()
+    await page.getByText('No calls waiting').waitFor()
+    assert.deepEqual(saved, [{ password: 'long enough' }, { password: 'long enough' }])
+    signedIn = false
+    await page.goto('about:blank')
+    await page.goto('https://demo.helpbox.live/#error=access_denied&error_code=otp_expired&error_description=x')
+    await page.getByRole('heading', { name: 'Link expired' }).waitFor()
+    if (process.env.SHOTS) { await page.waitForTimeout(700); await page.screenshot({ path: process.env.SHOTS + '/expired.png' }) }
+    await page.getByRole('button', { name: 'Staff login' }).click()
+    await page.locator('.staff-entry').waitFor()
+  } finally { await browser.close() }
+})

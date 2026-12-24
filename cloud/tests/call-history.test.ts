@@ -53,6 +53,7 @@ test('agent assignment uses Supabase identity and explicit hang-ups only end the
     return new Response(null, { status: 204 })
   })
   t.mock.method(RoomServiceClient.prototype, 'updateRoomMetadata', async () => ({}))
+  const sent = t.mock.method(RoomServiceClient.prototype, 'sendData', async () => { throw new Error('offline') })
   const join = (answer: boolean) => demo.fetch(new Request(urls.staff + '/token', {
     method: 'POST', headers: { Origin: urls.staff, Cookie: '__Host-helpbox-staff=test', 'Content-Type': 'application/json' },
     body: JSON.stringify({ role: 'agent', room_name: room, answer, agent_id: crypto.randomUUID() }),
@@ -65,8 +66,13 @@ test('agent assignment uses Supabase identity and explicit hang-ups only end the
   assert.equal((await join(true)).status, 409)
   assert.equal((await join(false)).status, 400)
   assert.equal(writes.length, 0)
+  assert.equal(sent.mock.callCount(), 0)
   assigned = false
+  // The caller is told once the answer is accepted. A failed message never blocks the call.
   assert.equal((await join(true)).status, 201)
+  assert.equal(sent.mock.callCount(), 1)
+  assert.equal(sent.mock.calls[0].arguments[0], room)
+  assert.deepEqual(sent.mock.calls[0].arguments[3], { topic: 'helpbox-answered' })
   assert.equal(writes[0][1].p_user, agent)
   const token = new AccessToken(env.LIVEKIT_API_KEY, env.LIVEKIT_API_SECRET, { identity: 'test' })
   token.addGrant({ roomJoin: true, room })
@@ -108,7 +114,9 @@ test('only the agent who answered can return to a call after a refresh', async t
     method: 'POST', headers: { Origin: urls.staff, Cookie: '__Host-helpbox-staff=test', 'Content-Type': 'application/json' },
     body: JSON.stringify({ role: 'agent', room_name: room, ...body }),
   }), env, {} as ExecutionContext)).status
+  const sent = t.mock.method(RoomServiceClient.prototype, 'sendData', async () => {})
   assert.equal(await join({ resume: true }), 201)
+  assert.equal(sent.mock.callCount(), 0)
   assert.equal(await join({ answer: true }), 409)
   user = crypto.randomUUID()
   assert.equal(await join({ resume: true }), 409)

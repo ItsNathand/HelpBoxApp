@@ -1,4 +1,6 @@
 export const reconnectWindowSeconds = 30
+// Tells the waiting caller that an agent pressed Answer.
+export const answeredTopic = 'helpbox-answered'
 export type CallRole = 'client' | 'agent'
 export const defaultRoomPrefix = 'helpbox-test-'
 

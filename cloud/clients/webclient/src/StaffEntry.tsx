@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { config } from './config.ts'
 import { t } from './labels.ts'
 
-function Brand() {
+export function Brand() {
   return <span className="brand-lockup staff-entry-brand">
     {config.showBrandName && <>
       <span className="brand">{config.brand}</span>

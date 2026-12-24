@@ -7,6 +7,7 @@ type Agent = {
   id: string
   email: string
   email_confirmed_at?: string
+  invited_at?: string
   app_metadata: { staff?: boolean; superstaff?: boolean; staff_name?: string }
 }
 
@@ -41,6 +42,23 @@ export async function management(request: Request, env: Env, url: URL) {
     if (code === 'email_address_invalid' || code === 'validation_failed') return refuse('invalid-email', 400)
     throw new Error('Management API ' + response.status)
   }
+  // Supabase sends the email. Its link opens the page where the person chooses a password.
+  async function sendEmail(kind: 'invite' | 'recover', email: string): Promise<{ id?: string; refused?: Response }> {
+    const target = new URL('/auth/v1/' + kind, env.SUPABASE_URL)
+    target.searchParams.set('redirect_to', urls.staff + '/')
+    const response = await fetch(target, {
+      method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(12000),
+      headers: { apikey: key, ...(key.startsWith('eyJ') ? { Authorization: 'Bearer ' + key } : {}), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+    })
+    const result = await response.json<{ id?: string; error_code?: string }>().catch(() => ({} as { id?: string; error_code?: string }))
+    if (response.ok) return { id: result.id }
+    if (response.status === 429) return { refused: refuse('email-limit', 429) }
+    if (result.error_code === 'email_address_not_authorized') return { refused: refuse('email-not-set-up') }
+    if (result.error_code === 'email_address_invalid' || result.error_code === 'validation_failed') return { refused: refuse('invalid-email', 400) }
+    console.error('Invitation email failed', response.status, result.error_code)
+    return { refused: refuse('email-failed', 502) }
+  }
   const readAds = async () => (await api(storage + 'authenticated/' + manifest)).json<NonNullable<AppConfig['waitingAds']>>()
   if (request.method === 'GET' && url.pathname === '/waiting-ads') return json(await readAds())
   const image = url.pathname.match(/^\/waiting-ads\/([a-f0-9-]{36}\.(?:png|jpeg|webp))$/)
@@ -69,7 +87,7 @@ export async function management(request: Request, env: Env, url: URL) {
       if (result.users.length < 100) break
     }
     if (get) return json(roster.filter(u => u.app_metadata.staff === true).map(u => ({
-      id: u.id, name: u.app_metadata.staff_name || u.email, email: u.email, self: u.id === agent.id,
+      id: u.id, name: u.app_metadata.staff_name || u.email, email: u.email, self: u.id === agent.id, pending: !u.email_confirmed_at,
     })))
     const { id, email: address, name, remove, password } = await request.json<{ id?: string; email?: string; name?: string; remove?: boolean; password?: string }>()
     const email = address?.trim().toLowerCase()
@@ -78,18 +96,33 @@ export async function management(request: Request, env: Env, url: URL) {
       if (!name?.trim() || name.length > 80) return error(400)
       if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return refuse('invalid-email', 400)
       if (!member) {
-        if (!password) return refuse('no-account')
+        if (!password) {
+          const { id: invited, refused } = await sendEmail('invite', email)
+          if (refused) return refused
+          await api(users + '/' + invited, 'PUT', JSON.stringify({ app_metadata: { staff: true, superstaff: false, staff_name: name.trim() } }))
+          return error(202)
+        }
         // bcrypt, used by Supabase Auth, accepts at most 72 bytes.
         if (password.length < 8 || new TextEncoder().encode(password).length > 72) return refuse('weak-password', 400)
         return createStaff(email, password, name.trim())
       }
-      if (member.app_metadata.staff === true) return refuse('already-staff')
+      // Adding someone again who has not accepted yet sends a new invitation.
+      const waiting = !member.email_confirmed_at && Boolean(member.invited_at) && !password
+      if (member.app_metadata.staff === true && !waiting) return refuse('already-staff')
+      if (waiting || (member.invited_at && !password)) {
+        // An invited person may never have chosen a password, so email a link to set one.
+        const { refused } = await sendEmail(waiting ? 'invite' : 'recover', email)
+        if (refused) return refused
+        await api(users + '/' + member.id, 'PUT', JSON.stringify({ app_metadata: { ...member.app_metadata, staff: true, superstaff: false, staff_name: name.trim() } }))
+        return error(202)
+      }
       // Whoever registered an unconfirmed address may not own it.
       if (!member.email_confirmed_at) return refuse('unconfirmed')
       // Never ignore a typed password or overwrite the account's own one.
       if (password) return refuse('account-exists')
     }
-    if (!member?.email_confirmed_at || member.id === agent.id || member.app_metadata.superstaff) return error(409)
+    // An invitation that was not accepted yet can still be renamed or withdrawn.
+    if (!member || !(member.email_confirmed_at || (id && member.invited_at)) || member.id === agent.id || member.app_metadata.superstaff) return error(409)
     if (Boolean(id) !== (member.app_metadata.staff === true) || (!id && remove)) return error(409)
     if (!remove && (!name?.trim() || name.length > 80)) return error(400)
     await api(users + '/' + member.id, 'PUT', JSON.stringify({ app_metadata: {

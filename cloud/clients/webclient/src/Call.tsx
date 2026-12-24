@@ -1,7 +1,8 @@
 import Icon from './Icon.tsx'
-import { useEffect, useRef, useState } from 'react'
-import { Track } from 'livekit-client'
-import { StartAudio, TrackToggle, VideoTrack, useRemoteParticipants } from '@livekit/components-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { RoomEvent, Track } from 'livekit-client'
+import type { RemoteParticipant } from 'livekit-client'
+import { StartAudio, TrackToggle, VideoTrack, useRemoteParticipants, useRoomContext } from '@livekit/components-react'
 import { useCallFiles } from './call/use-call-files.ts'
 import Attachments from './call/Attachments.tsx'
 import { config, localizedUrl } from './config.ts'
@@ -9,6 +10,7 @@ import { locale, t } from './labels.ts'
 import Phone from './Phone.tsx'
 import CallRoom from './call/CallRoom.tsx'
 import type { CallProps, CallScreenProps } from './call/CallRoom.tsx'
+import { answeredTopic } from './rooms.ts'
 import { playConnectionChime } from './call/connection-chime.ts'
 import { scheduleWaitingAdRotation } from './call/waiting-ads.ts'
 import { useCall } from './call/use-call.ts'
@@ -96,14 +98,31 @@ function ClientCall({ room, role, leave, onAgentConnected, participantToken, ela
   const transfer = useCallFiles('agent', Boolean(demo), participantToken)
   const waitElapsed = connected || timedOut
   const badge = connected ? t.online : call.status === t.reconnecting ? t.reconnecting : t.dialing
+  const liveRoom = useRoomContext()
+  const announced = useRef(false)
   const chimePlayed = useRef(false)
+  const chime = useCallback(() => {
+    if (!config.connectionChime || chimePlayed.current) return
+    chimePlayed.current = true
+    void playConnectionChime()
+  }, [])
 
   useEffect(() => {
-    if (chimePlayed.current || !connected) return
-    chimePlayed.current = true
+    // Only the server sends without a participant.
+    const onData = (_data: Uint8Array, sender?: RemoteParticipant, _kind?: unknown, topic?: string) => {
+      if (topic === answeredTopic && !sender) chime()
+    }
+    liveRoom.on(RoomEvent.DataReceived, onData)
+    return () => { liveRoom.off(RoomEvent.DataReceived, onData) }
+  }, [liveRoom, chime])
+
+  useEffect(() => {
+    if (!connected || announced.current) return
+    announced.current = true
     onAgentConnected?.()
-    if (config.connectionChime) void playConnectionChime()
-  }, [connected, onAgentConnected])
+    // Covers a caller who missed the message sent when the agent answered.
+    chime()
+  }, [connected, onAgentConnected, chime])
 
   useEffect(() => {
     if (demo || connected || timedOut) return

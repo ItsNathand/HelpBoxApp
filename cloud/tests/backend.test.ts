@@ -74,6 +74,7 @@ test('demo checks staff approval for queue access and agent tokens', async conte
     { name: 'helpbox-demo-' + id, numParticipants: 1, creationTimeMs: BigInt(Date.now()) },
   ])
   context.mock.method(RoomServiceClient.prototype, 'listParticipants', async () => [{ attributes: { role: 'client' } }])
+  context.mock.method(RoomServiceClient.prototype, 'sendData', async () => {})
   let user = { id: 'new', email_confirmed_at: '2026-01-01', user_metadata: { staff: true }, app_metadata: {} }
   context.mock.method(globalThis, 'fetch', async (url: unknown) => Response.json(
     String(url).includes('/rest/v1/Call') ? [{ room_name: 'helpbox-demo-' + id }] : user))

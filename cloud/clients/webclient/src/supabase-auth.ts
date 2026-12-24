@@ -38,6 +38,29 @@ export async function isValidSession(accessToken: string): Promise<boolean> {
   }
 }
 
+export type EmailLink = { token: string } | { expired: true }
+
+// Supabase adds the result of an emailed link to the address after #.
+export function readEmailLink(hash: string): EmailLink | undefined {
+  const values = new URLSearchParams(hash.replace(/^#/, ''))
+  const token = values.get('access_token')
+  if (token && ['invite', 'recovery'].includes(values.get('type') || '')) return { token }
+  if (values.has('error_code') && values.has('error')) return { expired: true }
+}
+
+export async function choosePassword(token: string, password: string): Promise<'saved' | 'weak' | 'expired' | 'failed'> {
+  const response = await fetch(`${baseUrl}/auth/v1/user`, {
+    method: 'PUT', cache: 'no-store', redirect: 'error',
+    headers: { ...headers, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password }), signal: timeoutSignal(20000),
+  }).catch(() => undefined)
+  if (response?.ok) return 'saved'
+  if (response?.status === 401 || response?.status === 403) return 'expired'
+  const { error_code: code } = await response?.json().catch(() => ({})) ?? {}
+  // Retrying after a lost answer repeats the password that was just saved.
+  return code === 'same_password' ? 'saved' : code === 'weak_password' ? 'weak' : 'failed'
+}
+
 export function endStaffSession(token: string) {
   void fetch(`${baseUrl}/auth/v1/logout?scope=local`, {
     method: 'POST', headers: { ...headers, Authorization: 'Bearer ' + token },
@@ -46,8 +69,8 @@ export function endStaffSession(token: string) {
 }
 
 // Supabase handles the password directly. Only the initial exchange uses a bearer token.
-export async function demoSession(method: 'GET' | 'POST' | 'DELETE', token?: string) {
-  const response = await fetch('/staff-session', {
+export async function demoSession(method: 'GET' | 'POST' | 'DELETE', token?: string, invited = false) {
+  const response = await fetch(invited ? '/staff-session?invited=1' : '/staff-session', {
     method, cache: 'no-store', credentials: 'same-origin', redirect: 'error',
     headers: token ? { Authorization: 'Bearer ' + token } : {},
     signal: timeoutSignal(10000),

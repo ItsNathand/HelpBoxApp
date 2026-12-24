@@ -77,7 +77,7 @@ export async function verifySupabaseAccessToken(env: SupabaseCredentials, access
 
 // Stored on the account so every session of the same agent shares it.
 // Supabase merges app_metadata by key, so the staff role is left untouched.
-export async function updateStaff(env: SupabaseCredentials, id: string, values: { staff_away: boolean } | { staff_devices: Devices }) {
+export async function updateStaff(env: SupabaseCredentials, id: string, values: { staff: true } | { staff_away: boolean } | { staff_devices: Devices }) {
   const url = new URL('/auth/v1/admin/users/' + encodeURIComponent(id), env.SUPABASE_URL)
   if (url.protocol !== 'https:') return false
   const key = env.SUPABASE_SECRET_KEY
@@ -88,6 +88,19 @@ export async function updateStaff(env: SupabaseCredentials, id: string, values: 
   })
   await response.body?.cancel()
   return response.ok
+}
+
+// Only a project administrator can invite, so accepting an invitation sent from the
+// Supabase dashboard grants staff access. Someone who was removed stays removed.
+export async function acceptInvitation(env: SupabaseCredentials, token: string) {
+  const response = await fetch(new URL('/auth/v1/user', env.SUPABASE_URL), {
+    redirect: 'manual', signal: AbortSignal.timeout(6000), cache: 'no-store',
+    headers: { apikey: env.SUPABASE_SECRET_KEY, Authorization: 'Bearer ' + token },
+  })
+  if (!response.ok) return
+  const user = await response.json<{ id: string; invited_at?: string; email_confirmed_at?: string; app_metadata?: { staff?: boolean } }>()
+  if (!user.id || !user.invited_at || !user.email_confirmed_at || user.app_metadata?.staff !== undefined) return
+  await updateStaff(env, user.id, { staff: true })
 }
 
 export async function revokeStaffSession(env: SupabaseCredentials, token: string) {

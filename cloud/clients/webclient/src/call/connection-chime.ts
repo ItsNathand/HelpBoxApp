@@ -17,28 +17,23 @@ export function armConnectionChime() {
   }
 }
 
-// A short rising tune: [start, length, frequency] in seconds and hertz.
-const tune = [
-  [0, 0.3, 523.25], [0.18, 0.3, 659.25], [0.36, 0.3, 783.99],
-  [0.54, 0.45, 1046.5], [0.9, 0.3, 783.99], [1.08, 1.1, 1046.5],
-  // A soft low chord under the last note.
-  [1.08, 1.1, 523.25], [1.08, 1.1, 659.25],
+// One struck bell, like a phone notification: [frequency, level, length].
+// The higher parts fade first, which gives the strike its bright start.
+const bell = [
+  [880, 0.2, 1.3], [1760, 0.09, 0.7], [2640, 0.035, 0.35], [4750, 0.02, 0.12],
 ]
-const level = 0.14
 
-function playNote(audio: AudioContext, start: number, length: number, frequency: number) {
+function playPart(audio: AudioContext, frequency: number, level: number, length: number) {
   const tone = audio.createOscillator()
   const envelope = audio.createGain()
-  const volume = start === 1.08 && frequency < 700 ? level * 0.4 : level
-  tone.type = 'triangle'
+  const start = audio.currentTime + 0.01
   tone.frequency.value = frequency
-  const at = audio.currentTime + 0.02 + start
-  envelope.gain.setValueAtTime(0, at)
-  envelope.gain.linearRampToValueAtTime(volume, at + 0.015)
-  envelope.gain.exponentialRampToValueAtTime(0.0001, at + length)
+  envelope.gain.setValueAtTime(0, start)
+  envelope.gain.linearRampToValueAtTime(level, start + 0.004)
+  envelope.gain.exponentialRampToValueAtTime(0.0001, start + length)
   tone.connect(envelope).connect(audio.destination)
-  tone.start(at)
-  tone.stop(at + length)
+  tone.start(start)
+  tone.stop(start + length)
   return tone
 }
 
@@ -48,8 +43,8 @@ export async function playConnectionChime() {
   // Phones can suspend audio while the caller waits or allows the camera.
   if (audio.state !== 'running') await audio.resume().catch(() => {})
   if (context !== audio || audio.state !== 'running') return
-  const notes = tune.map(([start, length, frequency]) => playNote(audio, start, length, frequency))
-  notes[notes.length - 1].onended = () => {
+  const [longest] = bell.map(([frequency, level, length]) => playPart(audio, frequency, level, length))
+  longest.onended = () => {
     if (context === audio) releaseConnectionChime()
   }
 }

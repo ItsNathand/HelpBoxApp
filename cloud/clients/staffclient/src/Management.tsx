@@ -66,7 +66,7 @@ export function DeskNav({ tab, change, busy }: {
   </nav>
 }
 
-type Item = { id: string; name: string; email?: string; self?: boolean }
+type Item = { id: string; name: string; email?: string; self?: boolean; pending?: boolean }
 type Action = { item: Item; remove?: boolean }
 const copy = (en: string, french: string) => fr ? french : en
 
@@ -112,10 +112,10 @@ function Editor({ action, staff, close, save }: {
         {staff && !item.id && <>
           <label>{copy('Email address','Adresse e-mail')}
             <input type="email" name="email" autoComplete="off" autoCapitalize="none" maxLength={254} required /></label>
-          <label>{copy('Password','Mot de passe')}
+          <label>{copy('Password (optional)','Mot de passe (facultatif)')}
             <input type="text" name="password" autoComplete="off" autoCapitalize="none" spellCheck={false} minLength={8} maxLength={72} />
-            <small>{copy('At least 8 characters. Share it with the new member. Leave empty if this email already has an account.',
-              '8 caractères minimum. Transmettez-le au nouveau membre. Laissez vide si cet e-mail a déjà un compte.')}</small></label>
+            <small>{copy('Leave empty to send an invitation by email. The new member then chooses their own password.',
+              'Laissez vide pour envoyer une invitation par e-mail. Le nouveau membre choisira son mot de passe.')}</small></label>
         </>}
         {!staff && <label>{copy('Image','Image')}
           {preview && <img alt={copy('Ad preview','Aperçu de la publicité')} src={preview} />}
@@ -139,7 +139,9 @@ function Editor({ action, staff, close, save }: {
 
 const refusals: Record<string, string> = {
   'too-many-devices': copy('Looks like more than two devices are connected. Please log out from at least one device.', 'Plus de deux appareils semblent connectés. Déconnectez au moins un appareil.'),
-  'no-account': copy('No account uses this email yet. Enter a password to create one.', 'Aucun compte n’utilise cet e-mail. Saisissez un mot de passe pour le créer.'),
+  'email-not-set-up': copy('Supabase is not set up to email this address yet. Set up an email service in Supabase, or enter a password instead.', 'Supabase ne peut pas encore écrire à cette adresse. Configurez un service d’e-mail dans Supabase ou saisissez un mot de passe.'),
+  'email-limit': copy('Too many emails were sent. Try again later, or enter a password instead.', 'Trop d’e-mails envoyés. Réessayez plus tard ou saisissez un mot de passe.'),
+  'email-failed': copy('The invitation could not be sent. Try again, or enter a password instead.', 'L’invitation n’a pas pu être envoyée. Réessayez ou saisissez un mot de passe.'),
   'account-exists': copy('This email already has an account. Leave the password empty to give it staff access.', 'Cet e-mail a déjà un compte. Laissez le mot de passe vide pour lui donner accès.'),
   'already-staff': copy('This person is already a staff member.', 'Cette personne fait déjà partie du personnel.'),
   'unconfirmed': copy('This email has an unconfirmed account. Confirm or delete it in Supabase first.', 'Cet e-mail a un compte non confirmé. Confirmez-le ou supprimez-le d’abord dans Supabase.'),
@@ -213,7 +215,8 @@ function ManagementList({ tab, expired }: Props) {
       : <ul className={tab} aria-label={staff ? copy('Current staff','Équipe') : copy('Current ads','Publicités en cours')}>{items.map(item => <li key={item.id}>
         {staff ? <span aria-hidden="true">{item.name[0]?.toUpperCase()}</span> : <img alt="" src={item.id} />}
         <div className="manage-name"><strong>{item.name}</strong>
-          {staff && item.email !== item.name && <small>{item.email}</small>}</div>
+          {staff && item.email !== item.name && <small>{item.email}</small>}
+          {item.pending && <small>{copy('Invitation not accepted yet','Invitation pas encore acceptée')}</small>}</div>
         {item.self ? <b>SuperStaff</b> : <div className="manage-actions">
           <button onClick={() => edit({ item })} aria-label={copy('Edit ','Modifier ') + item.name}><Glyph name="Edit" />{copy('Edit','Modifier')}</button>
           <button className="remove" onClick={() => edit({ item, remove: true })} aria-label={copy('Remove ','Retirer ') + item.name}>

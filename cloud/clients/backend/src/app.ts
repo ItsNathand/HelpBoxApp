@@ -4,9 +4,9 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { bodyLimit } from 'hono/body-limit'
 import { cors } from 'hono/cors'
 import { agentLeft, callStatus, demoRoomOptions, roomService, roomStillWaiting, waitingCalls, waitingClient } from './queue.ts'
-import { AccessToken, RoomConfiguration } from 'livekit-server-sdk'
-import { createRoomCodec } from '../../webclient/src/rooms.ts'
-import { checkSupabaseConnection, deviceOf, revokeStaffSession, updateStaff, verifySupabaseAccessToken } from './supabase.ts'
+import { AccessToken, DataPacket_Kind, RoomConfiguration } from 'livekit-server-sdk'
+import { answeredTopic, createRoomCodec } from '../../webclient/src/rooms.ts'
+import { acceptInvitation, checkSupabaseConnection, deviceOf, revokeStaffSession, updateStaff, verifySupabaseAccessToken } from './supabase.ts'
 
 type TokenRequest = {
   role: 'client' | 'agent'
@@ -112,6 +112,7 @@ export function createTokenApp(roomPrefix: string | string[], staff?: StaffPolic
       const login = c.req.method === 'POST'
       const token = login ? c.req.header('Authorization')?.match(/^Bearer ([A-Za-z0-9._-]+)$/)?.[1] : current
       if (!token || token.length > 3800) return c.body(null, 401)
+      if (login && c.req.query('invited') === '1') await acceptInvitation(c.env, token).catch(() => undefined)
       const agent = await verifySupabaseAccessToken(c.env, token)
       if (agent === undefined) return c.body(null, 503)
       if (!agent) return c.body(null, 401)
@@ -246,7 +247,12 @@ export function createTokenApp(roomPrefix: string | string[], staff?: StaffPolic
 
     if (queueEnabled) {
       try {
-        await saveDemoCall(c.env, room, started, agentId)
+        await Promise.all([
+          saveDemoCall(c.env, room, started, agentId),
+          // The caller hears the answer now, before the agent's video connects.
+          role === 'agent' && answersCall && !resumesCall && roomService(c.env)
+            .sendData(room, new Uint8Array(1), DataPacket_Kind.RELIABLE, { topic: answeredTopic }).catch(() => {}),
+        ])
       } catch {
         return c.json({ error: 'Call history unavailable' }, 503)
       }

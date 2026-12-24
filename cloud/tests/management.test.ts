@@ -51,7 +51,6 @@ test('existing accounts keep their password when they get staff access', async t
 test('refused staff additions explain why and change nothing', async t => {
   const { writes, add } = supabase(t)
   for (const [values, status, error] of [
-    [{ email: 'new@custom.org' }, 409, 'no-account'],
     [{ email: 'new@custom.org', password: 'short' }, 400, 'weak-password'],
     [{ email: 'new@custom.org', password: 'é'.repeat(40) }, 400, 'weak-password'],
     [{ email: 'nonsense', password: 'long enough' }, 400, 'invalid-email'],
@@ -64,6 +63,66 @@ test('refused staff additions explain why and change nothing', async t => {
     assert.deepEqual(await response.json(), { error })
   }
   assert.deepEqual(writes, [])
+})
+
+test('an empty password sends an invitation, and it can be resent or withdrawn', async t => {
+  const waiting = { id: 'waiting', email: 'waiting@example.com', invited_at: '2026-01-01', app_metadata: { staff: true, staff_name: 'W' } }
+  const accepted = { id: 'accepted', email: 'accepted@example.com', invited_at: '2026-01-01', email_confirmed_at: '2026-01-01', app_metadata: {} }
+  let answer = () => Response.json({ id: 'invited' })
+  const calls: string[] = []
+  t.mock.method(globalThis, 'fetch', async (input: URL, init: RequestInit = {}) => {
+    const url = new URL(input)
+    if (url.pathname === '/auth/v1/user') return Response.json(root)
+    if (!init.method || init.method === 'GET') return Response.json({ users: [root, waiting, accepted, pending] })
+    const body = JSON.parse(String(init.body))
+    calls.push([init.method, url.pathname, body.email ?? body.app_metadata.staff].join(' '))
+    if (/\/(invite|recover)$/.test(url.pathname)) {
+      assert.equal(url.searchParams.get('redirect_to'), urls.staff + '/')
+      return answer()
+    }
+    return Response.json({})
+  })
+  const post = (values: object) => demo.fetch(new Request(urls.staff + '/manage/staff', {
+    method: 'POST', body: JSON.stringify({ id: '', name: 'New', password: '', ...values }),
+    headers: { Origin: urls.staff, Cookie: '__Host-helpbox-staff=token' },
+  }), env as never, {} as ExecutionContext)
+  assert.equal((await post({ email: 'New@custom.org' })).status, 202)
+  assert.deepEqual(calls.splice(0), ['POST /auth/v1/invite new@custom.org', 'PUT /auth/v1/admin/users/invited true'])
+  assert.equal((await post({ email: waiting.email })).status, 202)
+  assert.deepEqual(calls.splice(0), ['POST /auth/v1/invite waiting@example.com', 'PUT /auth/v1/admin/users/waiting true'])
+  assert.equal((await post({ email: accepted.email })).status, 202)
+  assert.deepEqual(calls.splice(0), ['POST /auth/v1/recover accepted@example.com', 'PUT /auth/v1/admin/users/accepted true'])
+  assert.equal((await post({ id: 'waiting', remove: true })).status, 204)
+  assert.deepEqual(calls.splice(0), ['PUT /auth/v1/admin/users/waiting false'])
+  // Someone who registered the address themselves is still refused.
+  assert.deepEqual(await (await post({ email: pending.email })).json(), { error: 'unconfirmed' })
+  // A failed email never grants access.
+  t.mock.method(console, 'error', () => {})
+  for (const [status, code, reason] of [[400, 'email_address_not_authorized', 'email-not-set-up'], [429, 'over_email_send_rate_limit', 'email-limit'], [500, 'unexpected_failure', 'email-failed']] as const) {
+    answer = () => Response.json({ error_code: code }, { status })
+    assert.deepEqual(await (await post({ email: 'new@custom.org' })).json(), { error: reason })
+    assert.equal(calls.splice(0).length, 1)
+  }
+})
+
+test('accepting a dashboard invitation grants staff access once', async t => {
+  const user: Record<string, any> = { id: 'x', email: 'x@example.com', email_confirmed_at: '2026-01-01', invited_at: '2026-01-01', app_metadata: {} }
+  t.mock.method(globalThis, 'fetch', async (_input: URL, init: RequestInit = {}) => {
+    if (init.method === 'PUT') Object.assign(user.app_metadata, JSON.parse(String(init.body)).app_metadata)
+    return Response.json(user)
+  })
+  const login = async (query: string) => (await demo.fetch(new Request(urls.staff + '/staff-session' + query, {
+    method: 'POST', headers: { Origin: urls.staff, Authorization: 'Bearer a.b.c' },
+  }), env as never, {} as ExecutionContext)).status
+  assert.equal(await login(''), 401)
+  assert.equal(await login('?invited=1'), 204)
+  assert.equal(user.app_metadata.staff, true)
+  user.app_metadata = { staff: false }
+  assert.equal(await login('?invited=1'), 401)
+  // Public registration is not an invitation.
+  user.app_metadata = {}
+  delete user.invited_at
+  assert.equal(await login('?invited=1'), 401)
 })
 
 test('Supabase password rules are reported and outages are not', async t => {

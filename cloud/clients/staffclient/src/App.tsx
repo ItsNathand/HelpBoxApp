@@ -4,12 +4,16 @@ import StaffEntry from '../../webclient/src/StaffEntry.tsx'
 import { StaffDesk } from './DemoStaff.tsx'
 import { lazy, useCallback, useEffect, useState } from 'react'
 import SharedApp from '../../webclient/src/AppShell.tsx'
-import { demoSession, endStaffSession, isValidSession } from '../../webclient/src/supabase-auth.ts'
+import { demoSession, endStaffSession, isValidSession, readEmailLink } from '../../webclient/src/supabase-auth.ts'
 import StaffAuth from './Auth.tsx'
+import ChoosePassword from './ChoosePassword.tsx'
 import Welcome from './Welcome.tsx'
 
 const Call = lazy(() => import('./Call.tsx'))
 const sessionKey = 'helpbox.staff.access-token'
+const emailLink = config.demoStaff ? readEmailLink(location.hash) : undefined
+// Never leave a sign-in token in the address or the browser history.
+if (emailLink) history.replaceState(null, '', '/')
 
 function Checking() {
   return <main className="staff-auth-page" aria-busy="true"><p role="status">{t.staffCheckingSession}</p></main>
@@ -17,6 +21,7 @@ function Checking() {
 
 function DemoApp() {
   const [signedIn, setSignedIn] = useState<boolean | null>(null)
+  const [link, setLink] = useState(emailLink)
   const expired = useCallback(() => setSignedIn(false), [])
   useEffect(() => {
     sessionStorage.removeItem(sessionKey)
@@ -33,6 +38,7 @@ function DemoApp() {
     return true
   }
 
+  if (link) return <ChoosePassword link={link} cancel={() => setLink(undefined)} done={() => { setLink(undefined); setSignedIn(true) }} />
   if (signedIn === null) return <Checking />
   if (signedIn) return <StaffDesk signOut={signOut} expired={expired} />
   return <StaffEntry renderLogin={onBack => <StaffAuth onSuccess={() => setSignedIn(true)} onBack={onBack} />} />
