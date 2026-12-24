@@ -17,11 +17,13 @@ export function armConnectionChime() {
   }
 }
 
-// One struck bell, like a phone notification: [frequency, level, length].
-// The higher parts fade first, which gives the strike its bright start.
-const bell = [
-  [880, 0.2, 1.3], [1760, 0.09, 0.7], [2640, 0.035, 0.35], [4750, 0.02, 0.12],
+// One long note that eases out: [frequency, level, length].
+// The higher parts fade first, so it starts bright and ends soft.
+const note = [
+  [880, 0.2, 4], [1760, 0.06, 2.4], [2640, 0.02, 1.2],
 ]
+// Falls steadily, then ever more gently, down to silence.
+const easeOut = Float32Array.from({ length: 128 }, (_, i) => (1 - i / 127) ** 2.2)
 
 function playPart(audio: AudioContext, frequency: number, level: number, length: number) {
   const tone = audio.createOscillator()
@@ -29,8 +31,8 @@ function playPart(audio: AudioContext, frequency: number, level: number, length:
   const start = audio.currentTime + 0.01
   tone.frequency.value = frequency
   envelope.gain.setValueAtTime(0, start)
-  envelope.gain.linearRampToValueAtTime(level, start + 0.004)
-  envelope.gain.exponentialRampToValueAtTime(0.0001, start + length)
+  envelope.gain.linearRampToValueAtTime(level, start + 0.015)
+  envelope.gain.setValueCurveAtTime(easeOut.map(step => step * level), start + 0.016, length - 0.016)
   tone.connect(envelope).connect(audio.destination)
   tone.start(start)
   tone.stop(start + length)
@@ -43,7 +45,7 @@ export async function playConnectionChime() {
   // Phones can suspend audio while the caller waits or allows the camera.
   if (audio.state !== 'running') await audio.resume().catch(() => {})
   if (context !== audio || audio.state !== 'running') return
-  const [longest] = bell.map(([frequency, level, length]) => playPart(audio, frequency, level, length))
+  const [longest] = note.map(([frequency, level, length]) => playPart(audio, frequency, level, length))
   longest.onended = () => {
     if (context === audio) releaseConnectionChime()
   }
