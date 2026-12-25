@@ -3,7 +3,7 @@ import { endDemoCall, reconcileDemoCalls } from '../../clients/backend/src/call-
 import { TokenVerifier } from 'livekit-server-sdk'
 import { callNotFound } from './staff-not-found.ts'
 import { callStatus, roomService } from '../../clients/backend/src/queue.ts'
-import { documents } from './documents.ts'
+import { deleteExpiredDocuments, documents } from './documents.ts'
 import { boxApi } from './box.ts'
 import { createIntegrationWorker } from '../worker.ts'
 import { languageFromPath, stripLanguagePrefix } from '../../clients/webclient/src/language.ts'
@@ -23,7 +23,11 @@ async function limited(request: Request, env: Env, url: URL) {
 }
 
 export default {
-  async scheduled(_event: ScheduledController, env: Env) {
+  async scheduled(event: ScheduledController, env: Env) {
+    // Runs every two minutes. A failed cleanup must not stop calls from being closed.
+    if (new Date(event.scheduledTime).getUTCMinutes() === 0) {
+      await deleteExpiredDocuments(env).catch(reason => console.error(reason?.message))
+    }
     await reconcileDemoCalls(env)
   },
 
@@ -94,7 +98,12 @@ export default {
     // Keep resources available to the app without exposing them as page routes.
     const navigation = request.headers.get('Sec-Fetch-Mode') === 'navigate'
     if (!navigation && (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/icons/') || url.pathname === '/health/supabase')) {
-      return integration.fetch(...args)
+      const asset = await integration.fetch(...args)
+      if (url.pathname !== '/assets/dm-sans.ttf') return asset
+      // Email apps load the font from another origin.
+      const font = new Response(asset.body, asset)
+      font.headers.set('Access-Control-Allow-Origin', '*')
+      return font
     }
 
     const language = languageFromPath(url.pathname)

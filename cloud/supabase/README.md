@@ -1,12 +1,29 @@
 # Demo call history
 
-The Demo Worker serves demo.helpbox.live, staff.demo.helpbox.live and box.demo.helpbox.live. For an original Agent-based installation apply [the baseline](migrations/202612210001_demo_calls.sql), then [the assignment repair](migrations/202612230001_repair_demo_assignments.sql) to the corresponding Supabase project **before deploying that Worker**. The Worker requires the database functions to issue call tokens. If Call already has room_name and assigned_at, apply only the repair. Each migration runs in one transaction. Check existing policies and consumers of the renamed columns before running it.
+The Demo Worker serves demo.helpbox.live, staff.demo.helpbox.live and box.demo.helpbox.live. For an original Agent-based installation apply [the baseline](migrations/20261221152927_demo_call_history.sql), then [the assignment repair](migrations/20261222234655_repair_demo_assignments.sql) to the corresponding Supabase project **before deploying that Worker**. The Worker requires the database functions to issue call tokens. If Call already has room_name and assigned_at, apply only the repair. Each migration runs in one transaction. Check existing policies and consumers of the renamed columns before running it.
 
 ## Hardening
 
-Then apply [the access hardening](migrations/202612230002_harden_access.sql). It keeps call data and the private buckets server-only, makes future objects in `public` private by default, and aborts if a browser role can still reach them. New tables and functions need explicit grants, including for `service_role`. Functions used by RLS policies need `execute` for the roles that call them.
+Then apply [the access hardening](migrations/20261225221022_harden_access.sql). It keeps call data and the private buckets server-only, makes future objects in `public` private by default, and aborts if a browser role can still reach them. New tables and functions need explicit grants, including for `service_role`. Functions used by RLS policies need `execute` for the roles that call them.
 
-In the Supabase dashboard, turn off **Allow new users to sign up** (Authentication). Add agents from the SuperStaff portal instead. This setting does not block it. The Worker limits call creation and uploads to 30 requests per minute per IP address and endpoint.
+File names match the versions in the project's migration history (Database, Migrations), so a missing one is easy to spot. All of them are applied to the Demo project.
+
+These settings are on in the Demo project. Set them for another environment too:
+
+- **Allow new users to sign up** and **anonymous sign-ins** are off, and so is **manual linking**. Add agents from the SuperStaff portal instead, which still works.
+- Passwords have at least 8 characters, as in the app.
+- The Data API exposes only the `public` schema.
+
+## Where things live
+
+| Place | Holds | Reached by |
+| --- | --- | --- |
+| `auth.users` | Staff accounts. `app_metadata` holds the role, name and status | Browser for sign-in and passwords, Worker for the rest |
+| `public."Call"` | One row per call | Worker only. It reads the table and writes through three functions |
+| Bucket `calls` | Passenger documents, in a folder named after the call's `room_name`. Deleted after 30 days | Worker only |
+| Bucket `demo-ads` | Waiting ads: images and `list.json` | Worker only |
+
+The Demo, SNCF and Via apps share this project and its staff accounts. The Worker limits call creation and uploads to 30 requests per minute per IP address and endpoint.
 
 ## Staff access
 
@@ -33,7 +50,6 @@ Agents reset their password from **Forgot password?** on the sign-in page. An ex
 ## Relationships
 
 - Call.agent_id references the verified Supabase Auth user directly. Deleting the user clears that reference and retains the assignment time. The Worker records assignment when issuing a token.
-- Call.agent_profile_id preserves old profile IDs. Where the Agent table still exists, the repair copies verified Auth links. Never infer ownership from a display name.
 - Files live in the private calls bucket under the room folder.
 
 ## Timing
@@ -44,7 +60,7 @@ After migration, deploy the Demo integration from the cloud directory with `npm 
 
 ```sql
 select c.id, c.room_name, c.started_at, c.assigned_at, c.ended_at, c.duration_seconds,
-       c.agent_id, c.agent_profile_id, count(f.id) as file_count
+       c.agent_id, count(f.id) as file_count
 from public."Call" c
 left join storage.objects f on f.bucket_id = 'calls' and split_part(f.name, '/', 1) = c.room_name
 where c.room_name is not null

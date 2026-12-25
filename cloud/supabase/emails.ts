@@ -178,6 +178,8 @@ const pick = ({ en, fr, de, es }: Text) =>
 const font = 'font-family:\'DM Sans\',-apple-system,\'Segoe UI\',Helvetica,Arial,sans-serif'
 
 // Tables and inline styles, because Outlook and Gmail ignore most other CSS.
+// Gmail and Outlook also ignore web fonts and use the next font in the list. The media
+// query hides the font from older Outlook, which would otherwise show Times New Roman.
 function html({ subject, body, button, href, code, note }: Email) {
   return `<!DOCTYPE html>
 <html lang="${pick({ en: 'en', fr: 'fr', de: 'de', es: 'es' })}">
@@ -186,6 +188,11 @@ function html({ subject, body, button, href, code, note }: Email) {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>HelpBox</title>
+<style>
+@media screen {
+@font-face { font-family: 'DM Sans'; src: url('${urls.client}/assets/dm-sans.ttf') format('truetype'); font-weight: 400 700; font-style: normal; }
+}
+</style>
 </head>
 <body style="margin:0;padding:0;background:#ffffff">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff"><tr><td align="center" style="padding:40px 24px">
@@ -193,7 +200,7 @@ function html({ subject, body, button, href, code, note }: Email) {
 <img src="${urls.client}/assets/helpbox-logo.png" width="48" height="48" alt="HelpBox" style="display:block;border:0">
 <h1 style="margin:24px 0 8px;font-size:22px;line-height:28px;font-weight:700">${pick(subject)}</h1>
 <p style="margin:0;font-size:16px;line-height:24px;color:#52617a">${pick(body)}</p>
-${button ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:24px"><tr><td bgcolor="#2145e6" style="border-radius:8px"><a href="${href}" style="display:inline-block;padding:12px 22px;${font};font-size:16px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none">${pick(button)}</a></td></tr></table>
+${button ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:24px"><tr><td bgcolor="#2145e6"><a href="${href}" style="display:inline-block;padding:12px 22px;${font};font-size:16px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none">${pick(button)}</a></td></tr></table>
 ` : ''}${code ? `<p style="margin:24px 0 0;font-size:32px;line-height:40px;font-weight:700;letter-spacing:6px">{{ .Token }}</p>
 ` : ''}${note ? `<p style="margin:24px 0 0;font-size:13px;line-height:19px;color:#52617a">${pick(note)}</p>
 ` : ''}</td></tr></table>

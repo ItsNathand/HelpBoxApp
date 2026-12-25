@@ -9,6 +9,21 @@ const extensions = new Map([
 const objectName = /^[a-f0-9-]{36}_[a-zA-Z0-9_-]{1,90}\.(png|jpg|webp|pdf)$/
 const limit = 10 * 1024 * 1024
 
+// The database decides what has expired: see expired_call_files in supabase/migrations.
+export async function deleteExpiredDocuments(env: Env) {
+  const key = env.SUPABASE_SECRET_KEY
+  const send = async (path: string, method: string, body: unknown) => {
+    const response = await fetch(new URL(path, env.SUPABASE_URL), {
+      method, redirect: 'manual', signal: AbortSignal.timeout(15000), body: JSON.stringify(body),
+      headers: { apikey: key, ...(key.startsWith('eyJ') ? { Authorization: 'Bearer ' + key } : {}), 'Content-Type': 'application/json' },
+    })
+    if (!response.ok) throw new Error('Document cleanup failed with HTTP ' + response.status)
+    return response
+  }
+  const expired = await (await send('/rest/v1/rpc/expired_call_files', 'POST', {})).json<string[]>()
+  if (expired.length) await send('/storage/v1/object/' + bucket, 'DELETE', { prefixes: expired })
+}
+
 export async function documents(request: Request, env: Env, room: string, role?: string, identity?: string) {
   const url = new URL(request.url)
   const upload = request.method === 'POST' && url.origin === urls.client && role === 'client'
