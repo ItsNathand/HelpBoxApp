@@ -473,6 +473,46 @@ test('refreshing keeps staff on the same page and in the same call', async () =>
   } finally { await browser.close() }
 })
 
+test('adding a staff member sends an email invite in the agent language', async () => {
+  const dist = new URL('../integrations/demo/dist/staff/', import.meta.url)
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 840 } })
+    page.setDefaultTimeout(6000)
+    const sent = []
+    await page.route('**/*', route => {
+      const { pathname } = new URL(route.request().url())
+      if (pathname === '/staff-session') return route.fulfill({ status: 204 })
+      if (pathname === '/manage') return route.fulfill({ json: { superstaff: true } })
+      if (pathname === '/calls') return route.fulfill({ json: { calls: [] } })
+      if (pathname === '/manage/staff') {
+        if (route.request().method() === 'GET') return route.fulfill({ json: [] })
+        sent.push(route.request().postDataJSON())
+        return route.fulfill({ status: 202 })
+      }
+      return route.fulfill({ path: fileURLToPath(new URL(pathname.startsWith('/assets/') ? pathname.slice(1) : 'index.html', dist)) })
+    })
+    await page.goto('https://staff.demo.helpbox.live/')
+    await page.getByRole('button', { name: 'Manage Staff' }).click()
+    await page.getByRole('button', { name: 'Add staff member' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Send an email invite' })
+    assert.deepEqual(await dialog.locator('label').evaluateAll(labels => labels.map(label => label.firstChild.textContent)),
+      ['Email address', 'Display name', 'Agent language'])
+    if (process.env.SHOTS) {
+      await page.waitForTimeout(500)
+      await page.screenshot({ path: process.env.SHOTS + '/invite.png' })
+      await page.setViewportSize({ width: 390, height: 844 })
+      await page.screenshot({ path: process.env.SHOTS + '/invite-phone.png' })
+    }
+    await dialog.getByLabel('Email address').fill('new@example.com')
+    await dialog.getByLabel('Display name').fill('New Agent')
+    await dialog.getByLabel('Agent language').selectOption('es')
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await dialog.waitFor({ state: 'detached' })
+    assert.deepEqual(sent, [{ id: '', email: 'new@example.com', name: 'New Agent', language: 'es' }])
+  } finally { await browser.close() }
+})
+
 test('the password page follows the browser language', async () => {
   const dist = new URL('../integrations/demo/dist/', import.meta.url)
   const browser = await chromium.launch()
@@ -550,7 +590,49 @@ test('an invitation link opens the staff site, sets a password and signs in', as
     await page.goto('https://demo.helpbox.live/#error=access_denied&error_code=otp_expired&error_description=x')
     await page.getByRole('heading', { name: 'Link expired' }).waitFor()
     if (process.env.SHOTS) { await page.waitForTimeout(700); await page.screenshot({ path: process.env.SHOTS + '/expired.png' }) }
-    await page.getByRole('button', { name: 'Staff login' }).click()
+    // An expired link can be replaced without asking anyone.
+    await page.getByRole('button', { name: 'Email me a link' }).click()
+    await page.getByRole('heading', { name: 'Reset your password' }).waitFor()
+    await page.getByRole('button', { name: 'Back to sign in' }).click()
     await page.locator('.staff-entry').waitFor()
+  } finally { await browser.close() }
+})
+
+test('an agent can request a password reset from the sign-in page', async () => {
+  const origin = 'https://staff.demo.helpbox.live'
+  const dist = new URL('../integrations/demo/dist/staff/', import.meta.url)
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage({ locale: 'en-US', viewport: { width: 390, height: 844 } })
+    page.setDefaultTimeout(6000)
+    const sent = []
+    let status = 429
+    await page.route('**/*', route => {
+      const request = route.request()
+      const { pathname, searchParams } = new URL(request.url())
+      if (pathname === '/auth/v1/recover') {
+        sent.push([searchParams.get('redirect_to'), request.postDataJSON()])
+        return route.fulfill({ status, json: {} })
+      }
+      if (pathname === '/staff-session') return route.fulfill({ status: 401 })
+      return route.fulfill({ path: fileURLToPath(new URL(pathname.startsWith('/assets/') ? pathname.slice(1) : 'index.html', dist)) })
+    })
+    await page.goto(origin)
+    await page.locator('.staff-entry section button').first().click()
+    await page.getByLabel('Email').fill('agent@example.com')
+    if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/login.png' })
+    await page.getByRole('button', { name: 'Forgot password?' }).click()
+    assert.equal(await page.getByLabel('Email').inputValue(), 'agent@example.com')
+    if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/forgot.png' })
+    const send = page.getByRole('button', { name: 'Email me a link' })
+    await send.click()
+    await page.getByText('Please wait a minute').waitFor()
+    status = 200
+    await send.click()
+    await page.getByText('If this address has an account').waitFor()
+    if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/sent.png' })
+    assert.deepEqual(sent, Array(2).fill([origin + '/', { email: 'agent@example.com' }]))
+    await page.getByRole('button', { name: 'Back to sign in' }).click()
+    await page.getByRole('button', { name: 'Sign in' }).waitFor()
   } finally { await browser.close() }
 })

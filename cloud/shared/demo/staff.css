@@ -141,5 +141,5 @@
 .staff-desk .management .primary { background:#2145e6; color:white; }
 .staff-desk .management :is(.remove,.danger),.management [role=alert] { color:#b3213a; background:#fff0f2; }
 .staff-desk .management :is(li,input,select) { border-color:#dce4ef; }
-.management select { background:#f7f9fc; color:inherit; }
+.management select { background-color:#f7f9fc; color:inherit; }
 .management small { color:#52617a; }

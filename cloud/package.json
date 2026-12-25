@@ -19,7 +19,8 @@
     "test:cloud": "npm test && npm run build --workspace=client --workspace=staff --workspace=demo-integration --workspace=sncf-integration --workspace=via-integration && npm run test:browser",
     "test:embedded": "cargo test --locked --manifest-path ../embedded/Cargo.toml",
     "test:all": "npm run test:cloud && npm run test:embedded",
-    "lint": "oxlint clients/webclient clients/staffclient clients/boxclient clients/backend/src shared integrations tests"
+    "emails:push": "node supabase/push-emails.ts",
+    "lint": "oxlint clients/webclient clients/staffclient clients/boxclient clients/backend/src shared integrations supabase tests"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

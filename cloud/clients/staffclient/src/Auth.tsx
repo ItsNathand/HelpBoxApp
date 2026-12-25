@@ -4,13 +4,16 @@ import { config } from '../../webclient/src/config.ts'
 import { t } from '../../webclient/src/labels.ts'
 import StaffLogin from '../../webclient/src/StaffLogin.tsx'
 import { signInWithPassword, demoSession, endStaffSession, isValidSession } from '../../webclient/src/supabase-auth.ts'
+import ForgotPassword from './ForgotPassword.tsx'
 import { armPendingRing } from './pending-ring.ts'
+import { resetText } from './reset-text.ts'
 
 export default function StaffAuth({ onSuccess, onBack }: { onSuccess: (accessToken?: string) => void, onBack: () => void }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [resetting, setResetting] = useState(false)
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -35,6 +38,8 @@ export default function StaffAuth({ onSuccess, onBack }: { onSuccess: (accessTok
     }
   }
 
+  if (resetting) return <ForgotPassword address={email} onBack={() => setResetting(false)} />
+
   const form = <form className="staff-auth-form" onSubmit={submit}>
     <label className="staff-auth-label">
       {t.staffEmail}
@@ -55,6 +60,8 @@ export default function StaffAuth({ onSuccess, onBack }: { onSuccess: (accessTok
       {busy ? t.staffSigningIn : t.staffSignIn}
       {!config.demoStaff && <span aria-hidden="true">→</span>}
     </button>
+    {config.demoStaff && <button className="staff-auth-forgot" type="button"
+      onClick={() => { setError(''); setResetting(true) }}>{resetText.link}</button>}
   </form>
 
   return <StaffLogin onBack={onBack}>{form}</StaffLogin>

@@ -48,6 +48,16 @@ export function readEmailLink(hash: string): EmailLink | undefined {
   if (values.has('error_code') && values.has('error')) return { expired: true }
 }
 
+// The answer never says whether the address has an account.
+export async function requestPasswordReset(email: string): Promise<'sent' | 'limit' | 'failed'> {
+  const response = await fetch(`${baseUrl}/auth/v1/recover?redirect_to=${encodeURIComponent(location.origin + '/')}`, {
+    method: 'POST', cache: 'no-store', redirect: 'error',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email }), signal: timeoutSignal(20000),
+  }).catch(() => undefined)
+  return response?.ok ? 'sent' : response?.status === 429 ? 'limit' : 'failed'
+}
+
 export async function choosePassword(token: string, password: string): Promise<'saved' | 'weak' | 'expired' | 'failed'> {
   const response = await fetch(`${baseUrl}/auth/v1/user`, {
     method: 'PUT', cache: 'no-store', redirect: 'error',

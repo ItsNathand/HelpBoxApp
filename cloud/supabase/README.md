@@ -10,13 +10,25 @@ In the Supabase dashboard, turn off **Allow new users to sign up** (Authenticati
 
 ## Staff access
 
-In the SuperStaff portal, open **Manage Staff** and choose **Add staff member**. Enter a name and an email address and leave the password empty: Supabase emails an invitation, and the person chooses their password on the staff site. The invitation is sent in the chosen language (English, French, German or Spanish). Add someone again to resend it. If you enter a password of at least 8 characters instead, a confirmed account is created without sending an email, so share the password yourself. If the email already has a confirmed account, leave the password empty: the account gets staff access and keeps its password.
+In the SuperStaff portal, open **Manage Staff** and choose **Add staff member**. Enter an email address and a name: Supabase emails an invitation, and the person chooses their password on the staff site. The invitation is sent in the chosen agent language (English, French, German or Spanish). Add someone again to resend it. If the email already has a confirmed account, it gets staff access and keeps its password.
 
-Invitations sent from the Supabase dashboard (Authentication, Users) work too, and show all four languages. They grant staff access when accepted, unless that person's access was removed before. Without [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp), Supabase only emails members of the project's organization and allows about two emails an hour.
+Invitations sent from the Supabase dashboard (Authentication, Users) work too, in English. They grant staff access when accepted, unless that person's access was removed before. Without [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp), Supabase only emails members of the project's organization and allows about two emails an hour.
 
 You can also create or invite agents in Supabase Auth. Confirm their email and grant access by setting the boolean `app_metadata.staff` to `true` using the Auth Admin API from a trusted environment. To revoke access, set it to `false`. A profile in the Agent table or a value in user-editable metadata does not grant access. The two original demo accounts were migrated to this role.
 
 The demo sends the email and password directly to Supabase Auth. The staff Worker verifies the returned access token with Supabase and issues a host-only, Secure, HTTP-only, SameSite=Strict cookie. The queue and answer requests recheck the user's current approval. Sign-out clears the cookie and requests local sign-out at Supabase. The demo does not persist refresh tokens. Agents sign in again when their Supabase access token expires. Revoking staff access prevents new queue requests and answers. It does not terminate an already connected LiveKit call.
+
+## Account emails
+
+Supabase sends every account email through the project's custom SMTP. [emails.ts](emails.ts) holds the design and the text in English, French, German and Spanish. An account without a chosen language gets English. To publish a change, create a [Supabase access token](https://supabase.com/dashboard/account/tokens) and run this from the cloud directory:
+
+```sh
+read -rs SUPABASE_ACCESS_TOKEN && export SUPABASE_ACCESS_TOKEN && npm run emails:push
+```
+
+This replaces email subjects, templates and security notification switches, and nothing else. The previous ones are saved in `supabase/.backups`. Edits made in the dashboard are overwritten by the next push.
+
+Agents reset their password from **Forgot password?** on the sign-in page. An expired invitation can be renewed the same way. `https://staff.demo.helpbox.live/` must be in the redirect URLs (Authentication, URL Configuration).
 
 ## Relationships
 
