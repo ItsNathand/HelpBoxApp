@@ -1075,7 +1075,7 @@
 .staff-desk .waiting-calls li, .staff-desk .desk-call aside { box-shadow: none; }
 .staff-desk .waiting-calls li { min-height: 72px; border-radius: 16px; }
 .staff-desk .waiting-calls button { width: min(40%, 176px); min-height: 72px; font-weight: 600; border-radius: 16px; }
-/* Paused: plain on the staff desk, a card on the SuperStaff desk. */
+/* Paused: plain on both desks, with a badge on the SuperStaff desk. */
 .staff-desk .desk-away {
   width: min(400px, 100%);
   min-height: 0;
@@ -1099,13 +1099,11 @@
 .staff-desk .desk-away[data-superstaff] {
   width: 100%;
   margin: 0;
-  padding: clamp(32px, 9.5dvh, 79px) 24px;
-  border: 1px solid #dce4ef;
-  border-radius: 20px;
-  background: white;
+  padding: clamp(32px, 9.6dvh, 80px) 24px;
 }
+.staff-desk .management .desk-away { border: 1px solid #dce4ef; border-radius: 20px; background: white; }
 .staff-desk .desk-away > svg { width: 80px; height: 80px; padding: 28px; margin-bottom: 22px; }
-.staff-desk .desk-away[data-superstaff] p { margin: 2px 0 30px; }
+.staff-desk .desk-away[data-superstaff] p { margin: 2px 0 28px; }
 .staff-desk .management .desk-away p { margin-bottom: 0; }
 .staff-desk .desk-away[data-superstaff] button { width: auto; min-width: 196px; min-height: 48px; padding: 0 24px; border-radius: 15px; font-size: 16px; }
 .staff-desk .desk-away button svg { width: 24px; height: 24px; }

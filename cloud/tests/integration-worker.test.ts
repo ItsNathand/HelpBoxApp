@@ -162,6 +162,8 @@ test('demo client accepts the homepage, about, terms and valid call invitations 
     assert.equal((await join()).status, 410)
   }
   assert.equal(await (await get('assets/app.css', 'GET', 'no-cors')).text(), '/client/assets/app.css')
+  assert.equal((await get('assets/app.css', 'GET', 'no-cors')).headers.get('Access-Control-Allow-Origin'), null)
+  assert.equal((await get('assets/dm-sans.ttf', 'GET', 'cors')).headers.get('Access-Control-Allow-Origin'), '*')
   const staff = await demo.fetch(new Request(env.AGENT_URL + '/queue', {
     headers: { 'Sec-Fetch-Mode': 'navigate' },
   }), env, {} as ExecutionContext)
