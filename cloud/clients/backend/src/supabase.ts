@@ -23,6 +23,9 @@ export async function checkSupabaseConnection(env: SupabaseCredentials): Promise
   }
 }
 
+// The account emails in supabase/emails.ts are written in these languages.
+export const languages = ['en', 'fr', 'de', 'es']
+
 // When each sign-in last had the staff page open, in seconds.
 type Devices = Record<string, number>
 export const maxDevices = 2
@@ -42,7 +45,7 @@ export function deviceOf(token: string) {
 
 // A rejected credential returns null. A transient Auth outage returns undefined
 // so a temporary failure does not sign out an approved agent.
-export async function verifySupabaseAccessToken(env: SupabaseCredentials, accessToken: string): Promise<{ id: string; name: string; away: boolean; superstaff: boolean; device?: string; recordDevice: boolean; devices: Devices } | null | undefined> {
+export async function verifySupabaseAccessToken(env: SupabaseCredentials, accessToken: string): Promise<{ id: string; name: string; away: boolean; superstaff: boolean; language?: string; device?: string; recordDevice: boolean; devices: Devices } | null | undefined> {
   if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY || !accessToken) return null
 
   try {
@@ -58,7 +61,7 @@ export async function verifySupabaseAccessToken(env: SupabaseCredentials, access
     })
     if (response.status === 429 || response.status >= 500) return undefined
     if (!response.ok) return null
-    const user = await response.json<{ id: string; email?: string; email_confirmed_at?: string; is_anonymous?: boolean; banned_until?: string; app_metadata?: { staff?: boolean; superstaff?: boolean; staff_name?: string; staff_away?: boolean; staff_devices?: Devices } }>()
+    const user = await response.json<{ id: string; email?: string; email_confirmed_at?: string; is_anonymous?: boolean; banned_until?: string; user_metadata?: { language?: string }; app_metadata?: { staff?: boolean; superstaff?: boolean; staff_name?: string; staff_away?: boolean; staff_devices?: Devices } }>()
     // Only Supabase administrators can set app_metadata. Never trust user_metadata.
     if (!user.id || !user.email_confirmed_at || user.is_anonymous || user.app_metadata?.staff !== true) return null
     if (user.banned_until && !(Date.parse(user.banned_until) <= Date.now())) return null
@@ -69,7 +72,7 @@ export async function verifySupabaseAccessToken(env: SupabaseCredentials, access
     const devices = Object.fromEntries(Object.entries(listed).filter(([, seen]) => seen > now - connectedSeconds && seen <= now + 60))
     const recordDevice = Boolean(device && !(devices[device] > now - recordEverySeconds))
     if (device) devices[device] = now
-    return { device, recordDevice, devices, id: user.id, name: user.app_metadata.staff_name || user.email || '', away: user.app_metadata.staff_away === true, superstaff: user.app_metadata.superstaff === true && user.email?.toLowerCase() === 'root@example.test' }
+    return { device, recordDevice, devices, id: user.id, language: user.user_metadata?.language, name: user.app_metadata.staff_name || user.email || '', away: user.app_metadata.staff_away === true, superstaff: user.app_metadata.superstaff === true && user.email?.toLowerCase() === 'root@example.test' }
   } catch {
     return undefined
   }
@@ -77,14 +80,24 @@ export async function verifySupabaseAccessToken(env: SupabaseCredentials, access
 
 // Stored on the account so every session of the same agent shares it.
 // Supabase merges app_metadata by key, so the staff role is left untouched.
-export async function updateStaff(env: SupabaseCredentials, id: string, values: { staff: true } | { staff_away: boolean } | { staff_devices: Devices }) {
+export function updateStaff(env: SupabaseCredentials, id: string, values: { staff: true } | { staff_away: boolean } | { staff_devices: Devices }) {
+  return updateUser(env, id, { app_metadata: values })
+}
+
+// The preferred language decides the language of account emails. It grants nothing,
+// so it lives in user_metadata, which Supabase passes to the email templates.
+export function saveLanguage(env: SupabaseCredentials, id: string, language: string) {
+  return updateUser(env, id, { user_metadata: { language } })
+}
+
+async function updateUser(env: SupabaseCredentials, id: string, values: object) {
   const url = new URL('/auth/v1/admin/users/' + encodeURIComponent(id), env.SUPABASE_URL)
   if (url.protocol !== 'https:') return false
   const key = env.SUPABASE_SECRET_KEY
   const response = await fetch(url, {
     method: 'PUT', redirect: 'manual', signal: AbortSignal.timeout(6000),
     headers: { apikey: key, ...(key.startsWith('eyJ') ? { Authorization: 'Bearer ' + key } : {}), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ app_metadata: values }),
+    body: JSON.stringify(values),
   })
   await response.body?.cancel()
   return response.ok

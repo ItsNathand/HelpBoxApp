@@ -209,3 +209,28 @@ test('staff session exchange, origin checks, revocation and logout', async t => 
   assert.match(logout.headers.get('set-cookie')!, /Max-Age=0/i)
   assert.ok(loggedOut)
 })
+
+test('signing in saves the browser language only when the account has none', async t => {
+  const origin = 'https://staff.demo.helpbox.live'
+  const app = createTokenApp('helpbox-demo-', { origin })
+  const env = { ...credentials, SUPABASE_URL: 'https://auth.example', SUPABASE_SECRET_KEY: 'test' }
+  const user = { id: 'agent', email_confirmed_at: '2026-01-01', app_metadata: { staff: true }, user_metadata: {} as { language?: string } }
+  const saved: unknown[] = []
+  t.mock.method(globalThis, 'fetch', async (_url: URL, init: RequestInit) => {
+    if (init.method === 'PUT') {
+      const body = JSON.parse(String(init.body))
+      saved.push(body)
+      Object.assign(user.user_metadata, body.user_metadata)
+    }
+    return Response.json(user)
+  })
+  const signIn = (language: string) => app.request(origin + '/staff-session', {
+    method: 'POST', headers: { Authorization: 'Bearer a.b.c', Origin: origin, 'Accept-Language': language },
+  }, env)
+  assert.equal((await signIn('fr-FR,fr;q=0.9')).status, 204)
+  assert.equal((await signIn('de')).status, 204)
+  assert.deepEqual(saved.splice(0), [{ user_metadata: { language: 'fr' } }])
+  user.user_metadata = {}
+  await signIn('pl-PL')
+  assert.deepEqual(saved, [{ user_metadata: { language: 'en' } }])
+})

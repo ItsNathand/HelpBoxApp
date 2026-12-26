@@ -486,7 +486,7 @@ test('adding a staff member sends an email invite in the agent language', async 
       if (pathname === '/manage') return route.fulfill({ json: { superstaff: true } })
       if (pathname === '/calls') return route.fulfill({ json: { calls: [] } })
       if (pathname === '/manage/staff') {
-        if (route.request().method() === 'GET') return route.fulfill({ json: [] })
+        if (route.request().method() === 'GET') return route.fulfill({ json: sent.length ? [{ id: 'new', name: 'New Agent', email: 'new@example.com', language: 'es' }] : [] })
         sent.push(route.request().postDataJSON())
         return route.fulfill({ status: 202 })
       }
@@ -510,6 +510,14 @@ test('adding a staff member sends an email invite in the agent language', async 
     await dialog.getByRole('button', { name: 'Save' }).click()
     await dialog.waitFor({ state: 'detached' })
     assert.deepEqual(sent, [{ id: '', email: 'new@example.com', name: 'New Agent', language: 'es' }])
+    await page.getByRole('button', { name: 'Edit New Agent' }).click()
+    const editor = page.getByRole('dialog', { name: 'Edit staff member' })
+    assert.equal(await editor.getByLabel('Agent language').inputValue(), 'es')
+    await editor.getByLabel('Agent language').selectOption('de')
+    if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/edit-language.png' })
+    await editor.getByRole('button', { name: 'Save' }).click()
+    await editor.waitFor({ state: 'detached' })
+    assert.deepEqual(sent[1], { id: 'new', name: 'New Agent', language: 'de' })
   } finally { await browser.close() }
 })
 

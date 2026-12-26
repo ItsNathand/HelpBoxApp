@@ -66,7 +66,7 @@ export function DeskNav({ tab, change, busy }: {
   </nav>
 }
 
-type Item = { id: string; name: string; email?: string; self?: boolean; pending?: boolean }
+type Item = { id: string; name: string; email?: string; self?: boolean; pending?: boolean; language?: string }
 type Action = { item: Item; remove?: boolean }
 const copy = (en: string, french: string) => fr ? french : en
 const languages = { en: 'English', fr: 'Français', de: 'Deutsch', es: 'Español' }
@@ -113,8 +113,8 @@ function Editor({ action, staff, close, save }: {
             <input type="email" name="email" autoComplete="off" autoCapitalize="none" maxLength={254} required /></label>}
         <label>{staff ? copy('Display name','Nom affiché') : copy('Ad description','Description de la publicité')}
           <input required name="name" pattern=".*\S.*" maxLength={staff ? 80 : 100} defaultValue={item.name} /></label>
-        {staff && !item.id && <label>{copy('Agent language','Langue de l’agent')}
-          <select name="language" defaultValue={ownLanguage}>
+        {staff && <label>{copy('Agent language','Langue de l’agent')}
+          <select name="language" defaultValue={item.language || ownLanguage}>
             {Object.entries(languages).map(([code, name]) => <option key={code} value={code} lang={code}>{name}</option>)}
           </select></label>}
         {!staff && <label>{copy('Image','Image')}

@@ -35,9 +35,13 @@ You can also create or invite agents in Supabase Auth. Confirm their email and g
 
 The demo sends the email and password directly to Supabase Auth. The staff Worker verifies the returned access token with Supabase and issues a host-only, Secure, HTTP-only, SameSite=Strict cookie. The queue and answer requests recheck the user's current approval. Sign-out clears the cookie and requests local sign-out at Supabase. The demo does not persist refresh tokens. Agents sign in again when their Supabase access token expires. Revoking staff access prevents new queue requests and answers. It does not terminate an already connected LiveKit call.
 
+## Preferred language
+
+Each account has one in `user_metadata.language`: `en`, `fr`, `de` or `es`. SuperStaff choose it when inviting someone and can change it with **Edit** in Manage Staff. An account without one gets the browser's language at its next sign-in. It sets the language of account emails. The staff site itself follows the browser.
+
 ## Account emails
 
-Supabase sends every account email through the project's custom SMTP. [emails.ts](emails.ts) holds the design and the text in English, French, German and Spanish. An account without a chosen language gets English. To publish a change, create a [Supabase access token](https://supabase.com/dashboard/account/tokens) and run this from the cloud directory:
+Supabase sends every account email through the project's custom SMTP. [emails.ts](emails.ts) holds the design and the text in English, French, German and Spanish. They follow the preferred language of the account, or English without one. To publish a change, create a [Supabase access token](https://supabase.com/dashboard/account/tokens) and run this from the cloud directory:
 
 ```sh
 read -rs SUPABASE_ACCESS_TOKEN && export SUPABASE_ACCESS_TOKEN && npm run emails:push

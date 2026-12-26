@@ -1,4 +1,4 @@
-import { maxDevices, verifySupabaseAccessToken } from '../../clients/backend/src/supabase.ts'
+import { languages, maxDevices, verifySupabaseAccessToken } from '../../clients/backend/src/supabase.ts'
 import type { AppConfig } from '../../clients/webclient/src/schema.ts'
 import { urls } from './config.ts'
 import { matchesType } from './file-signature.ts'
@@ -9,10 +9,9 @@ type Agent = {
   email_confirmed_at?: string
   invited_at?: string
   app_metadata: { staff?: boolean; superstaff?: boolean; staff_name?: string }
+  user_metadata?: { language?: string }
 }
 
-// The Supabase invitation template is written in these languages.
-const languages = ['en', 'fr', 'de', 'es']
 const users = '/auth/v1/admin/users'
 const storage = '/storage/v1/object/'
 const manifest = 'demo-ads/list.json'
@@ -90,6 +89,7 @@ export async function management(request: Request, env: Env, url: URL) {
     }
     if (get) return json(roster.filter(u => u.app_metadata.staff === true).map(u => ({
       id: u.id, name: u.app_metadata.staff_name || u.email, email: u.email, self: u.id === agent.id, pending: !u.email_confirmed_at,
+      language: languages.find(l => l === u.user_metadata?.language) ?? 'en',
     })))
     const { id, email: address, name, remove, password, language: chosen } = await request.json<{ id?: string; email?: string; name?: string; remove?: boolean; password?: string; language?: string }>()
     const language = languages.find(l => l === chosen)
@@ -113,8 +113,8 @@ export async function management(request: Request, env: Env, url: URL) {
       const waiting = !member.email_confirmed_at && Boolean(member.invited_at) && !password
       if (member.app_metadata.staff === true && !waiting) return refuse('already-staff')
       if (waiting || (member.invited_at && !password)) {
-        // Supabase ignores the language of a repeated invitation, so save it first.
-        if (waiting && language) await api(users + '/' + member.id, 'PUT', JSON.stringify({ user_metadata: { language } }))
+        // Supabase only takes the language of a first invitation, so save it before sending.
+        if (language) await api(users + '/' + member.id, 'PUT', JSON.stringify({ user_metadata: { language } }))
         // An invited person may never have chosen a password, so email a link to set one.
         const { refused } = await sendEmail(waiting ? 'invite' : 'recover', email)
         if (refused) return refused
@@ -130,7 +130,7 @@ export async function management(request: Request, env: Env, url: URL) {
     if (!member || !(member.email_confirmed_at || (id && member.invited_at)) || member.id === agent.id || member.app_metadata.superstaff) return error(409)
     if (Boolean(id) !== (member.app_metadata.staff === true) || (!id && remove)) return error(409)
     if (!remove && (!name?.trim() || name.length > 80)) return error(400)
-    await api(users + '/' + member.id, 'PUT', JSON.stringify({ app_metadata: {
+    await api(users + '/' + member.id, 'PUT', JSON.stringify({ ...(language && !remove ? { user_metadata: { language } } : {}), app_metadata: {
       ...member.app_metadata, staff: !remove, superstaff: false, staff_name: remove ? null : name?.trim(),
     } }))
     return error(204)

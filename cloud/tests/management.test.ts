@@ -129,6 +129,17 @@ test('invitations carry the chosen language, also when resent', async t => {
   assert.deepEqual(writes[0], ['/auth/v1/invite', { email: 'new@custom.org' }])
 })
 
+test('SuperStaff can change the preferred language of a staff member', async t => {
+  const { writes, send } = supabase(t)
+  const list = await (await send('/manage/staff')).json() as { id: string; language: string }[]
+  assert.ok(list.length && list.every(member => member.language === 'en'))
+  const edit = (language: string) => send('/manage/staff', JSON.stringify({ id: agent.id, name: 'A', language }))
+  assert.equal((await edit('fr')).status, 204)
+  assert.deepEqual(writes.splice(0)[0].body.user_metadata, { language: 'fr' })
+  assert.equal((await edit('xx')).status, 204)
+  assert.equal(writes[0].body.user_metadata, undefined)
+})
+
 test('accepting a dashboard invitation grants staff access once', async t => {
   const user: Record<string, any> = { id: 'x', email: 'x@example.com', email_confirmed_at: '2026-01-01', invited_at: '2026-01-01', app_metadata: {} }
   t.mock.method(globalThis, 'fetch', async (_input: URL, init: RequestInit = {}) => {
