@@ -130,7 +130,7 @@ test('a refreshed caller keeps the original queue time ahead of newer callers', 
   context.mock.method(RoomServiceClient.prototype, 'listParticipants', async (name: string) => name === 'reserved'
     ? []
     : [{ joinedAt: name === 'refreshed' ? 30n : 20n, attributes: { role: 'client' } }])
-  const waiting = await waitingCalls(credentials, () => true)
+  const waiting = await waitingCalls(credentials, () => true, 'helpbox-demo-')
   assert.deepEqual(waiting.map(call => call.room), ['refreshed', 'newer', 'reserved'])
   assert.equal(waiting[0].joinedAt, 10000)
   assert.equal(waiting[1].joinedAt, 20000)

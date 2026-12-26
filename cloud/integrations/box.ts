@@ -1,8 +1,6 @@
-import { roomPrefix } from './config.ts'
-
 // The box creates passenger calls only. Never forward caller-selected roles,
 // room IDs, credentials or headers to the shared backend.
-export async function boxApi(request: Request, create: () => Promise<Response>) {
+export async function boxApi(roomPrefix: string, request: Request, create: () => Promise<Response>) {
   const headers = { 'Cache-Control': 'no-store' }
   if (new URL(request.url).pathname !== '/calls') {
     return Response.json({ error: 'not_found' }, { status: 404, headers })

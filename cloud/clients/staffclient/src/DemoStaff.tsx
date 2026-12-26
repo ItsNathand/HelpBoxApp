@@ -2,6 +2,7 @@ import { Management, DeskNav, Glyph, type Tab } from './Management.tsx'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useSession } from '../../webclient/src/use-session.ts'
 import type { SessionController } from '../../webclient/src/use-session.ts'
+import { config } from '../../webclient/src/config.ts'
 import { t } from '../../webclient/src/labels.ts'
 import { callTitle } from './call-title.ts'
 import StaffDialog from './StaffDialog.tsx'
@@ -18,7 +19,7 @@ function Logo({ goHome }: { goHome: () => void }) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
     goHome()
-  }}>Demo<img src="/assets/helpbox-logo.png" alt="HelpBox" /></a>
+  }}>{config.logo ? <img className="integration-logo" src={config.logo.src} alt={config.logo.alt} /> : config.brand}<img src="/assets/helpbox-logo.png" alt="HelpBox" /></a>
 }
 
 function EndCallDialog({ controller }: { controller: SessionController }) {

@@ -1,8 +1,7 @@
 import { test } from 'node:test'
 import type { TestContext } from 'node:test'
 import assert from 'node:assert/strict'
-import demo from '../integrations/demo/worker.ts'
-import { urls } from '../integrations/demo/config.ts'
+import { adsFolder, urls, worker } from './site.ts'
 
 const env = { AGENT_URL: urls.staff, SUPABASE_URL: 'https://auth.invalid', SUPABASE_SECRET_KEY: 'sb_secret_test' } as Env
 const root = { id: 'root', email: 'root@example.test', email_confirmed_at: '2026-01-01', app_metadata: { staff: true, superstaff: true } }
@@ -19,13 +18,13 @@ function supabase(t: TestContext, { user = root as object, create = () => Respon
     if (pathname === '/auth/v1/user') return Response.json(user)
     if (method !== 'GET') writes.push({ method, path: pathname, body: typeof init.body === 'string' ? JSON.parse(init.body) : init.body })
     if (pathname === '/auth/v1/admin/users') return method === 'POST' ? create() : Response.json({ users: [root, agent, former, pending] })
-    if (pathname.endsWith('/demo-ads/list.json')) {
+    if (pathname.endsWith(adsFolder.replace('/storage/v1/object', '') + 'list.json')) {
       if (method === 'PUT') ads = JSON.parse(String(init.body))
       return Response.json(ads)
     }
     return Response.json({})
   })
-  const send = (path: string, body?: BodyInit, headers = {}) => demo.fetch(new Request(urls.staff + path, {
+  const send = (path: string, body?: BodyInit, headers = {}) => worker.fetch(new Request(urls.staff + path, {
     method: body ? 'POST' : 'GET', body, headers: { Origin: urls.staff, Cookie: '__Host-helpbox-staff=token', ...headers },
   }), env as never, {} as ExecutionContext)
   const add = (values: object) => send('/manage/staff', JSON.stringify({ id: '', name: 'New Agent', ...values }))
@@ -82,7 +81,7 @@ test('an empty password sends an invitation, and it can be resent or withdrawn',
     }
     return Response.json({})
   })
-  const post = (values: object) => demo.fetch(new Request(urls.staff + '/manage/staff', {
+  const post = (values: object) => worker.fetch(new Request(urls.staff + '/manage/staff', {
     method: 'POST', body: JSON.stringify({ id: '', name: 'New', password: '', ...values }),
     headers: { Origin: urls.staff, Cookie: '__Host-helpbox-staff=token' },
   }), env as never, {} as ExecutionContext)
@@ -115,7 +114,7 @@ test('invitations carry the chosen language, also when resent', async t => {
     writes.push([pathname, JSON.parse(String(init.body))])
     return Response.json({ id: 'invited' })
   })
-  const invite = (email: string, language: string) => demo.fetch(new Request(urls.staff + '/manage/staff', {
+  const invite = (email: string, language: string) => worker.fetch(new Request(urls.staff + '/manage/staff', {
     method: 'POST', body: JSON.stringify({ id: '', name: 'New', password: '', email, language }),
     headers: { Origin: urls.staff, Cookie: '__Host-helpbox-staff=token' },
   }), env as never, {} as ExecutionContext)
@@ -146,7 +145,7 @@ test('accepting a dashboard invitation grants staff access once', async t => {
     if (init.method === 'PUT') Object.assign(user.app_metadata, JSON.parse(String(init.body)).app_metadata)
     return Response.json(user)
   })
-  const login = async (query: string) => (await demo.fetch(new Request(urls.staff + '/staff-session' + query, {
+  const login = async (query: string) => (await worker.fetch(new Request(urls.staff + '/staff-session' + query, {
     method: 'POST', headers: { Origin: urls.staff, Authorization: 'Bearer a.b.c' },
   }), env as never, {} as ExecutionContext)).status
   assert.equal(await login(''), 401)
@@ -192,11 +191,11 @@ test('ads are uploaded, listed, renamed and removed', async t => {
   assert.equal((await post({ id: '', name: 'B', file: png })).status, 204)
   const [, uploaded] = await list()
   assert.match(uploaded.id, /^\/waiting-ads\/[a-f0-9-]{36}\.png$/)
-  assert.equal(writes[0].path, '/storage/v1/object/demo-ads/' + uploaded.id.split('/').pop())
+  assert.equal(writes[0].path, adsFolder + uploaded.id.split('/').pop())
   assert.equal((await post({ id: uploaded.id, name: 'C' })).status, 204)
   assert.equal((await list())[1].name, 'C')
   const deleted = () => writes.filter(w => w.method === 'DELETE').map(w => w.path)
-  const stored = (id: string) => '/storage/v1/object/demo-ads/' + id.split('/').pop()
+  const stored = (id: string) => adsFolder + id.split('/').pop()
   assert.deepEqual(deleted(), [])
   // Replacing or removing an ad deletes its old image, after the list is saved.
   assert.equal((await post({ id: uploaded.id, name: 'C', file: png })).status, 204)
@@ -224,7 +223,7 @@ test('more than two SuperStaff devices block management until one signs out', as
     if (pathname === '/auth/v1/admin/users') return Response.json({ users: [user] })
     return Response.json([])
   })
-  const send = (path: string, id: string, method = 'GET', body?: string, cookie?: string) => demo.fetch(new Request(urls.staff + path, { method, body, headers: {
+  const send = (path: string, id: string, method = 'GET', body?: string, cookie?: string) => worker.fetch(new Request(urls.staff + path, { method, body, headers: {
     Origin: urls.staff, ...(method === 'POST' && !body ? { Authorization: 'Bearer ' + tokenOf(id), ...(cookie ? { Cookie: '__Host-helpbox-staff=' + tokenOf(cookie) } : {}) } : { Cookie: '__Host-helpbox-staff=' + tokenOf(id) }),
   } }), env as never, {} as ExecutionContext)
   const devices = async (id: string) => (await send('/staff-session', id)).headers.get('X-Staff-Devices')

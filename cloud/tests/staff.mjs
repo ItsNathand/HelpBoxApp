@@ -2,12 +2,14 @@ import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
+import { dist as siteDist, roomPrefix, site, title, urls, worker } from './site.ts'
+
+const dist = siteDist('staff/')
+const origin = urls.staff
 
 for (const mobile of [false, true]) {
   test('staff queue and dialogs on ' + (mobile ? 'mobile' : 'desktop'), async () => {
-    const dist = new URL('../integrations/demo/dist/staff/', import.meta.url)
-    const origin = 'https://staff.demo.helpbox.live'
-    const room = 'helpbox-demo-' + crypto.randomUUID()
+    const room = roomPrefix + crypto.randomUUID()
     const title = 'Call ' + room.slice(-6).toUpperCase()
     const browser = await chromium.launch()
     try {
@@ -146,10 +148,8 @@ for (const mobile of [false, true]) {
 }
 
 test('two sessions of the same agent share status and sign-out', async () => {
-  const { callNotFound } = await import('../integrations/demo/staff-not-found.ts')
-  const dist = new URL('../integrations/demo/dist/staff/', import.meta.url)
-  const origin = 'https://staff.demo.helpbox.live'
-  const room = 'helpbox-demo-' + crypto.randomUUID()
+  const { callNotFound } = await import('../integrations/staff-not-found.ts')
+  const room = roomPrefix + crypto.randomUUID()
   const browser = await chromium.launch()
   let away = '0'
   let failing = false
@@ -170,7 +170,7 @@ test('two sessions of the same agent share status and sign-out', async () => {
       }
       if (pathname === '/calls') return route.fulfill({ json: away === '1' ? { calls: [], away: true } : { calls: [{ room, joinedAt: Date.now() }] } })
       if (pathname.startsWith('/call/')) return route.fulfill({
-        status: 404, contentType: 'text/html', body: await callNotFound(new Request(origin + pathname), 'staff').text(),
+        status: 404, contentType: 'text/html', body: await callNotFound(site, new Request(origin + pathname), 'staff').text(),
       })
       const file = pathname.startsWith('/assets/') ? pathname.slice(1) : 'index.html'
       return route.fulfill({ path: fileURLToPath(new URL(file, dist)) })
@@ -203,9 +203,7 @@ test('two sessions of the same agent share status and sign-out', async () => {
 })
 
 test('the staff logo returns to the queue and asks before ending a call', async () => {
-  const dist = new URL('../integrations/demo/dist/staff/', import.meta.url)
-  const origin = 'https://staff.demo.helpbox.live'
-  const room = 'helpbox-demo-' + crypto.randomUUID()
+  const room = roomPrefix + crypto.randomUUID()
   const browser = await chromium.launch()
   try {
     const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 840 } })
@@ -275,7 +273,6 @@ test('the staff logo returns to the queue and asks before ending a call', async 
 })
 
 test('management shows a message while more than two devices are connected', async () => {
-  const dist = new URL('../integrations/demo/dist/staff/', import.meta.url)
   const browser = await chromium.launch()
   let devices = 3
   try {
@@ -290,7 +287,7 @@ test('management shows a message while more than two devices are connected', asy
       const file = pathname.startsWith('/assets/') ? pathname.slice(1) : 'index.html'
       return route.fulfill({ path: fileURLToPath(new URL(file, dist)) })
     })
-    await page.goto('https://staff.demo.helpbox.live')
+    await page.goto(origin)
     await page.getByText('No calls waiting').waitFor()
     for (const name of ['Manage Ads', 'Manage Staff']) {
       await page.getByRole('button', { name }).click()
@@ -310,10 +307,7 @@ test('management shows a message while more than two devices are connected', asy
   } finally { await browser.close() }
 })
 
-test('demo staff login exchanges Supabase credentials for an HTTP-only session', async t => {
-  const { default: worker } = await import('../integrations/demo/worker.ts')
-  const origin = 'https://staff.demo.helpbox.live'
-  const dist = new URL('../integrations/demo/dist/staff/', import.meta.url)
+test('staff login exchanges Supabase credentials for an HTTP-only session', async t => {
   const env = { AGENT_URL: origin, SUPABASE_URL: 'https://auth.invalid', SUPABASE_SECRET_KEY: 'test' }
   const browser = await chromium.launch()
   let approved = false
@@ -388,8 +382,7 @@ test('demo staff login exchanges Supabase credentials for an HTTP-only session',
 })
 
 test('logging out during a call ends the call before the session', async () => {
-  const dist = new URL('../integrations/demo/dist/staff/', import.meta.url)
-  const room = 'helpbox-demo-' + crypto.randomUUID()
+  const room = roomPrefix + crypto.randomUUID()
   const browser = await chromium.launch()
   try {
     const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 840 } })
@@ -411,7 +404,7 @@ test('logging out during a call ends the call before the session', async () => {
       const file = pathname.startsWith('/assets/') ? pathname.slice(1) : 'index.html'
       return route.fulfill({ path: fileURLToPath(new URL(file, dist)) })
     })
-    await page.goto('https://staff.demo.helpbox.live')
+    await page.goto(origin)
     await page.locator('.waiting-calls button').click()
     await page.locator('.desk-end').waitFor()
     await page.locator('.desk-logout').click()
@@ -424,9 +417,7 @@ test('logging out during a call ends the call before the session', async () => {
 })
 
 test('refreshing keeps staff on the same page and in the same call', async () => {
-  const dist = new URL('../integrations/demo/dist/staff/', import.meta.url)
-  const origin = 'https://staff.demo.helpbox.live'
-  const room = 'helpbox-demo-' + crypto.randomUUID()
+  const room = roomPrefix + crypto.randomUUID()
   const browser = await chromium.launch()
   try {
     const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 840 } })
@@ -474,7 +465,6 @@ test('refreshing keeps staff on the same page and in the same call', async () =>
 })
 
 test('adding a staff member sends an email invite in the agent language', async () => {
-  const dist = new URL('../integrations/demo/dist/staff/', import.meta.url)
   const browser = await chromium.launch()
   try {
     const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 840 } })
@@ -492,7 +482,7 @@ test('adding a staff member sends an email invite in the agent language', async 
       }
       return route.fulfill({ path: fileURLToPath(new URL(pathname.startsWith('/assets/') ? pathname.slice(1) : 'index.html', dist)) })
     })
-    await page.goto('https://staff.demo.helpbox.live/')
+    await page.goto(origin + '/')
     await page.getByRole('button', { name: 'Manage Staff' }).click()
     await page.getByRole('button', { name: 'Add staff member' }).click()
     const dialog = page.getByRole('dialog', { name: 'Send an email invite' })
@@ -522,28 +512,27 @@ test('adding a staff member sends an email invite in the agent language', async 
 })
 
 test('the password page follows the browser language', async () => {
-  const dist = new URL('../integrations/demo/dist/', import.meta.url)
   const browser = await chromium.launch()
   try {
     for (const [locale, title, expired] of [
       ['fr-FR', 'Choisissez votre mot de passe', 'Lien expiré'],
       ['de-DE', 'Passwort festlegen', 'Link abgelaufen'],
       ['es-ES', 'Elija su contraseña', 'Enlace caducado'],
-    ]) for (const site of ['staff.demo', 'demo']) {
+    ]) for (const address of [urls.staff, urls.client]) {
       const page = await browser.newPage({ locale })
       page.setDefaultTimeout(6000)
       await page.route('**/*', route => {
         const { pathname, hostname } = new URL(route.request().url())
         if (pathname === '/staff-session') return route.fulfill({ status: 401 })
         const file = pathname.startsWith('/assets/') ? pathname.slice(1) : 'index.html'
-        return route.fulfill({ path: fileURLToPath(new URL((hostname.startsWith('staff') ? 'staff/' : 'client/') + file, dist)) })
+        return route.fulfill({ path: fileURLToPath(new URL(file, siteDist(hostname.startsWith('staff') ? 'staff/' : 'client/'))) })
       })
-      await page.goto(`https://${site}.helpbox.live/#access_token=a.b.c&type=invite`)
+      await page.goto(`${address}/#access_token=a.b.c&type=invite`)
       await page.getByRole('heading', { name: title }).waitFor()
       assert.ok(!page.url().includes('access_token'))
       if (process.env.SHOTS) { await page.waitForTimeout(700); await page.screenshot({ path: `${process.env.SHOTS}/password-${locale}.png` }) }
       await page.goto('about:blank')
-      await page.goto(`https://${site}.helpbox.live/#error=access_denied&error_code=otp_expired`)
+      await page.goto(`${address}/#error=access_denied&error_code=otp_expired`)
       await page.getByRole('heading', { name: expired }).waitFor()
       await page.close()
     }
@@ -551,7 +540,6 @@ test('the password page follows the browser language', async () => {
 })
 
 test('an invitation link opens the staff site, sets a password and signs in', async () => {
-  const origin = 'https://staff.demo.helpbox.live'
   const browser = await chromium.launch()
   try {
     const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 840 } })
@@ -577,10 +565,10 @@ test('an invitation link opens the staff site, sets a password and signs in', as
       }
       if (pathname === '/manage') return route.fulfill({ status: 403 })
       if (pathname === '/calls') return route.fulfill({ json: { calls: [] } })
-      const dist = new URL(`../integrations/demo/dist/${hostname.startsWith('staff') ? 'staff' : 'client'}/`, import.meta.url)
+      const dist = siteDist(hostname.startsWith('staff') ? 'staff/' : 'client/')
       return route.fulfill({ path: fileURLToPath(new URL(pathname.startsWith('/assets/') ? pathname.slice(1) : 'index.html', dist)) })
     })
-    await page.goto('https://demo.helpbox.live/#access_token=invite.token.x&expires_in=3600&refresh_token=r&token_type=bearer&type=invite')
+    await page.goto(urls.client + '/#access_token=invite.token.x&expires_in=3600&refresh_token=r&token_type=bearer&type=invite')
     await page.getByRole('heading', { name: 'Choose your password' }).waitFor()
     assert.equal(page.url(), origin + '/')
     if (process.env.SHOTS) { await page.waitForTimeout(700); await page.screenshot({ path: process.env.SHOTS + '/password.png' }) }
@@ -595,7 +583,7 @@ test('an invitation link opens the staff site, sets a password and signs in', as
     assert.deepEqual(saved, [{ password: 'long enough' }, { password: 'long enough' }])
     signedIn = false
     await page.goto('about:blank')
-    await page.goto('https://demo.helpbox.live/#error=access_denied&error_code=otp_expired&error_description=x')
+    await page.goto(urls.client + '/#error=access_denied&error_code=otp_expired&error_description=x')
     await page.getByRole('heading', { name: 'Link expired' }).waitFor()
     if (process.env.SHOTS) { await page.waitForTimeout(700); await page.screenshot({ path: process.env.SHOTS + '/expired.png' }) }
     // An expired link can be replaced without asking anyone.
@@ -607,8 +595,6 @@ test('an invitation link opens the staff site, sets a password and signs in', as
 })
 
 test('an agent can request a password reset from the sign-in page', async () => {
-  const origin = 'https://staff.demo.helpbox.live'
-  const dist = new URL('../integrations/demo/dist/staff/', import.meta.url)
   const browser = await chromium.launch()
   try {
     const page = await browser.newPage({ locale: 'en-US', viewport: { width: 390, height: 844 } })
@@ -646,8 +632,7 @@ test('an agent can request a password reset from the sign-in page', async () => 
 })
 
 test('the staff desk follows the browser language on every page', async () => {
-  const dist = new URL('../integrations/demo/dist/staff/', import.meta.url)
-  const room = 'helpbox-demo-' + crypto.randomUUID()
+  const room = roomPrefix + crypto.randomUUID()
   const browser = await chromium.launch()
   try {
     await Promise.all([
@@ -672,7 +657,7 @@ test('the staff desk follows the browser language on every page', async () => {
         if (pathname === '/calls') return route.fulfill({ json: { calls: [{ room, joinedAt: Date.now() }] } })
         return route.fulfill({ path: fileURLToPath(new URL(pathname.startsWith('/assets/') ? pathname.slice(1) : 'index.html', dist)) })
       })
-      await page.goto('https://staff.demo.helpbox.live/')
+      await page.goto(origin + '/')
       await page.getByRole('heading', { name: calls, exact: true }).waitFor()
       assert.equal(await page.locator('html').getAttribute('lang'), code)
       const screens = []
@@ -699,5 +684,42 @@ test('the staff desk follows the browser language on every page', async () => {
       assert.doesNotMatch(screens.join(' '), /\b(Answer|Manage|Available|Unavailable|Calls?|Waiting|Edit|Remove|Save|Cancel|Email|Language|Invitation not|Upload)\b/)
       await page.close()
     }))
+  } finally { await browser.close() }
+})
+
+test('every desk page carries the brand of its site', async () => {
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 840 } })
+    page.setDefaultTimeout(9000)
+    const missing = []
+    await page.route('**/*', async route => {
+      const { pathname } = new URL(route.request().url())
+      if (pathname === '/staff-session') return route.fulfill({ status: 204, headers: { 'X-Staff-Away': '0', 'X-Staff-Name': 'Zoe' } })
+      if (pathname === '/manage') return route.fulfill({ json: { superstaff: true } })
+      if (pathname.startsWith('/manage/')) return route.fulfill({ json: [{ id: '/assets/helpbox-logo.png', name: 'Zoe', email: 'zoe@example.com' }] })
+      if (pathname === '/calls') return route.fulfill({ json: { calls: [{ room: roomPrefix + crypto.randomUUID(), joinedAt: Date.now() }] } })
+      const file = fileURLToPath(new URL(pathname.startsWith('/assets/') ? pathname.slice(1) : 'index.html', dist))
+      await route.fulfill({ path: file }).catch(() => { missing.push(pathname); return route.fulfill({ status: 404 }) })
+    })
+    const shot = async name => { if (process.env.SHOTS) { await page.waitForTimeout(700); await page.screenshot({ path: `${process.env.SHOTS}/${site.id}-${name}.png` }) } }
+    await page.goto(origin)
+    await page.locator('.waiting-calls button').waitFor()
+    if (site.client.logo) {
+      await page.locator('.desk-logo').getByAltText(site.client.logo.alt, { exact: true }).waitFor()
+      assert.doesNotMatch(await page.locator('body').innerText(), /Demo/)
+    }
+    await shot('queue')
+    for (const tab of ['Manage Ads', 'Manage Staff']) {
+      await page.getByRole('button', { name: tab, exact: true }).click()
+      await page.locator('.management li').waitFor()
+      // The title announces a waiting call on the queue only.
+      assert.equal(await page.title(), title)
+      await shot(tab.replace(' ', ''))
+    }
+    await page.setViewportSize({ width: 320, height: 740 })
+    await page.waitForFunction(() => document.documentElement.scrollWidth <= innerWidth)
+    await shot('phone')
+    assert.deepEqual(missing, [])
   } finally { await browser.close() }
 })

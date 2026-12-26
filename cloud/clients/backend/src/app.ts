@@ -1,4 +1,4 @@
-import { answeredBy, saveDemoCall } from './call-history.ts'
+import { answeredBy, saveCall } from './call-history.ts'
 import { Hono } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { bodyLimit } from 'hono/body-limit'
@@ -152,7 +152,7 @@ export function createTokenApp(roomPrefix: string | string[], staff?: StaffPolic
       if (!agent) return c.body(null, 401)
       if (agent.away) return c.json({ calls: [], away: true })
       try {
-        return c.json({ calls: await waitingCalls(c.env, isRoom) })
+        return c.json({ calls: await waitingCalls(c.env, isRoom, defaultRoomPrefix) })
       } catch {
         return c.json({ error: 'Queue unavailable' }, 503)
       }
@@ -254,7 +254,7 @@ export function createTokenApp(roomPrefix: string | string[], staff?: StaffPolic
     if (queueEnabled) {
       try {
         await Promise.all([
-          saveDemoCall(c.env, room, started, agentId),
+          saveCall(c.env, room, started, agentId),
           // The caller hears the answer now, before the agent's video connects.
           role === 'agent' && answersCall && !resumesCall && roomService(c.env)
             .sendData(room, new Uint8Array(1), DataPacket_Kind.RELIABLE, { topic: answeredTopic }).catch(() => {}),

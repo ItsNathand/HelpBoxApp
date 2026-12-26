@@ -2,6 +2,10 @@ import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
+import { dist as siteDist, roomPrefix, site, title, urls } from './site.ts'
+
+const dist = siteDist('client/')
+const origin = urls.client
 
 async function pressControl(page, control) {
   await control.hover()
@@ -16,10 +20,8 @@ async function pressControl(page, control) {
   await page.mouse.up()
 }
 
-test('demo invitations join directly and retry the same room after refresh', async () => {
-  const dist = new URL('../integrations/demo/dist/client/', import.meta.url)
+test('invitations join directly and retry the same room after refresh', async () => {
   const id = crypto.randomUUID()
-  const origin = 'https://demo.helpbox.live'
   const browser = await chromium.launch()
   try {
     const page = await browser.newPage({ locale: 'en-US', viewport: { width: 390, height: 844 } })
@@ -52,16 +54,14 @@ test('demo invitations join directly and retry the same room after refresh', asy
     await page.reload()
     await leave.waitFor()
     assert.match(await page.getByRole('timer').innerText(), /2:0[5-9]/)
-    assert.deepEqual(rooms, Array(3).fill('helpbox-demo-' + id))
+    assert.deepEqual(rooms, Array(3).fill(roomPrefix + id))
     assert.equal(page.url(), origin + '/call/' + id)
   } finally {
     await browser.close()
   }
 })
 
-test('leaving a demo call shows the completion screen until the caller returns home', async () => {
-  const dist = new URL('../integrations/demo/dist/client/', import.meta.url)
-  const origin = 'https://demo.helpbox.live'
+test('leaving a call shows the completion screen until the caller returns home', async () => {
   const browser = await chromium.launch()
   try {
     const page = await browser.newPage({ locale: 'en-US', viewport: { width: 393, height: 852 } })
@@ -72,7 +72,7 @@ test('leaving a demo call shows the completion screen until the caller returns h
       const { pathname } = new URL(route.request().url())
       if (pathname === '/waiting-ads') return route.fulfill({ json: [{ src: '/assets/helpbox-logo.png', alt: { en: 'Share a Coke' } }] })
       if (pathname === '/token') return route.fulfill({ json: {
-        room_name: 'helpbox-demo-' + crypto.randomUUID(),
+        room_name: roomPrefix + crypto.randomUUID(),
         participant_token: 'test-token',
         server_url: 'wss://signal.test',
       } })
@@ -87,7 +87,7 @@ test('leaving a demo call shows the completion screen until the caller returns h
     await page.goto(origin)
     await checkSize('.assistance-action', 337, 94)
     await checkSize('.home-call-action', 337, 111)
-    assert.equal(await page.locator('.intro').evaluate(el => getComputedStyle(el).color), 'rgb(33, 69, 230)')
+    if (site.id === 'demo') assert.equal(await page.locator('.intro').evaluate(el => getComputedStyle(el).color), 'rgb(33, 69, 230)')
     assert.deepEqual(await page.locator('.demo-info a').evaluateAll(links => links.map(el =>
       getComputedStyle(el).textDecorationLine)), ['underline', 'underline'])
     const actionDepth = () => page.locator('.assistance-action, .home-call-action, .return-home').evaluateAll(elements =>
@@ -96,7 +96,7 @@ test('leaving a demo call shows the completion screen until the caller returns h
     const logo = await page.locator('.helpbox-logo').elementHandle()
     assert.equal(await page.getByText('Terms and conditions').getAttribute('href'), '/terms')
     await pressControl(page, page.locator('.home-call-action'))
-    assert.equal(await page.title(), 'Demo | HelpBox')
+    assert.equal(await page.title(), title)
     const fill = selector => page.locator(selector).evaluate(el => getComputedStyle(el).backgroundColor)
     const ink = selector => page.locator(selector).evaluate(el => getComputedStyle(el).color)
     const ad = page.locator('.waiting-promo')
@@ -142,7 +142,7 @@ test('leaving a demo call shows the completion screen until the caller returns h
     assert.equal(await fill('.camera-panel'), 'rgb(255, 255, 255)')
     assert.deepEqual(await surfaces(), waitingSurfaces)
     await checkSize('.camera-panel .upload-list > span', 158, 43)
-    assert.equal(await fill('.upload-list > span'), 'rgb(237, 241, 255)')
+    if (site.id === 'demo') assert.equal(await fill('.upload-list > span'), 'rgb(237, 241, 255)')
     for (const selector of ['.combined-attachment', '.switch-camera', '.standalone-leave']) {
       const shadow = await page.locator(selector).evaluate(el => getComputedStyle(el).boxShadow)
       assert.equal(shadow.match(/inset/g)?.length, 2, selector)
@@ -160,7 +160,7 @@ test('leaving a demo call shows the completion screen until the caller returns h
     await page.getByRole('heading', { name: 'Call ended.', exact: true }).waitFor()
     assert.equal(page.url(), origin + '/')
     assert.equal(await page.locator('.complete-icon circle').evaluate(circle => getComputedStyle(circle).strokeDasharray), 'none')
-    assert.equal(await fill('.assistance-action'), 'rgb(244, 246, 251)')
+    if (site.id === 'demo') assert.equal(await fill('.assistance-action'), 'rgb(244, 246, 251)')
     await checkSize('.assistance-action', 337, 94)
     await checkSize('.return-home', 337, 111)
     assert.deepEqual(await actionDepth(), homeDepth)
@@ -172,7 +172,7 @@ test('leaving a demo call shows the completion screen until the caller returns h
     await page.getByRole('heading', { name: 'Call ended.', exact: true }).waitFor()
     await page.clock.fastForward(1_000)
     await page.getByRole('button', { name: 'Call an agent', exact: true }).waitFor()
-    assert.equal(await fill('.assistance-action'), 'rgb(244, 246, 251)')
+    if (site.id === 'demo') assert.equal(await fill('.assistance-action'), 'rgb(244, 246, 251)')
     assert.ok(await logo.evaluate(el => el.isConnected))
     const header = await page.locator('.app-header').elementHandle()
     await page.getByRole('link', { name: 'About', exact: true }).click()
@@ -201,7 +201,6 @@ test('leaving a demo call shows the completion screen until the caller returns h
 })
 
 test('the waiting screen never shows the phone while ads load, are empty or fail', async () => {
-  const dist = new URL('../integrations/demo/dist/client/', import.meta.url)
   const browser = await chromium.launch()
   try {
     await Promise.all(['ads', 'empty', 'failed'].map(async outcome => {
@@ -218,12 +217,12 @@ test('the waiting screen never shows the phone while ads load, are empty or fail
             : route.fulfill({ json: outcome === 'empty' ? [] : [{ src: '/assets/helpbox-logo.png', alt: { en: 'Share a Coke' } }] })
         }
         if (pathname === '/token') return route.fulfill({ json: {
-          room_name: 'helpbox-demo-' + crypto.randomUUID(), participant_token: 'test-token', server_url: 'wss://signal.test',
+          room_name: roomPrefix + crypto.randomUUID(), participant_token: 'test-token', server_url: 'wss://signal.test',
         } })
         const file = pathname.startsWith('/assets/') ? pathname.slice(1) : 'index.html'
         return route.fulfill({ path: fileURLToPath(new URL(file, dist)) })
       })
-      await page.goto('https://demo.helpbox.live')
+      await page.goto(origin)
       await page.getByRole('button', { name: 'Call an agent', exact: true }).click()
       const media = page.locator('.call-media')
       await media.waitFor()
@@ -236,7 +235,7 @@ test('the waiting screen never shows the phone while ads load, are empty or fail
       if (outcome === 'ads') {
         await page.getByRole('img', { name: 'Share a Coke' }).waitFor()
         assert.equal(await media.evaluate(el => el.offsetHeight), height)
-      } else await media.locator('.video-placeholder').waitFor()
+      } else await media.locator(site.client.waitingLink ? '.integration-waiting' : '.video-placeholder').waitFor()
       assert.equal(await phone.count(), 0)
       if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/wait-' + outcome + '.png' })
     }))
@@ -248,8 +247,7 @@ test('the waiting screen never shows the phone while ads load, are empty or fail
 test('small screens keep every camera control in view and leave call reachable', async () => {
   const browser = await chromium.launch()
   try {
-    await Promise.all(['demo', 'sncf', 'via'].map(async brand => {
-      const dist = new URL(`../integrations/${brand}/dist/client/`, import.meta.url)
+    {
       const page = await browser.newPage({ locale: 'fr-FR', reducedMotion: 'reduce', viewport: { width: 320, height: 480 } })
       page.setDefaultTimeout(5000)
       await page.routeWebSocket('wss://signal.test/**', () => {})
@@ -257,12 +255,12 @@ test('small screens keep every camera control in view and leave call reachable',
         const { pathname } = new URL(route.request().url())
         if (pathname === '/waiting-ads') return route.fulfill({ json: [] })
         if (pathname === '/token') return route.fulfill({ json: {
-          room_name: `helpbox-${brand === 'sncf' ? 'test' : brand}-` + crypto.randomUUID(), participant_token: 'test-token', server_url: 'wss://signal.test',
+          room_name: roomPrefix + crypto.randomUUID(), participant_token: 'test-token', server_url: 'wss://signal.test',
         } })
         const file = pathname.startsWith('/assets/') ? pathname.slice(1) : 'index.html'
         return route.fulfill({ path: fileURLToPath(new URL(file, dist)) })
       })
-      await page.goto(`https://${brand}.helpbox.live`)
+      await page.goto(origin)
       await page.locator('.home-call-action').click()
       await page.locator('.camera-panel').waitFor()
       for (const [width, height] of [[320, 480], [360, 640], [568, 320], [844, 390]]) {
@@ -278,17 +276,15 @@ test('small screens keep every camera control in view and leave call reachable',
           scrollTo(0, document.scrollingElement.scrollHeight)
           return { inside, visible, sideways, leave: box('.standalone-leave').bottom <= innerHeight }
         })
-        assert.deepEqual(result, { inside: true, visible: true, sideways: false, leave: true }, `${brand} ${width}x${height}`)
+        assert.deepEqual(result, { inside: true, visible: true, sideways: false, leave: true }, `${width}x${height}`)
       }
-    }))
+    }
   } finally {
     await browser.close()
   }
 })
 
 test('in-call About and Terms keep the same room and uploads', async () => {
-  const dist = new URL('../integrations/demo/dist/client/', import.meta.url)
-  const origin = 'https://demo.helpbox.live'
   const browser = await chromium.launch()
   try {
     const page = await browser.newPage({ locale: 'en-US', viewport: { width: 393, height: 852 } })
@@ -297,7 +293,7 @@ test('in-call About and Terms keep the same room and uploads', async () => {
       const { pathname } = new URL(route.request().url())
       if (pathname === '/documents') return route.fulfill({ status: 201 })
       if (pathname === '/token') return route.fulfill({ json: {
-        room_name: 'helpbox-demo-' + crypto.randomUUID(),
+        room_name: roomPrefix + crypto.randomUUID(),
         participant_token: 'test-token',
         server_url: 'wss://signal.test',
       } })
@@ -348,9 +344,7 @@ test('in-call About and Terms keep the same room and uploads', async () => {
   }
 })
 
-test('browser back prompts before cancelling an active demo call', async () => {
-  const dist = new URL('../integrations/demo/dist/client/', import.meta.url)
-  const origin = 'https://demo.helpbox.live'
+test('browser back prompts before cancelling an active call', async () => {
   const browser = await chromium.launch()
   try {
     const page = await browser.newPage({ locale: 'en-US', viewport: { width: 393, height: 852 } })
@@ -358,7 +352,7 @@ test('browser back prompts before cancelling an active demo call', async () => {
     await page.route('**/*', route => {
       const { pathname } = new URL(route.request().url())
       if (pathname === '/token') return route.fulfill({ json: {
-        room_name: 'helpbox-demo-' + crypto.randomUUID(),
+        room_name: roomPrefix + crypto.randomUUID(),
         participant_token: 'test-token',
         server_url: 'wss://signal.test',
       } })
@@ -388,8 +382,6 @@ test('browser back prompts before cancelling an active demo call', async () => {
 })
 
 test('a recently expired invitation shows only the remaining completion time', async () => {
-  const dist = new URL('../integrations/demo/dist/client/', import.meta.url)
-  const origin = 'https://demo.helpbox.live'
   const browser = await chromium.launch()
   try {
     const page = await browser.newPage({ locale: 'en-US', viewport: { width: 393, height: 852 } })
@@ -414,9 +406,7 @@ test('a recently expired invitation shows only the remaining completion time', a
   }
 })
 
-test('demo help keeps the header, expands answers and can start a call', async () => {
-  const dist = new URL('../integrations/demo/dist/client/', import.meta.url)
-  const origin = 'https://demo.helpbox.live'
+test('the sample help center keeps the header, expands answers and can start a call', { skip: site.client.assistanceUrl.en !== '/help' }, async () => {
   const browser = await chromium.launch()
   try {
     const page = await browser.newPage({ locale: 'en-US', viewport: { width: 393, height: 852 } })
@@ -424,7 +414,7 @@ test('demo help keeps the header, expands answers and can start a call', async (
     await page.route('**/*', route => {
       const { pathname } = new URL(route.request().url())
       if (pathname === '/token') return route.fulfill({ json: {
-        room_name: 'helpbox-demo-' + crypto.randomUUID(),
+        room_name: roomPrefix + crypto.randomUUID(),
         participant_token: 'test-token', server_url: 'wss://signal.test',
       } })
       if (pathname === '/call-departure') return route.fulfill({ status: 204 })
@@ -458,7 +448,6 @@ test('demo help keeps the header, expands answers and can start a call', async (
 })
 
 test('missing calls keep the header and only start a new room on request', async () => {
-  const dist = new URL('../integrations/demo/dist/client/', import.meta.url)
   const { readFile } = await import('node:fs/promises')
   const html = (await readFile(new URL('index.html', dist), 'utf8')).replace('<div id="root">', '<div id="root" data-missing-call>')
   const browser = await chromium.launch()
@@ -475,7 +464,7 @@ test('missing calls keep the header and only start a new room on request', async
       if (pathname.startsWith('/assets/')) return route.fulfill({ path: fileURLToPath(new URL(pathname.slice(1), dist)) })
       return route.fulfill({ status: 404, contentType: 'text/html', body: html })
     })
-    await page.goto('https://demo.helpbox.live/call/' + crypto.randomUUID())
+    await page.goto(origin + '/call/' + crypto.randomUUID())
     const header = await page.locator('.app-header').elementHandle()
     await page.getByRole('button', { name: 'Start new call' }).click()
     await page.locator('.feedback').waitFor()

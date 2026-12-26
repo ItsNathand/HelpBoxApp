@@ -1,9 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import demo from '../integrations/demo/worker.ts'
-import { urls } from '../integrations/demo/config.ts'
-import { matchesType } from '../integrations/demo/file-signature.ts'
+import { matchesType } from '../integrations/file-signature.ts'
 import { checkSupabaseConnection, verifySupabaseAccessToken } from '../clients/backend/src/supabase.ts'
+import { site, urls, worker } from './site.ts'
 
 const env = { SUPABASE_URL: 'https://auth.invalid', SUPABASE_SECRET_KEY: 'sb_secret_test' } as Env
 
@@ -11,12 +10,12 @@ test('public writes are rate limited per address before reaching any service', a
   const fetched = t.mock.method(globalThis, 'fetch', async () => new Response())
   const keys: string[] = []
   const limits = { ...env, PUBLIC_WRITES: { limit: async ({ key }: { key: string }) => { keys.push(key); return { success: false } } } }
-  for (const url of [urls.client + '/token', 'https://box.demo.helpbox.live/calls', urls.client + '/documents']) {
-    const response = await demo.fetch(new Request(url, { method: 'POST', headers: { 'CF-Connecting-IP': '192.0.2.1' } }), limits as never, {} as ExecutionContext)
+  for (const url of [urls.client + '/token', ...(site.boxHost ? [`https://${site.boxHost}/calls`] : []), urls.client + '/documents']) {
+    const response = await worker.fetch(new Request(url, { method: 'POST', headers: { 'CF-Connecting-IP': '192.0.2.1' } }), limits as never, {} as ExecutionContext)
     assert.equal(response.status, 429)
     assert.equal(response.headers.get('Retry-After'), '60')
   }
-  assert.deepEqual(keys, ['/token:192.0.2.1', '/token:192.0.2.1', '/documents:192.0.2.1'])
+  assert.deepEqual(keys, ['/token:192.0.2.1', ...(site.boxHost ? ['/token:192.0.2.1'] : []), '/documents:192.0.2.1'])
   assert.equal(fetched.mock.callCount(), 0)
 })
 

@@ -1,4 +1,4 @@
-import { createIntegrationWorker } from '../worker.ts'
-import { roomPrefix } from './config.ts'
+import { createSiteWorker } from '../site-worker.ts'
+import { site } from './config.ts'
 
-export default createIntegrationWorker(roomPrefix)
+export default createSiteWorker(site)

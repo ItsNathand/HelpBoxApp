@@ -1,6 +1,6 @@
-import { iconPaths } from '../../shared/icon-paths.ts'
-import { languageFromPath, pickLanguage, withLanguagePrefix } from '../../clients/webclient/src/language.ts'
-import { clientConfig } from './config.ts'
+import { iconPaths } from '../shared/icon-paths.ts'
+import { languageFromPath, pickLanguage, withLanguagePrefix } from '../clients/webclient/src/language.ts'
+import type { Site } from './site.ts'
 
 function icon(name: keyof typeof iconPaths, size: number) {
   return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${iconPaths[name]}"/></svg>`
@@ -34,17 +34,19 @@ const copy = {
   },
 } as const
 
-export function callNotFound(request: Request, audience: 'staff' | 'client') {
+export function callNotFound(site: Site, request: Request, audience: 'staff' | 'client') {
   const pathLanguage = audience === 'client' ? languageFromPath(new URL(request.url).pathname) : ''
   const lang = pathLanguage || pickLanguage((request.headers.get('Accept-Language') ?? '').split(','))
   const text = copy[lang as keyof typeof copy] ?? copy.en
   const staff = audience === 'staff'
-  const helpPath = clientConfig.assistanceUrl[lang as keyof typeof clientConfig.assistanceUrl] ?? clientConfig.assistanceUrl.en
-  const helpUrl = pathLanguage ? withLanguagePrefix(helpPath, pathLanguage) : helpPath
+  const { client } = site
+  const brand = client.logo ? `<img class="integration-logo" src="${client.logo.src}" alt="${client.logo.alt}">` : client.brand
+  const helpPath = client.assistanceUrl[lang as keyof typeof client.assistanceUrl] ?? client.assistanceUrl.en
+  const helpUrl = pathLanguage && helpPath.startsWith('/') ? withLanguagePrefix(helpPath, pathLanguage) : helpPath
   const homeUrl = pathLanguage ? withLanguagePrefix('/', pathLanguage) : '/'
   const aboutUrl = pathLanguage ? withLanguagePrefix('/about', pathLanguage) : '/about'
   const termsUrl = pathLanguage ? withLanguagePrefix('/terms', pathLanguage) : '/terms'
-  const helpNote = clientConfig.labels?.[lang]?.generalAssistanceNote ?? clientConfig.labels?.en?.generalAssistanceNote ?? ''
+  const helpNote = client.labels?.[lang]?.generalAssistanceNote ?? client.labels?.en?.generalAssistanceNote ?? ''
 
   return new Response(request.method === 'HEAD' ? null : `<!doctype html>
 <html lang="${lang}">
@@ -52,11 +54,12 @@ export function callNotFound(request: Request, audience: 'staff' | 'client') {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <title>Demo | HelpBox</title>
-  <link rel="stylesheet" href="/assets/integration-${staff ? 'layout' : 'theme'}.css">
+  <title>${client.logo?.alt ?? client.brand} | HelpBox</title>
+  ${staff ? '<link rel="stylesheet" href="/assets/integration-layout.css">' : ''}
+  ${staff && site.id === 'demo' ? '' : '<link rel="stylesheet" href="/assets/integration-theme.css">'}
 </head>
 <body class="call-missing ${staff ? 'missing-staff' : 'missing-client'}">
-  <header>Demo<a class="missing-logo" href="${homeUrl}"><img src="/assets/helpbox-logo.png" width="40" height="40" alt="HelpBox"></a>
+  <header>${brand}<a class="missing-logo" href="${homeUrl}"><img src="/assets/helpbox-logo.png" width="40" height="40" alt="HelpBox"></a>
     ${staff ? `<div class="desk-bar">
       <span class="desk-name" hidden></span>
       <button class="desk-switch" type="button" role="switch" aria-checked="true" hidden><span>${text.available}</span><i></i></button>

@@ -1,4 +1,6 @@
-# Demo call history
+# Calls, documents and staff accounts
+
+Demo, SNCF and Via use the same Worker code, database and staff accounts. Each site only lists and closes its own calls, recognised by the start of the room name. Apply every migration before deploying a Worker that needs it.
 
 The Demo Worker serves demo.helpbox.live, staff.demo.helpbox.live and box.demo.helpbox.live. For an original Agent-based installation apply [the baseline](migrations/20261221152927_demo_call_history.sql), then [the assignment repair](migrations/20261222234655_repair_demo_assignments.sql) to the corresponding Supabase project **before deploying that Worker**. The Worker requires the database functions to issue call tokens. If Call already has room_name and assigned_at, apply only the repair. Each migration runs in one transaction. Check existing policies and consumers of the renamed columns before running it.
 
@@ -6,7 +8,7 @@ The Demo Worker serves demo.helpbox.live, staff.demo.helpbox.live and box.demo.h
 
 Then apply [the access hardening](migrations/20261225221022_harden_access.sql). It keeps call data and the private buckets server-only, makes future objects in `public` private by default, and aborts if a browser role can still reach them. New tables and functions need explicit grants, including for `service_role`. Functions used by RLS policies need `execute` for the roles that call them.
 
-File names match the versions in the project's migration history (Database, Migrations), so a missing one is easy to spot. All of them are applied to the Demo project.
+File names match the versions in the project's migration history (Database, Migrations), so a missing one is easy to spot. `calls_for_every_site` must be applied before SNCF and Via are deployed.
 
 These settings are on in the Demo project. Set them for another environment too:
 
@@ -21,9 +23,9 @@ These settings are on in the Demo project. Set them for another environment too:
 | `auth.users` | Staff accounts. `app_metadata` holds the role, name and status | Browser for sign-in and passwords, Worker for the rest |
 | `public."Call"` | One row per call | Worker only. It reads the table and writes through three functions |
 | Bucket `calls` | Passenger documents, in a folder named after the call's `room_name`. Deleted after 30 days | Worker only |
-| Bucket `demo-ads` | Waiting ads: images and `list.json` | Worker only |
+| Bucket `demo-ads` | Waiting ads: images and `list.json`. Demo uses the top level, SNCF and Via the folders `sncf` and `via` | Worker only |
 
-The Demo, SNCF and Via apps share this project and its staff accounts. The Worker limits call creation and uploads to 30 requests per minute per IP address and endpoint.
+The Demo, SNCF and Via apps share this project and its staff accounts. Someone added on one site can answer calls on all three, and their availability is the same everywhere. The Worker limits call creation and uploads to 30 requests per minute per IP address and endpoint.
 
 ## Staff access
 
@@ -49,7 +51,7 @@ read -rs SUPABASE_ACCESS_TOKEN && export SUPABASE_ACCESS_TOKEN && npm run emails
 
 This replaces email subjects, templates and security notification switches, and nothing else. The previous ones are saved in `supabase/.backups`. Edits made in the dashboard are overwritten by the next push.
 
-Agents reset their password from **Forgot password?** on the sign-in page. An expired invitation can be renewed the same way. `https://staff.demo.helpbox.live/` must be in the redirect URLs (Authentication, URL Configuration).
+Agents reset their password from **Forgot password?** on the sign-in page. An expired invitation can be renewed the same way. The staff address of every site (`https://staff.demo.helpbox.live/`, `https://staff.sncf.helpbox.live/` and `https://staff-via.helpbox.live/`) must be in the redirect URLs (Authentication, URL Configuration).
 
 ## Relationships
 
@@ -60,7 +62,7 @@ Agents reset their password from **Forgot password?** on the sign-in page. An ex
 
 The first token request creates the row. Retry and refresh requests reuse it. If two attempts to save fail, the Worker returns HTTP 503 without issuing a token. Explicit hang-ups record the end time. The scheduled Worker checks LiveKit every two minutes for missing rooms after the reconnect window. For abrupt disconnects the end time is an estimate based on detection. Duration includes queue time.
 
-After migration, deploy the Demo integration from the cloud directory with `npm run deploy --workspace demo-integration`. Start a demo call, refresh once, answer it with a staff session, upload a sample file and end the call. Check for one row per room and verify the corresponding file count with the query below.
+After migration, deploy each integration from the cloud directory, for example with `npm run deploy --workspace demo-integration`. Start a call, refresh once, answer it with a staff session, upload a sample file and end the call. Check for one row per room and verify the corresponding file count with the query below.
 
 ```sql
 select c.id, c.room_name, c.started_at, c.assigned_at, c.ended_at, c.duration_seconds,

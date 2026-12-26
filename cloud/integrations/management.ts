@@ -1,6 +1,6 @@
-import { languages, maxDevices, verifySupabaseAccessToken } from '../../clients/backend/src/supabase.ts'
-import type { AppConfig } from '../../clients/webclient/src/schema.ts'
-import { urls } from './config.ts'
+import { languages, maxDevices, verifySupabaseAccessToken } from '../clients/backend/src/supabase.ts'
+import type { AppConfig } from '../clients/webclient/src/schema.ts'
+import type { Site } from './site.ts'
 import { matchesType } from './file-signature.ts'
 
 type Agent = {
@@ -14,12 +14,16 @@ type Agent = {
 
 const users = '/auth/v1/admin/users'
 const storage = '/storage/v1/object/'
-const manifest = 'demo-ads/list.json'
+// Demo came first, so its ads sit at the top of the bucket. Other sites have a folder each.
+const adsFolder = (site: Site) => site.id === 'demo' ? 'demo-ads/' : 'demo-ads/' + site.id + '/'
 const error = (status: number) => new Response(null, { status })
 const json = (value: unknown, status = 200) => Response.json(value, { status, headers: { 'Cache-Control': 'private, no-store' } })
 const refuse = (reason: string, status = 409) => json({ error: reason }, status)
 
-export async function management(request: Request, env: Env, url: URL) {
+export async function management(site: Site, request: Request, env: Env, url: URL) {
+  const { urls } = site
+  const folder = adsFolder(site)
+  const manifest = folder + 'list.json'
   const key = env.SUPABASE_SECRET_KEY
   async function api(path: string, method = 'GET', body?: BodyInit, type = 'application/json') {
     const response = await fetch(new URL(path, env.SUPABASE_URL), {
@@ -60,11 +64,24 @@ export async function management(request: Request, env: Env, url: URL) {
     console.error('Invitation email failed', response.status, result.error_code)
     return { refused: refuse('email-failed', 502) }
   }
-  const readAds = async () => (await api(storage + 'authenticated/' + manifest)).json<NonNullable<AppConfig['waitingAds']>>()
+  // Only a list that does not exist yet falls back to the site's own ads. Any other
+  // failure must stop here, or the next change would overwrite the saved list.
+  let saved = true
+  async function readAds(): Promise<NonNullable<AppConfig['waitingAds']>> {
+    const response = await fetch(new URL(storage + 'authenticated/' + manifest, env.SUPABASE_URL), {
+      redirect: 'manual', signal: AbortSignal.timeout(12000),
+      headers: { apikey: key, ...(key.startsWith('eyJ') ? { Authorization: 'Bearer ' + key } : {}) },
+    })
+    if (response.ok) return response.json()
+    const reason = await response.json<{ statusCode?: string; error?: string }>().catch(() => undefined)
+    if (response.status !== 404 && reason?.statusCode !== '404') throw new Error('Management API ' + response.status)
+    saved = false
+    return [...site.client.waitingAds ?? []]
+  }
   if (request.method === 'GET' && url.pathname === '/waiting-ads') return json(await readAds())
   const image = url.pathname.match(/^\/waiting-ads\/([a-f0-9-]{36}\.(?:png|jpeg|webp))$/)
   if (request.method === 'GET' && image) {
-    const file = await api(storage + 'authenticated/demo-ads/' + image[1])
+    const file = await api(storage + 'authenticated/' + folder + image[1])
     return new Response(file.body, { headers: {
       'Content-Type': 'image/' + image[1].split('.')[1], 'X-Content-Type-Options': 'nosniff',
       'Cache-Control': 'public, max-age=3600',
@@ -157,16 +174,16 @@ export async function management(request: Request, env: Env, url: URL) {
       const bytes = await file.arrayBuffer()
       if (!matchesType(bytes, file.type)) return error(415)
       const filename = crypto.randomUUID() + '.' + file.type.slice(6)
-      await api(storage + 'demo-ads/' + filename, 'POST', bytes, file.type)
+      await api(storage + folder + filename, 'POST', bytes, file.type)
       src = '/waiting-ads/' + filename
     }
     if (!src) return error(400)
     ads[index < 0 ? ads.length : index] = { src, alt: { en: name, fr: name, es: name, de: name, pl: name } }
   }
-  await api(storage + manifest, 'PUT', JSON.stringify(ads))
+  await api(storage + manifest, saved ? 'PUT' : 'POST', JSON.stringify(ads))
   // Delete the image only once the saved list no longer uses it.
   if (previous?.startsWith('/waiting-ads/') && !ads.some(ad => ad.src === previous)) {
-    await api(storage + 'demo-ads/' + previous.slice('/waiting-ads/'.length), 'DELETE')
+    await api(storage + folder + previous.slice('/waiting-ads/'.length), 'DELETE')
       .catch(() => console.error('Unused ad image was not deleted'))
   }
   return error(204)

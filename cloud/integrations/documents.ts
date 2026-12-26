@@ -1,5 +1,5 @@
-import { callStatus, roomService } from '../../clients/backend/src/queue.ts'
-import { urls } from './config.ts'
+import { callStatus, roomService } from '../clients/backend/src/queue.ts'
+import type { Site } from './site.ts'
 import { matchesType } from './file-signature.ts'
 
 const bucket = 'calls'
@@ -10,6 +10,7 @@ const objectName = /^[a-f0-9-]{36}_[a-zA-Z0-9_-]{1,90}\.(png|jpg|webp|pdf)$/
 const limit = 10 * 1024 * 1024
 
 // The database decides what has expired: see expired_call_files in supabase/migrations.
+// It covers every site, so it does not matter which one runs first.
 export async function deleteExpiredDocuments(env: Env) {
   const key = env.SUPABASE_SECRET_KEY
   const send = async (path: string, method: string, body: unknown) => {
@@ -24,7 +25,7 @@ export async function deleteExpiredDocuments(env: Env) {
   if (expired.length) await send('/storage/v1/object/' + bucket, 'DELETE', { prefixes: expired })
 }
 
-export async function documents(request: Request, env: Env, room: string, role?: string, identity?: string) {
+export async function documents({ urls }: Site, request: Request, env: Env, room: string, role?: string, identity?: string) {
   const url = new URL(request.url)
   const upload = request.method === 'POST' && url.origin === urls.client && role === 'client'
   const read = request.method === 'GET' && url.origin === urls.staff && role === 'agent'

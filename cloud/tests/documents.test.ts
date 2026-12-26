@@ -1,11 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { AccessToken, RoomServiceClient } from 'livekit-server-sdk'
-import demo from '../integrations/demo/worker.ts'
-import { urls } from '../integrations/demo/config.ts'
+import { roomPrefix, urls, worker } from './site.ts'
 
 test('private Demo documents are restricted to the signed room and the attending agent', async t => {
-  const room = 'helpbox-demo-' + crypto.randomUUID()
+  const room = roomPrefix + crypto.randomUUID()
   const env = {
     LIVEKIT_API_KEY: 'test', LIVEKIT_API_SECRET: 'test-secret', LIVEKIT_URL: 'wss://test.invalid',
     SUPABASE_SECRET_KEY: 'secret', SUPABASE_URL: 'https://storage.invalid',
@@ -16,7 +15,7 @@ test('private Demo documents are restricted to the signed room and the attending
     })
     token.addGrant({ roomJoin: true, room })
     const origin = method === 'POST' ? urls.client : urls.staff
-    return demo.fetch(new Request(origin + '/documents' + query, {
+    return worker.fetch(new Request(origin + '/documents' + query, {
       ...options, method, headers: { ...options.headers, Authorization: 'Bearer ' + await token.toJwt() },
     }), env as Env, {} as ExecutionContext)
   }

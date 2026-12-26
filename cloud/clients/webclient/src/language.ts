@@ -1,6 +1,6 @@
 const urlLanguage = /^\/(fr|es|de|pl)(?=\/|$)/
 
-export function languageFromPath(pathname = typeof location === 'undefined' ? '/' : location.pathname) {
+export function languageFromPath(pathname = (globalThis as { location?: { pathname: string } }).location?.pathname ?? '/') {
   return pathname.match(urlLanguage)?.[1] ?? ''
 }
 

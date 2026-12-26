@@ -1,4 +1,5 @@
 import type { AppConfig, AppUrls } from '../../clients/webclient/src/schema.ts'
+import type { Site } from '../site.ts'
 
 export const roomPrefix = 'helpbox-demo-'
 
@@ -117,3 +118,5 @@ export const urls: AppUrls = {
   client: 'https://demo.helpbox.live',
   staff: 'https://staff.demo.helpbox.live',
 }
+
+export const site: Site = { id: 'demo', roomPrefix, urls, client: clientConfig, boxHost: 'box.demo.helpbox.live' }

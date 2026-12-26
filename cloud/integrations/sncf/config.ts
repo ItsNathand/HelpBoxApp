@@ -1,4 +1,5 @@
 import type { AppConfig, AppUrls } from '../../clients/webclient/src/schema.ts'
+import type { Site } from '../site.ts'
 
 export const roomPrefix = 'helpbox-test-'
 
@@ -9,11 +10,17 @@ const branding = {
 
 export const clientConfig = {
   ...branding,
+  demoClient: true,
+  connectionChime: true,
   assistanceUrl: {
     en: 'https://www.sncf-connect.com/en-en/help/contact',
     fr: 'https://www.sncf-connect.com/aide/aide-en-ligne',
   },
-  waitingImage: '/assets/sncf-waiting.webp',
+  // Shown until SuperStaff change the ads in Manage Ads.
+  waitingAds: [{
+    src: '/assets/sncf-waiting.webp',
+    alt: { en: 'SNCF Connect', fr: 'SNCF Connect', es: 'SNCF Connect', de: 'SNCF Connect', pl: 'SNCF Connect' },
+  }],
   documentReminder: true,
   callLayout: 'document',
   avatarText: 'SC',
@@ -28,9 +35,11 @@ export const clientConfig = {
   },
 } satisfies Partial<AppConfig>
 
-export const staffConfig = branding
+export const staffConfig = { ...branding, demoStaff: true }
 
 export const urls: AppUrls = {
   client: 'https://sncf.helpbox.live',
   staff: 'https://staff.sncf.helpbox.live',
 }
+
+export const site: Site = { id: 'sncf', roomPrefix, urls, client: clientConfig }

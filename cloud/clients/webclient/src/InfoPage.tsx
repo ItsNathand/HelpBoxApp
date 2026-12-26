@@ -1,4 +1,5 @@
 import type { SessionController } from './use-session.ts'
+import { config } from './config.ts'
 import { locale, t } from './labels.ts'
 import Icon from './Icon.tsx'
 import { withLanguagePrefix } from './language.ts'
@@ -36,6 +37,40 @@ const terms = {
   ],
 }
 
+// Real services replace the sentences written for people trying the demo.
+const serviceTerms: typeof terms = {
+  en: [
+    ['Using this service', 'Talk to an agent by video. An agent may not be available. For urgent help, use the appropriate emergency or support service.'],
+    ['Camera and microphone', 'If you allow access, both devices turn on when you join. Tap your preview to turn both off. Choose “Leave call” to end the call.'],
+    ['Files and photos', 'Only send files you have permission to share. Leave out passwords and payment details. Selecting a file uploads it immediately, even while you wait. The agent who joins can view and download it.'],
+    terms.en[3],
+  ],
+  fr: [
+    ['Utiliser ce service', 'Échangez en vidéo avec un conseiller. Un conseiller peut ne pas être disponible. En cas d’urgence, contactez le service d’urgence ou d’assistance compétent.'],
+    ['Caméra et microphone', 'Si vous autorisez l’accès, les deux appareils s’activent dès que vous rejoignez l’appel. Touchez votre aperçu pour les désactiver. Choisissez « Quitter l’appel » pour terminer.'],
+    ['Fichiers et photos', 'Envoyez uniquement des fichiers que vous avez le droit de partager, sans mots de passe ni données de paiement. Le fichier est envoyé dès sa sélection, même pendant l’attente. Le conseiller qui rejoint l’appel peut le consulter et le télécharger.'],
+    terms.fr[3],
+  ],
+  pl: [
+    ['Korzystanie z usługi', 'Porozmawiaj z konsultantem przez wideo. Konsultant może być niedostępny. W nagłych sytuacjach skontaktuj się z odpowiednimi służbami.'],
+    terms.pl[1],
+    ['Pliki i zdjęcia', 'Wysyłaj tylko pliki, które możesz udostępniać. Pomiń hasła i dane płatnicze. Plik jest wysyłany od razu po wybraniu, nawet podczas oczekiwania. Konsultant może go wyświetlić i pobrać po dołączeniu do rozmowy.'],
+    terms.pl[3],
+  ],
+  es: [
+    ['Usar este servicio', 'Hable por vídeo con un agente. Puede que no haya un agente disponible. En caso de urgencia, use el servicio de emergencia o asistencia correspondiente.'],
+    ['Cámara y micrófono', 'Si permite el acceso, ambos dispositivos se activan al unirse. Toque su vista previa para desactivarlos. Elija «Salir de la llamada» para terminar.'],
+    ['Archivos y fotos', 'Envíe solo archivos que tenga permiso para compartir, sin contraseñas ni datos de pago. El archivo se sube en cuanto lo selecciona, incluso mientras espera. El agente que se una puede verlo y descargarlo.'],
+    terms.es[3],
+  ],
+  de: [
+    ['Diesen Dienst nutzen', 'Sprechen Sie per Video mit einem Berater. Ein Berater ist möglicherweise nicht verfügbar. In dringenden Fällen wenden Sie sich an den zuständigen Notdienst oder Support.'],
+    ['Kamera und Mikrofon', 'Wenn Sie den Zugriff erlauben, werden beide Geräte beim Beitritt eingeschaltet. Tippen Sie auf Ihre Vorschau, um beide auszuschalten. Wählen Sie „Anruf verlassen“, um den Anruf zu beenden.'],
+    ['Dateien und Fotos', 'Senden Sie nur Dateien, die Sie teilen dürfen, ohne Passwörter oder Zahlungsdaten. Die Datei wird sofort nach der Auswahl hochgeladen, auch während Sie warten. Der Berater kann sie ansehen und herunterladen.'],
+    terms.de[3],
+  ],
+}
+
 const aboutTitle = { en: 'About HelpBox', fr: 'À propos de HelpBox', pl: 'O HelpBox', es: 'Acerca de HelpBox', de: 'Über HelpBox' }
 const introduction = {
   en: ['Video help for passengers', 'HelpBox connects you with an agent by video from your phone or a kiosk at a station or airport.', 'Learn more', 'Return to call'],
@@ -57,7 +92,7 @@ export default function InfoPage({ path, navigate, session }: InfoProps) {
       <h2>{title}</h2>
       <p>{description}</p>
       <a className="learn-more" href="https://helpbox.live/" target="_blank" rel="noreferrer">{learnMore}<Icon name="External link" /></a>
-    </section> : terms[locale].map(([heading, body]) => <section key={heading}>
+    </section> : (config.logo ? serviceTerms : terms)[locale].map(([heading, body]) => <section key={heading}>
       <h2>{heading}</h2>
       <p>{body}</p>
     </section>)}

@@ -15,7 +15,7 @@ const contentTypes: Record<string, string> = {
 }
 
 // Keep each integration's files out of the other builds.
-function integrationAssets(brand: Brand | undefined, role: 'client' | 'staff', demo = false): Plugin {
+function integrationAssets(brand: Brand | undefined, role: 'client' | 'staff', title?: string): Plugin {
   const files = new Map<string, string>()
   function addAssets(directory: string) {
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
@@ -49,7 +49,7 @@ function integrationAssets(brand: Brand | undefined, role: 'client' | 'staff', d
       })
     },
     transformIndexHtml(html) {
-      if (demo) html = html.replace(/<title>[^<]*<\/title>/, '<title>Demo | HelpBox</title>')
+      if (title) html = html.replace(/<title>[^<]*<\/title>/, `<title>${title} | HelpBox</title>`)
       const styles = [
         ...(role === 'staff' ? ['<link rel="stylesheet" href="/assets/integration-layout.css">'] : []),
         ...(files.has('assets/integration-theme.css') ? ['<link rel="stylesheet" href="/assets/integration-theme.css">'] : []),
@@ -84,7 +84,7 @@ export function frontendConfig(
       outDir: options.outDir,
       emptyOutDir: options.outDir ? true : undefined,
     },
-    plugins: [react(), integrationAssets(options.brand, role, config.demoClient || config.demoStaff)],
+    plugins: [react(), integrationAssets(options.brand, role, config.showBrandName ? config.brand : config.logo?.alt)],
     resolve: { dedupe: ['react', 'react-dom', 'livekit-client', '@livekit/components-react'] },
     define: {
       __HELPBOX_CONFIG__: JSON.stringify(config),

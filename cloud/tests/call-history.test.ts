@@ -1,11 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { AccessToken, RoomServiceClient } from 'livekit-server-sdk'
-import demo from '../integrations/demo/worker.ts'
-import { reconcileDemoCalls } from '../clients/backend/src/call-history.ts'
-import { urls } from '../integrations/demo/config.ts'
+import { reconcileCalls } from '../clients/backend/src/call-history.ts'
+import { roomPrefix, urls, worker } from './site.ts'
 
-const room = 'helpbox-demo-' + crypto.randomUUID()
+const room = roomPrefix + crypto.randomUUID()
 const env = {
   LIVEKIT_URL: 'wss://calls.invalid', LIVEKIT_API_KEY: 'test', LIVEKIT_API_SECRET: 'test-secret-at-least-32-characters-long',
   SUPABASE_URL: 'https://storage.invalid', SUPABASE_SECRET_KEY: 'server-key', AGENT_URL: urls.staff,
@@ -23,7 +22,7 @@ test('a demo call is saved before issuing a token, with the same room on retries
     ids.push(data.p_room)
     return new Response(null, { status: ids.length === 2 ? 204 : 503 })
   })
-  const start = () => demo.fetch(new Request(urls.client + '/token', {
+  const start = () => worker.fetch(new Request(urls.client + '/token', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
   }), env, {} as ExecutionContext)
   const first = await start()
@@ -54,7 +53,7 @@ test('agent assignment uses Supabase identity and explicit hang-ups only end the
   })
   t.mock.method(RoomServiceClient.prototype, 'updateRoomMetadata', async () => ({}))
   const sent = t.mock.method(RoomServiceClient.prototype, 'sendData', async () => { throw new Error('offline') })
-  const join = (answer: boolean) => demo.fetch(new Request(urls.staff + '/token', {
+  const join = (answer: boolean) => worker.fetch(new Request(urls.staff + '/token', {
     method: 'POST', headers: { Origin: urls.staff, Cookie: '__Host-helpbox-staff=test', 'Content-Type': 'application/json' },
     body: JSON.stringify({ role: 'agent', room_name: room, answer, agent_id: crypto.randomUUID() }),
   }), env, {} as ExecutionContext)
@@ -78,7 +77,7 @@ test('agent assignment uses Supabase identity and explicit hang-ups only end the
   token.addGrant({ roomJoin: true, room })
   const auth = 'Bearer ' + await token.toJwt()
   const ctx = {} as ExecutionContext
-  const leave = (query: string) => demo.fetch(new Request(urls.client + '/call-departure' + query, {
+  const leave = (query: string) => worker.fetch(new Request(urls.client + '/call-departure' + query, {
     method: 'POST', headers: { Authorization: auth },
   }), env, ctx)
   await leave('')
@@ -110,7 +109,7 @@ test('only the agent who answered can return to a call after a refresh', async t
     assert.equal(JSON.parse(init.body).p_user, agent)
     return new Response(null, { status: 204 })
   })
-  const join = async (body: object) => (await demo.fetch(new Request(urls.staff + '/token', {
+  const join = async (body: object) => (await worker.fetch(new Request(urls.staff + '/token', {
     method: 'POST', headers: { Origin: urls.staff, Cookie: '__Host-helpbox-staff=test', 'Content-Type': 'application/json' },
     body: JSON.stringify({ role: 'agent', room_name: room, ...body }),
   }), env, {} as ExecutionContext)).status
@@ -137,15 +136,16 @@ test('only the agent who answered can return to a call after a refresh', async t
 
 test('reconciliation ignores other integrations and never closes calls on a LiveKit outage', async t => {
   const list = t.mock.method(RoomServiceClient.prototype, 'listRooms', async () => [
-    { name: room }, { name: 'other' }, { name: 'helpbox-demo-ended', metadata: 'ended:123' },
+    { name: room }, { name: 'other' }, { name: roomPrefix + 'ended', metadata: 'ended:123' },
   ])
   const write = t.mock.method(globalThis, 'fetch', async (url, init) => {
     assert.equal(String(url), env.SUPABASE_URL + '/rest/v1/rpc/reconcile_demo_calls')
     assert.deepEqual(JSON.parse(init.body).p_active, [room])
+    assert.equal(JSON.parse(init.body).p_prefix, roomPrefix)
     return new Response(null, { status: 204 })
   })
-  await reconcileDemoCalls(env)
+  await reconcileCalls(env, roomPrefix)
   list.mock.mockImplementation(async () => { throw Error('offline') })
-  await assert.rejects(reconcileDemoCalls(env), /offline/)
+  await assert.rejects(reconcileCalls(env, roomPrefix), /offline/)
   assert.equal(write.mock.callCount(), 1)
 })

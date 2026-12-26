@@ -70,13 +70,13 @@ export async function agentLeft(service: RoomServiceClient, room: string) {
 }
 
 // LiveKit's full room list can lag several seconds behind create and delete.
-// Open demo calls are already stored, and a lookup by those names is current.
-async function openCallRooms(env: Env) {
+// Open calls are already stored, and a lookup by those names is current.
+async function openCallRooms(env: Env, roomPrefix: string) {
   if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return null
   const url = new URL('/rest/v1/Call', env.SUPABASE_URL)
   url.searchParams.set('select', 'room_name')
   url.searchParams.set('ended_at', 'is.null')
-  url.searchParams.set('room_name', 'like.helpbox-demo-*')
+  url.searchParams.set('room_name', 'like.' + roomPrefix + '*')
   url.searchParams.set('started_at', 'gte.' + new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString())
   const key = env.SUPABASE_SECRET_KEY
   const headers = new Headers({ apikey: key })
@@ -87,9 +87,9 @@ async function openCallRooms(env: Env) {
   return rows.map(row => row.room_name).filter((name): name is string => Boolean(name))
 }
 
-export async function waitingCalls(env: Env, isRoom: (name: string) => boolean) {
+export async function waitingCalls(env: Env, isRoom: (name: string) => boolean, roomPrefix: string) {
   const service = roomService(env)
-  const names = await openCallRooms(env)
+  const names = await openCallRooms(env, roomPrefix)
   const listed = names ? (names.length ? await service.listRooms(names) : []) : await service.listRooms()
   const rooms = listed.filter(room => isRoom(room.name) && roomStillWaiting(room))
   const calls = []

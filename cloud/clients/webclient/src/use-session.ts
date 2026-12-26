@@ -67,6 +67,8 @@ export function useSession(role: CallRole, accessToken?: string, onExpired?: () 
   }, [])
 
   function navigate(event: MouseEvent<HTMLAnchorElement>) {
+    // Brands with their own help center link to another site.
+    if (event.currentTarget.origin !== location.origin) return
     if (!config.demoClient || isAgent || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
     const path = stripLanguagePrefix(event.currentTarget.pathname)

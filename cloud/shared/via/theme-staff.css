@@ -15,6 +15,10 @@
   --staff-action-bg: linear-gradient(140deg, #ffdb42, #f8bd16);
   --staff-action-hover: #f8bd16;
   --staff-primary-text: #24231f;
+  --staff-accent: #62521a;
+  --staff-tint: #fff6d6;
+  --staff-surface: #fbf9f0;
+  --staff-line: #ebe4c8;
   --staff-input-bg: #fdf7de;
   --staff-input-border: #cdb75f;
 }

@@ -1,4 +1,5 @@
 import type { AppConfig, AppUrls } from '../../clients/webclient/src/schema.ts'
+import type { Site } from '../site.ts'
 import labels from './labels.ts'
 
 export const roomPrefix = 'helpbox-via-'
@@ -10,6 +11,8 @@ const branding = {
 
 export const clientConfig = {
   ...branding,
+  demoClient: true,
+  connectionChime: true,
   assistanceUrl: {
     en: 'https://www.viarail.ca/en/contact-us',
     fr: 'https://www.viarail.ca/fr/nous-joindre',
@@ -18,9 +21,11 @@ export const clientConfig = {
   labels,
 } satisfies Partial<AppConfig>
 
-export const staffConfig = branding
+export const staffConfig = { ...branding, demoStaff: true }
 
 export const urls: AppUrls = {
   client: 'https://via.helpbox.live',
   staff: 'https://staff-via.helpbox.live',
 }
+
+export const site: Site = { id: 'via', roomPrefix, urls, client: clientConfig }

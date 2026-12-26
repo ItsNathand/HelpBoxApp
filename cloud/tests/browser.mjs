@@ -96,7 +96,7 @@ try {
         if (response.status() >= 400 && !['/token', '/staff-session'].includes(new URL(response.url()).pathname)) assetErrors.push(response.url())
       })
     }
-    if (pair.name === 'demo') {
+    if (pair.name !== 'core') {
       let signedIn = false
       let away = '0'
       await staff.route('**/staff-session*', route => {
@@ -128,7 +128,7 @@ try {
     })
     if (pair.name === 'core') staffEntryLayout = entryLayout
     else assert.deepEqual(entryLayout, staffEntryLayout, `${pair.name}: staff entry layout should match core`)
-    if (pair.name === 'demo') {
+    if (pair.name !== 'core') {
       for (const selector of ['.home-call-action', '.assistance-action', '.staff-entry section button', '.desk-support']) {
         const page = selector.startsWith('.staff') || selector === '.desk-support' ? staff : client
         const shadow = await page.locator(selector).evaluate(el => getComputedStyle(el).boxShadow)
@@ -173,7 +173,7 @@ try {
       else assert.deepEqual(homeLayout, demoHomeLayout, `${pair.name}: home layout should match Demo`)
     }
     if (!live) {
-      if (pair.name === 'demo') {
+      if (pair.name !== 'core') {
         const waitingRoom = pair.prefix + crypto.randomUUID()
         await staff.route('**/calls', route => route.fulfill({ json: {
           calls: [{ room: waitingRoom, joinedAt: Date.now() - 15000 }],
@@ -203,7 +203,7 @@ try {
       await staff.getByLabel('Password').fill('root')
       await staff.getByRole('button', { name: 'Sign in' }).click()
     }
-    if (pair.name === 'demo') {
+    if (pair.name !== 'core') {
       await staff.getByRole('heading', { name: 'Answer calls' }).waitFor()
       if (!live) {
         await staff.locator('.waiting-calls button').waitFor()
@@ -231,14 +231,14 @@ try {
       }
       await page.setViewportSize({ width: 390, height: 844 })
     }
-    if (pair.name !== 'demo') {
+    if (pair.name === 'core') {
       await staff.locator('.agent-join input').fill('invalid')
       await staff.locator('.agent-join button[type=submit], .agent-join button:not([type])').first().click()
       await staff.getByText('Check the room code and try again.', { exact: true }).waitFor()
     }
     await client.getByRole('button', { name: 'Call an agent', exact: true }).click()
 
-    if (live && pair.name === 'demo') {
+    if (live && pair.name !== 'core') {
       await client.locator('.client-call-screen').waitFor()
       const suffix = new URL(client.url()).pathname.slice(-6).toUpperCase()
       await staff.getByRole('button', { name: 'Answer Call ' + suffix }).click()
@@ -251,8 +251,6 @@ try {
       await client.getByText('Waiting for your agent', { exact: true }).first().waitFor({ timeout: 30000 })
       const callPath = new URL(client.url()).pathname
       assert.match(callPath, /^\/call\//)
-      if (pair.name === 'sncf') await client.locator('.waiting-ad').waitFor()
-      if (pair.name === 'via') await client.locator('.integration-waiting a').waitFor()
       if (await client.locator('.client-invite summary').count()) await client.locator('.client-invite summary').click()
       await client.getByRole('button', { name: 'Copy link', exact: true }).click()
       await staff.goto(staffBase + callPath)
@@ -282,10 +280,10 @@ try {
       const localized = await browser.newContext({ locale })
       const page = await localized.newPage()
       await page.goto(clientBase)
-      if (pair.name === 'demo') await page.waitForURL(url => new URL(url).pathname === '/' + locale.slice(0, 2))
+      if (pair.name !== 'core') await page.waitForURL(url => new URL(url).pathname === '/' + locale.slice(0, 2))
       await page.locator('.home-call-action').waitFor()
       assert.equal(await page.locator('html').getAttribute('lang'), locale.slice(0, 2))
-      if (pair.name === 'demo') {
+      if (pair.name !== 'core') {
         assert.equal(new URL(page.url()).pathname, '/' + locale.slice(0, 2))
         assert.equal(await page.locator('.demo-language, .demo-info select').count(), 0)
       }
