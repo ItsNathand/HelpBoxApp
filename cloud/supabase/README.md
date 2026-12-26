@@ -37,7 +37,7 @@ The demo sends the email and password directly to Supabase Auth. The staff Worke
 
 ## Preferred language
 
-Each account has one in `user_metadata.language`: `en`, `fr`, `de` or `es`. SuperStaff choose it when inviting someone and can change it with **Edit** in Manage Staff. An account without one gets the browser's language at its next sign-in. It sets the language of account emails. The staff site itself follows the browser.
+Each account has one in `user_metadata.language`: `en`, `fr`, `de` or `es`. SuperStaff choose it when inviting someone and can change it with **Edit** in Manage Staff. An account without one gets the browser's language at its next sign-in. It sets the language of account emails. The staff site itself follows the browser: the first of English, French, German, Spanish or Polish in its language list, or English.
 
 ## Account emails
 

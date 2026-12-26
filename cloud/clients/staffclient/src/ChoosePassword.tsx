@@ -37,6 +37,13 @@ const translations: Record<string, typeof en> = {
     tooLong: 'Elija una contraseña más corta.', weak: 'Elija una contraseña más segura.',
     failed: 'No se pudo guardar la contraseña. Inténtelo de nuevo.',
   },
+  pl: {
+    title: 'Ustaw hasło', expiredTitle: 'Link wygasł',
+    label: 'Nowe hasło', hint: 'Co najmniej 8 znaków', save: 'Zapisz i zaloguj się', saving: 'Zapisywanie…',
+    expired: 'Ten link wygasł lub został już użyty. Poproś o nowy.',
+    tooLong: 'Wybierz krótsze hasło.', weak: 'Wybierz silniejsze hasło.',
+    failed: 'Nie udało się zapisać hasła. Spróbuj ponownie.',
+  },
 }
 const text = translations[locale] ?? en
 

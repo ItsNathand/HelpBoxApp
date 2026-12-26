@@ -2,10 +2,9 @@ import StaffDialog from './StaffDialog.tsx'
 import { useEffect, useRef, useState } from 'react'
 import type { PDFDocumentProxy, PDFDocumentLoadingTask, RenderTask } from 'pdfjs-dist'
 import { acceptedFiles, download, sendLabel, type useCallFiles } from '../../webclient/src/call/use-call-files.ts'
+import { tr } from './staff-text.ts'
 
-const fr = navigator.language.startsWith('fr')
-const tr = (en: string, french: string) => fr ? french : en
-const formats = 'PDF, PNG, JPEG, WebP · 10 ' + tr('MB max', 'Mo max')
+const formats = 'PDF, PNG, JPEG, WebP · ' + tr('10 MB max')
 type Transfer = ReturnType<typeof useCallFiles>
 
 function Viewer({ file, close }: { file: File, close: () => void }) {
@@ -85,19 +84,19 @@ function Viewer({ file, close }: { file: File, close: () => void }) {
   }, [page, angle, zoom, source, file.name])
 
   return <dialog className="doc-reader" aria-label={file.name} ref={dialog} onCancel={close}>
-    <div><strong>{file.name}</strong><button onClick={() => download(file)}>{tr('Download','Télécharger')}</button>
-      <button onClick={close}>{tr('Close','Fermer')} ×</button></div>
+    <div><strong>{file.name}</strong><button onClick={() => download(file)}>{tr('Download')}</button>
+      <button onClick={close}>{tr('Close')} ×</button></div>
     <div className="doc-page" ref={surface} />
-    {error ? <p role="alert">{tr('Preview unavailable. The file may be damaged or password protected.', 'Aperçu indisponible. Le fichier est peut-être endommagé ou protégé.')}</p> :
-      !source ? <p role="status">{tr('Opening…','Ouverture…')}</p> :
+    {error ? <p role="alert">{tr('Preview unavailable. The file may be damaged or password protected.')}</p> :
+      !source ? <p role="status">{tr('Opening…')}</p> :
       <div className="doc-tools">
-        {count > 1 && <><button disabled={page===1} onClick={() => setPage(page-1)} aria-label={tr('Previous page','Page précédente')}>‹</button>
+        {count > 1 && <><button disabled={page===1} onClick={() => setPage(page-1)} aria-label={tr('Previous page')}>‹</button>
           <span>{page} / {count}</span>
-          <button disabled={page===count} onClick={() => setPage(page+1)} aria-label={tr('Next page','Page suivante')}>›</button></>}
-        <button disabled={zoom<=0.5} onClick={() => setZoom(zoom-.25)} aria-label={tr('Zoom out','Réduire')}>−</button>
-        <span>{zoom*100}%</span><button disabled={zoom>=4} onClick={() => setZoom(zoom+.25)} aria-label={tr('Zoom in','Agrandir')}>+</button>
-        <button onClick={() => {setZoom(1); setAngle(0); surface.current?.scrollTo(0,0)}}>{tr('Fit','Ajuster')}</button>
-        <button onClick={() => setAngle((angle+90)%360)}>↻ {tr('Rotate','Pivoter')}</button>
+          <button disabled={page===count} onClick={() => setPage(page+1)} aria-label={tr('Next page')}>›</button></>}
+        <button disabled={zoom<=0.5} onClick={() => setZoom(zoom-.25)} aria-label={tr('Zoom out')}>−</button>
+        <span>{zoom*100}%</span><button disabled={zoom>=4} onClick={() => setZoom(zoom+.25)} aria-label={tr('Zoom in')}>+</button>
+        <button onClick={() => {setZoom(1); setAngle(0); surface.current?.scrollTo(0,0)}}>{tr('Fit')}</button>
+        <button onClick={() => setAngle((angle+90)%360)}>↻ {tr('Rotate')}</button>
       </div>}
   </dialog>
 }
@@ -111,7 +110,7 @@ export default function Documents({ transfer }: { transfer: Transfer }) {
   function add(list: FileList) {
     const selected = Array.from(list)
     if (selected.length + local.length > 5 || selected.some(f => !acceptedFiles.split(',').includes(f.type) || !f.size || f.size > 10485760)) {
-      transfer.setMessage(tr('Up to 5 local files. ', '5 fichiers locaux maximum. ') + formats)
+      transfer.setMessage(tr('Up to 5 local files.') + ' ' + formats)
       return
     }
     transfer.setMessage('')
@@ -129,24 +128,24 @@ export default function Documents({ transfer }: { transfer: Transfer }) {
   }
   return <section id="documents" className="desk-docs" tabIndex={-1}
     onDragOver={e => e.preventDefault()} onDrop={e => {e.preventDefault(); add(e.dataTransfer.files)}}>
-    <div><strong>Documents ({files.length})</strong></div>
-    {!files.length && <small>{tr('Drop files here or receive them during the call.', 'Déposez des fichiers ici ou recevez-les pendant l’appel.')}<br/>{formats}</small>}
+    <div><strong>{tr('Documents')} ({files.length})</strong></div>
+    {!files.length && <small>{tr('Drop files here or receive them during the call.')}<br/>{formats}</small>}
     {transfer.message && <small role="status">{transfer.message}</small>}
     {files.map((file,i) => {
       const mine = local.includes(file)
       return <article key={i}>
         <button className="doc-title" onClick={() => setOpen(file)}>{file.name}</button>
-        <small>{mine ? tr('Sent','Envoyé') : tr('Received','Reçu')} · {Math.ceil(file.size/1024)} {tr('KB','Ko')}</small>
-        <div><button onClick={() => setOpen(file)}>{tr('View','Voir')}</button>
-          {mine ? <button onClick={() => setLocal(local.filter(f => f !== file))}>{tr('Remove','Retirer')}</button> :
-            <button onClick={() => download(file)}>{tr('Download','Télécharger')}</button>}</div>
+        <small>{mine ? tr('Sent') : tr('Received')} · {Math.ceil(file.size/1024)} {tr('KB')}</small>
+        <div><button onClick={() => setOpen(file)}>{tr('View')}</button>
+          {mine ? <button onClick={() => setLocal(local.filter(f => f !== file))}>{tr('Remove')}</button> :
+            <button onClick={() => download(file)}>{tr('Download')}</button>}</div>
       </article>
     })}
-    {pending.length > 0 && <StaffDialog kind="share" title={tr('Share Document', 'Partager un document')}
+    {pending.length > 0 && <StaffDialog kind="share" title={tr('Share Document')}
       cancel={() => { setPending([]); transfer.setMessage('') }} confirm={share} busy={sharing}
-      disabled={!transfer.ready} confirmLabel={sharing ? tr('Sending…', 'Envoi…') : pending.length === 1 ? sendLabel : tr('Send files', 'Envoyer')}>
+      disabled={!transfer.ready} confirmLabel={sharing ? tr('Sending…') : pending.length === 1 ? sendLabel : tr('Send files')}>
       <div className="selected-files">{pending.map((file, i) => <strong key={i}>{file.name}</strong>)}</div>
-      {!transfer.ready && <p role="status">{tr('Waiting for the passenger to connect.', 'En attente du voyageur.')}</p>}
+      {!transfer.ready && <p role="status">{tr('Waiting for the passenger to connect.')}</p>}
       {transfer.message && <p role="status">{transfer.message}</p>}
     </StaffDialog>}
     {open && <Viewer file={open} close={() => setOpen(undefined)} />}

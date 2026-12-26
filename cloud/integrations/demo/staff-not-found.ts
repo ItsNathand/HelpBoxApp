@@ -1,5 +1,5 @@
 import { iconPaths } from '../../shared/icon-paths.ts'
-import { languageFromPath, withLanguagePrefix } from '../../clients/webclient/src/language.ts'
+import { languageFromPath, pickLanguage, withLanguagePrefix } from '../../clients/webclient/src/language.ts'
 import { clientConfig } from './config.ts'
 
 function icon(name: keyof typeof iconPaths, size: number) {
@@ -27,19 +27,16 @@ const copy = {
     back: 'Zurück zur Anrufwarteschlange', expired: 'oder abgelaufen', help: 'Hilfezentrum', start: 'Neuen Anruf starten',
     about: 'Über uns', terms: 'Nutzungsbedingungen', logout: 'Abmelden', available: 'Verfügbar', unavailable: 'Abwesend',
   },
+  pl: {
+    title: 'Nie znaleziono połączenia', detail: 'Połączenie mogło się zakończyć lub link jest nieprawidłowy.',
+    back: 'Wróć do kolejki połączeń', expired: 'lub wygasło', help: 'Centrum pomocy', start: 'Rozpocznij nowe połączenie',
+    about: 'O nas', terms: 'Regulamin', logout: 'Wyloguj się', available: 'Dostępny', unavailable: 'Niedostępny',
+  },
 } as const
-
-function pageLanguage(header: string | null) {
-  const value = header ?? ''
-  if (/^fr\b/i.test(value)) return 'fr'
-  if (/^es\b/i.test(value)) return 'es'
-  if (/^de\b/i.test(value)) return 'de'
-  return 'en'
-}
 
 export function callNotFound(request: Request, audience: 'staff' | 'client') {
   const pathLanguage = audience === 'client' ? languageFromPath(new URL(request.url).pathname) : ''
-  const lang = pathLanguage || pageLanguage(request.headers.get('Accept-Language'))
+  const lang = pathLanguage || pickLanguage((request.headers.get('Accept-Language') ?? '').split(','))
   const text = copy[lang as keyof typeof copy] ?? copy.en
   const staff = audience === 'staff'
   const helpPath = clientConfig.assistanceUrl[lang as keyof typeof clientConfig.assistanceUrl] ?? clientConfig.assistanceUrl.en

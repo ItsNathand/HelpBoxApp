@@ -6,7 +6,7 @@ import { callStatus, roomService } from '../../clients/backend/src/queue.ts'
 import { deleteExpiredDocuments, documents } from './documents.ts'
 import { boxApi } from './box.ts'
 import { createIntegrationWorker } from '../worker.ts'
-import { languageFromPath, stripLanguagePrefix } from '../../clients/webclient/src/language.ts'
+import { languageFromPath, pickLanguage, stripLanguagePrefix } from '../../clients/webclient/src/language.ts'
 import { createRoomCodec } from '../../clients/webclient/src/rooms.ts'
 import { roomPrefix, urls } from './config.ts'
 
@@ -110,12 +110,8 @@ export default {
     const logical = stripLanguagePrefix(url.pathname)
     const home = new URL(language ? '/' + language : '/', urls.client)
     if (!language && !url.search) {
-      const preferred = request.headers.get('Accept-Language') ?? ''
-      const redirectLanguage = /^fr\b/i.test(preferred) ? 'fr'
-        : /^es\b/i.test(preferred) ? 'es'
-        : /^de\b/i.test(preferred) ? 'de'
-        : /^pl\b/i.test(preferred) ? 'pl' : ''
-      if (redirectLanguage && (['/', '/about', '/terms', '/help'].includes(logical) || /^\/call(?:\/|$)/.test(logical))) {
+      const redirectLanguage = pickLanguage((request.headers.get('Accept-Language') ?? '').split(','))
+      if (redirectLanguage !== 'en' && (['/', '/about', '/terms', '/help'].includes(logical) || /^\/call(?:\/|$)/.test(logical))) {
         const target = logical === '/' ? '/' + redirectLanguage : '/' + redirectLanguage + logical
         return Response.redirect(new URL(target, urls.client).href, 302)
       }

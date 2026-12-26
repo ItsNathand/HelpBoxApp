@@ -1,7 +1,7 @@
 import Icon from './Icon.tsx'
 import { config } from './config.ts'
 import type { ReactNode } from 'react'
-import { t } from './labels.ts'
+import { locale, t } from './labels.ts'
 
 export default function StaffLogin({ children, onBack }: {
   children: ReactNode
@@ -13,7 +13,7 @@ export default function StaffLogin({ children, onBack }: {
     {children}
     <button className="desk-back" type="button" onClick={onBack}>
       {config.demoStaff
-        ? <><Icon name="Back" /> {navigator.language.startsWith('en') ? 'Back' : t.backToStaffEntry}</>
+        ? <><Icon name="Back" /> {locale === 'en' ? 'Back' : t.backToStaffEntry}</>
         : <>{t.backToStaffEntry} <Icon name="External link" /></>}
     </button>
   </section>

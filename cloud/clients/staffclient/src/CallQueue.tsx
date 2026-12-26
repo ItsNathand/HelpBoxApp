@@ -3,9 +3,9 @@ import Icon from '../../webclient/src/Icon.tsx'
 import { callTitle } from './call-title.ts'
 import { armPendingRing, pendingRingBlocked, startPendingRing, stopPendingRing, subscribePendingRing } from './pending-ring.ts'
 import { useEffect, useRef, useState } from 'react'
+import { tr } from './staff-text.ts'
 
 type WaitingCall = { room: string; joinedAt: number }
-const french = navigator.language.startsWith('fr')
 const pollMs = 250
 const leaveMs = 180
 
@@ -70,7 +70,7 @@ export default function CallQueue({ expired, disabled, answer, endedRoom, wentAw
       } catch {
         if (controller.signal.aborted) return
         // Keep the last queue on screen so a brief outage does not wipe waiting calls.
-        if (!callsRef.current) setError(french ? 'File indisponible. Nouvelle tentative…' : 'Queue unavailable. Retrying…')
+        if (!callsRef.current) setError(tr('Queue unavailable. Retrying…'))
       } finally {
         refreshing = false
       }
@@ -114,31 +114,31 @@ export default function CallQueue({ expired, disabled, answer, endedRoom, wentAw
   useEffect(() => {
     if (!calls?.length || answering) return
     const previous = document.title
-    document.title = french ? 'Appel en attente' : 'Incoming call'
+    document.title = tr('Incoming call')
     return () => { document.title = previous }
   }, [calls?.length, answering])
 
   if (error && !calls) return <p role="status">{error}</p>
-  if (!calls) return <p role="status">{french ? 'Chargement…' : 'Checking for calls…'}</p>
+  if (!calls) return <p role="status">{tr('Checking for calls…')}</p>
   const visible = [...calls, ...leaving.filter(call => !calls.some(item => item.room === call.room))]
   if (!visible.length) return <div className="desk-empty" role="status">
     <span><Icon name="Call complete" /></span>
-    <h2>{french ? 'Aucun appel en attente' : 'No calls waiting'}</h2>
-    <p>{french ? 'Les nouveaux appels apparaîtront ici automatiquement.' : 'New calls will appear here automatically.'}</p>
+    <h2>{tr('No calls waiting')}</h2>
+    <p>{tr('New calls will appear here automatically.')}</p>
   </div>
   return <>
-    <p className="desk-sr" role="status">{calls.length} {french ? 'en attente' : calls.length === 1 ? 'call waiting' : 'calls waiting'}</p>
+    <p className="desk-sr" role="status">{calls.length === 1 ? tr('1 call waiting') : tr('{n} calls waiting', calls.length)}</p>
     {ringBlocked ? <button type="button" className="desk-ring-unlock" onClick={() => armPendingRing()}>
-      {french ? 'Activer la sonnerie' : 'Play ringtone'}
-    </button> : <p className="desk-sr" role="status">{french ? 'Sonnerie en cours' : 'Ringing'}</p>}
+      {tr('Play ringtone')}
+    </button> : <p className="desk-sr" role="status">{tr('Ringing')}</p>}
     <ol className="waiting-calls">
       {visible.map(({ room, joinedAt }) => {
         const seconds = Math.max(0, Math.floor((now - joinedAt) / 1000))
         const gone = !calls.some(call => call.room === room)
-        const action = answering === room ? (french ? 'Connexion…' : 'Joining…') : french ? 'Répondre' : 'Answer'
+        const action = answering === room ? tr('Joining…') : tr('Answer')
         return <li key={room} data-leaving={gone || undefined}>
           <div><strong>{callTitle(room)}</strong>
-            <p className="queue-wait">{french ? 'En attente' : 'Waiting'} · {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</p>
+            <p className="queue-wait">{tr('Waiting')} · {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</p>
           </div>
           <button disabled={disabled || Boolean(answering) || gone} onClick={async () => {
             setAnswering(room)

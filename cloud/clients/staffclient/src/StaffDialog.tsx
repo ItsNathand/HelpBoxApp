@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
+import { tr } from './staff-text.ts'
 
 type Props = {
   kind: 'end' | 'signout' | 'share'
@@ -27,7 +28,7 @@ export default function StaffDialog({ kind, title, children, cancelLabel, confir
     {children && <div id={kind + '-description'}>{children}</div>}
     <div className="confirm-actions">
       <button type="button" autoFocus disabled={busy} onClick={cancel}>
-        {cancelLabel ?? (navigator.language.startsWith('fr') ? 'Annuler' : 'Cancel')}
+        {cancelLabel ?? tr('Cancel')}
       </button>
       <button type="button" disabled={busy || disabled} onClick={confirm}>{confirmLabel}</button>
     </div>

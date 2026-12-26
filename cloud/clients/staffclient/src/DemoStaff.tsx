@@ -10,9 +10,9 @@ import { useStaffStatus } from './use-staff-status.ts'
 import { useLoginGrace } from './login-grace.ts'
 import { armPendingRing, releasePendingRing } from './pending-ring.ts'
 import '../../../shared/demo/staff.css'
+import { tr } from './staff-text.ts'
 
 const Call = lazy(() => import('./Call.tsx'))
-const french = navigator.language.startsWith('fr')
 const savedTab = (): Tab => location.hash === '#ads' ? 'ads' : location.hash === '#staff' ? 'staff' : 'calls'
 function Logo({ goHome }: { goHome: () => void }) {
   return <a className="desk-logo" href="/" aria-label={t.backHome} onClick={event => {
@@ -33,11 +33,11 @@ function EndCallDialog({ controller }: { controller: SessionController }) {
       setEnding(false)
     }
   }
-  return <StaffDialog kind="end" title={french ? 'Raccrocher ?' : 'End this call?'}
+  return <StaffDialog kind="end" title={tr('End this call?')}
     cancelLabel={t.stayOnCall} cancel={controller.stayOnCall} confirm={end} busy={ending}
-    confirmLabel={ending ? (french ? 'Fermeture…' : 'Ending…') : french ? 'Raccrocher' : 'End call'}>
-    <p>{french ? 'Vous reviendrez à la file d’attente.' : 'You will return to the call queue.'}</p>
-    {failed && <p role="alert">{french ? 'Impossible de raccrocher. Réessayez.' : 'Couldn’t end the call. Try again.'}</p>}
+    confirmLabel={ending ? tr('Ending…') : tr('End call')}>
+    <p>{tr('You will return to the call queue.')}</p>
+    {failed && <p role="alert">{tr('Couldn’t end the call. Try again.')}</p>}
   </StaffDialog>
 }
 
@@ -89,7 +89,7 @@ export function StaffDesk({ expired, signOut }: { expired: () => void; signOut: 
   const controller = useSession('agent', undefined, expired)
   const { session, finish } = controller
   const { name, devices, available, saving, setAvailable, refresh } = useStaffStatus(Boolean(session), expired)
-  const status = available ? (french ? 'Disponible' : 'Available') : (french ? 'Indisponible' : 'Unavailable')
+  const status = available ? tr('Available') : tr('Unavailable')
   function goHome() {
     // Ending a call always returns to the queue, so only ask to end it.
     if (session) return controller.requestEnd()
@@ -111,20 +111,20 @@ export function StaffDesk({ expired, signOut }: { expired: () => void; signOut: 
         {available !== undefined && <button className="desk-switch" disabled={controller.busy || saving} role="switch" aria-checked={available}
           onClick={() => setAvailable(!available)}>{status}<i /></button>}
         {!session && superstaff && <DeskNav tab={tab} change={setTab} busy={controller.busy} />}
-        <button className="desk-logout" disabled={controller.busy} title={french ? 'Déconnexion' : 'Sign out'}
-          aria-label={french ? 'Déconnexion' : 'Sign out'} onClick={() => setConfirmSignOut(true)}><Glyph name="Log out" /></button>
+        <button className="desk-logout" disabled={controller.busy} title={tr('Sign out')}
+          aria-label={tr('Sign out')} onClick={() => setConfirmSignOut(true)}><Glyph name="Log out" /></button>
       </div>
     </header>
     {session ? <Suspense fallback={<p className="desk-loading" role="status">{t.connecting}</p>}>
       <Call autoStartMedia={mediaAccess === 'allowed'} session={session} role="agent" onFinish={finish} onRequestEnd={controller.requestEnd} onTokenRefresh={controller.refreshToken} />
-    </Suspense> : controller.resuming || (superstaff === undefined && tab !== 'calls') ? <p className="desk-loading" role="status">{controller.resuming ? t.connecting : french ? 'Chargement…' : 'Loading…'}</p>
+    </Suspense> : controller.resuming || (superstaff === undefined && tab !== 'calls') ? <p className="desk-loading" role="status">{controller.resuming ? t.connecting : tr('Loading…')}</p>
       : superstaff && tab !== 'calls' ? <Management key={tab} tab={tab} blocked={devices > 2} expired={expired} /> : <StaffQueue superstaff={Boolean(superstaff)} saving={saving} refreshStatus={refresh} available={available} setAvailable={setAvailable} controller={controller} expired={expired}
       mediaAccess={dismissed ? undefined : mediaAccess} dismissNotice={() => setDismissed(true)} />}
-    {confirmSignOut && <StaffDialog kind="signout" title={french ? 'Se déconnecter ?' : 'Sign out?'}
+    {confirmSignOut && <StaffDialog kind="signout" title={tr('Sign out?')}
       cancel={() => { setConfirmSignOut(false); setLogout('idle') }}
-      busy={logout === 'busy'} confirm={confirmLogout} confirmLabel={french ? 'Se déconnecter' : 'Sign out'}>
-      {session && <p>{french ? 'L’appel en cours sera terminé.' : 'This will end the current call.'}</p>}
-      {logout === 'failed' && <p role="alert">{french ? 'Déconnexion impossible. Réessayez.' : 'Could not sign out. Try again.'}</p>}
+      busy={logout === 'busy'} confirm={confirmLogout} confirmLabel={tr('Sign out')}>
+      {session && <p>{tr('This will end the current call.')}</p>}
+      {logout === 'failed' && <p role="alert">{tr('Could not sign out. Try again.')}</p>}
     </StaffDialog>}
     {session && !confirmSignOut && controller.leavePrompt && <EndCallDialog controller={controller} />}
   </main>
@@ -146,34 +146,32 @@ function StaffQueue({ controller, expired, mediaAccess, dismissNotice, available
   return <div className="desk-grid">
     <section id="queue" tabIndex={-1}>
       <div className="queue-heading">
-        <h1>{french ? 'Répondre aux appels' : 'Answer Calls'}</h1>
+        <h1>{tr('Answer Calls')}</h1>
       </div>
-      {available === undefined ? <p role="status">{french ? 'Chargement…' : 'Loading…'}</p> : !available ? <>
+      {available === undefined ? <p role="status">{tr('Loading…')}</p> : !available ? <>
         <div className="desk-away" data-superstaff={superstaff || undefined}>{superstaff && <Glyph name="Availability" />}
-          <h3>{french ? 'Appels en pause' : superstaff ? 'Calls paused' : 'Calls Paused'}</h3>
-          <p>{french ? 'Passez en mode disponible pour répondre aux appels.' : 'Set your status to available to join a call.'}</p>
-          <button disabled={saving} onClick={() => setAvailable(true)}>{superstaff && <Glyph name="Call" />}{french ? 'Passer en mode disponible' : 'Set available'}</button>
+          <h3>{superstaff ? tr('Calls paused') : tr('Calls Paused')}</h3>
+          <p>{tr('Set your status to available to join a call.')}</p>
+          <button disabled={saving} onClick={() => setAvailable(true)}>{superstaff && <Glyph name="Call" />}{tr('Set available')}</button>
         </div>
       </> : <>
         {mediaAccess === 'pending' && <div className="desk-inline-status" role="status" data-pending>
-          {french ? 'Autorisez la caméra et le micro dans votre navigateur pour les activer en appel.'
-            : 'Allow camera and microphone access in your browser to use both on calls.'}
+          {tr('Allow camera and microphone access in your browser to use both on calls.')}
         </div>}
         {mediaAccess === 'unavailable' && <div className="desk-inline-status" role="status">
-          {french ? 'Vérifiez les autorisations de la caméra et du micro. Vous pouvez toujours répondre.'
-            : 'Check camera and microphone permissions. You can still answer calls.'}
+          {tr('Check camera and microphone permissions. You can still answer calls.')}
           <button type="button" aria-label={t.close} onClick={dismissNotice}>×</button>
         </div>}
         {message && <div className="desk-inline-status" role="status" data-ended={message === t.callEndedTitle}>
           {message === t.callEndedTitle
-            ? callTitle(controller.endedRoom) + (french ? ' terminé.' : ' ended.')
+            ? tr('{n} ended.', callTitle(controller.endedRoom))
             : message}
           <button type="button" aria-label={t.close} onClick={controller.clearMessage}>×</button>
         </div>}
         {grace > 0 ? <div className="desk-empty">
           <span><Glyph name="Availability" /></span>
-          <h2 role="status">{french ? 'Préparez-vous' : 'Get ready'}</h2>
-          <p>{french ? `Les appels apparaîtront dans ${grace} s.` : `Calls will appear in ${grace} s.`}</p>
+          <h2 role="status">{tr('Get ready')}</h2>
+          <p>{tr('Calls will appear in {n} s.', grace)}</p>
         </div> : <CallQueue wentAway={refreshStatus} endedRoom={controller.endedRoom} expired={expired} disabled={busy} answer={controller.answer} />}
       </>}
     </section>

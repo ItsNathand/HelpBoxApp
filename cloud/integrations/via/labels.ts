@@ -15,5 +15,15 @@ export default {
     "waitingAd": "Poznaj VIA Rail",
     "showDocument": "Pokaż dokument do kamery",
     "generalAssistanceNote": "Znajdź odpowiedzi i wsparcie VIA Rail."
+  },
+  "es": {
+    "waitingAd": "Descubrir VIA Rail",
+    "showDocument": "Mostrar un documento a la cámara",
+    "generalAssistanceNote": "Encuentre respuestas y ayuda de VIA Rail."
+  },
+  "de": {
+    "waitingAd": "VIA Rail entdecken",
+    "showDocument": "Ein Dokument in die Kamera halten",
+    "generalAssistanceNote": "Antworten und Hilfe von VIA Rail."
   }
 } satisfies LabelOverrides

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { pickLanguage } from '../clients/webclient/src/language.ts'
 import { resolveLabels, translations } from '../clients/webclient/src/translations.ts'
 
 test('supported regional locales resolve consistently and unknown locales fall back to English', () => {
@@ -18,4 +19,11 @@ test('integration overrides inherit missing core labels and prefer localized ove
   assert.equal(resolveLabels('de-DE', overrides).labels.waitingAd, 'Integration advertisement')
   assert.equal(resolveLabels('es-ES', overrides).labels.waitingAd, 'Integration advertisement')
   assert.equal(resolveLabels('es-ES', { es: { waitingAd: 'Anuncio local' } }).labels.waitingAd, 'Anuncio local')
+})
+
+test('the first supported browser language wins', () => {
+  for (const [tags, expected] of [
+    ['it-IT,it;q=0.9,fr;q=0.8', 'fr'], ['en-US,en;q=0.9,fr;q=0.8', 'en'], ['PL', 'pl'], ['de-CH, en;q=0.5', 'de'], ['ja', 'en'], ['', 'en'],
+  ]) assert.equal(pickLanguage(tags.split(',')), expected)
+  assert.equal(pickLanguage(['pl', 'es'], ['en', 'fr', 'de', 'es']), 'es')
 })

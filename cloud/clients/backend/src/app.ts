@@ -5,6 +5,7 @@ import { bodyLimit } from 'hono/body-limit'
 import { cors } from 'hono/cors'
 import { agentLeft, callStatus, demoRoomOptions, roomService, roomStillWaiting, waitingCalls, waitingClient } from './queue.ts'
 import { AccessToken, DataPacket_Kind, RoomConfiguration } from 'livekit-server-sdk'
+import { pickLanguage } from '../../webclient/src/language.ts'
 import { answeredTopic, createRoomCodec } from '../../webclient/src/rooms.ts'
 import { acceptInvitation, checkSupabaseConnection, deviceOf, languages, revokeStaffSession, saveLanguage, updateStaff, verifySupabaseAccessToken } from './supabase.ts'
 
@@ -124,9 +125,9 @@ export function createTokenApp(roomPrefix: string | string[], staff?: StaffPolic
       }
       if (login) setCookie(c, sessionCookie, token, sessionOptions)
       // Accounts created in the Supabase dashboard start without a preferred language.
-      const spoken = c.req.header('Accept-Language')?.slice(0, 2).toLowerCase()
+      const spoken = c.req.header('Accept-Language')
       if (login && !agent.language && spoken) {
-        await saveLanguage(c.env, agent.id, languages.includes(spoken) ? spoken : 'en').catch(() => false)
+        await saveLanguage(c.env, agent.id, pickLanguage(spoken.split(','), languages)).catch(() => false)
       }
       if (agent.superstaff) {
         // Signing in again on the same browser replaces its earlier sign-in.

@@ -23,6 +23,8 @@ export const clientConfig = {
     en: { generalAssistanceNote: 'SNCF Connect support' },
     fr: { generalAssistanceNote: 'Assistance SNCF Connect' },
     pl: { generalAssistanceNote: 'Pomoc SNCF Connect' },
+    es: { generalAssistanceNote: 'Ayuda de SNCF Connect' },
+    de: { generalAssistanceNote: 'Hilfe von SNCF Connect' },
   },
 } satisfies Partial<AppConfig>
 

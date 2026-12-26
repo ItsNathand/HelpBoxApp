@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { locale } from '../../webclient/src/labels.ts'
+import { tr } from './staff-text.ts'
 
 const paths = {
   "Call": "M3 11a9 9 0 0 1 18 0v5a4 4 0 0 1-4 4h-4 M3 11h3q1 0 1 1v4q0 1-1 1H5q-2 0-2-2z M21 11h-3q-1 0-1 1v4q0 1 1 1h2",
@@ -19,11 +21,10 @@ export function Glyph({ name }: { name: IconName }) {
     strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]} /></svg>
 }
 
-const fr = navigator.language.startsWith('fr')
 const tabs = {
-  calls: fr ? 'Répondre aux appels' : 'Answer Calls',
-  ads: fr ? 'Publicités' : 'Manage Ads',
-  staff: fr ? 'Personnel' : 'Manage Staff',
+  calls: tr('Answer Calls'),
+  ads: tr('Manage Ads'),
+  staff: tr('Manage Staff'),
 }
 export type Tab = keyof typeof tabs
 export function DeskNav({ tab, change, busy }: {
@@ -68,9 +69,8 @@ export function DeskNav({ tab, change, busy }: {
 
 type Item = { id: string; name: string; email?: string; self?: boolean; pending?: boolean; language?: string }
 type Action = { item: Item; remove?: boolean }
-const copy = (en: string, french: string) => fr ? french : en
 const languages = { en: 'English', fr: 'Français', de: 'Deutsch', es: 'Español' }
-const ownLanguage = Object.keys(languages).find(l => navigator.language.startsWith(l)) || 'en'
+const ownLanguage = locale in languages ? locale : 'en'
 
 function Editor({ action, staff, close, save }: {
   action: Action
@@ -90,65 +90,65 @@ function Editor({ action, staff, close, save }: {
   }, [])
   useEffect(() => () => { if (preview.startsWith('blob:')) URL.revokeObjectURL(preview) }, [preview])
   const title = remove
-    ? staff ? copy('Remove staff access?', 'Retirer l’accès ?') : copy('Remove this ad?', 'Retirer cette publicité ?')
-    : staff ? item.id ? copy('Edit staff member', 'Modifier le membre') : copy('Send an email invite', 'Envoyer une invitation par e-mail')
-      : item.id ? copy('Edit ad', 'Modifier la publicité') : copy('Upload ad', 'Importer une publicité')
+    ? staff ? tr('Remove staff access?') : tr('Remove this ad?')
+    : staff ? item.id ? tr('Edit staff member') : tr('Send an email invite')
+      : item.id ? tr('Edit ad') : tr('Upload ad')
   return <dialog className="manager-dialog" ref={dialog} aria-labelledby="editor-title"
     onCancel={e => { e.preventDefault(); if (!busy) close() }}>
     <form onSubmit={async e => {
       e.preventDefault()
       const data = new FormData(e.currentTarget)
       const file = data.get('file')
-      if (file instanceof File && file.size > 5242880) return report(copy('Choose an image under 5 MB.', 'Choisissez une image de moins de 5 Mo.'))
+      if (file instanceof File && file.size > 5242880) return report(tr('Choose an image under 5 MB.'))
       setBusy(true)
       report(await save(data))
       setBusy(false)
     }}>
       <h2 id="editor-title">{title}</h2>
       {remove ? <p><strong>{item.name}</strong> {staff
-        ? copy('will lose access to the staff desk. Their account and call history will be kept.', 'perdra l’accès au tableau de bord. Son compte et son historique seront conservés.')
-        : copy('will no longer appear while callers wait.', 'ne sera plus visible pendant l’attente.')}</p> : <>
+        ? tr('will lose access to the staff desk. Their account and call history will be kept.')
+        : tr('will no longer appear while callers wait.')}</p> : <>
         {staff && item.id && <p>{item.email}</p>}
-        {staff && !item.id && <label>{copy('Email address','Adresse e-mail')}
+        {staff && !item.id && <label>{tr('Email address')}
             <input type="email" name="email" autoComplete="off" autoCapitalize="none" maxLength={254} required /></label>}
-        <label>{staff ? copy('Display name','Nom affiché') : copy('Ad description','Description de la publicité')}
+        <label>{staff ? tr('Display name') : tr('Ad description')}
           <input required name="name" pattern=".*\S.*" maxLength={staff ? 80 : 100} defaultValue={item.name} /></label>
-        {staff && <label>{copy('Agent language','Langue de l’agent')}
+        {staff && <label>{tr('Agent language')}
           <select name="language" defaultValue={item.language || ownLanguage}>
             {Object.entries(languages).map(([code, name]) => <option key={code} value={code} lang={code}>{name}</option>)}
           </select></label>}
-        {!staff && <label>{copy('Image','Image')}
-          {preview && <img alt={copy('Ad preview','Aperçu de la publicité')} src={preview} />}
+        {!staff && <label>{tr('Image')}
+          {preview && <img alt={tr('Ad preview')} src={preview} />}
           <input type="file" name="file" accept="image/png,image/jpeg,image/webp" required={!item.id}
             onChange={e => {
               const file = e.target.files?.[0]
               show(file && file.size <= 5242880 ? URL.createObjectURL(file) : item.id)
               report('')
             }} />
-          <small>PNG, JPEG, WebP · {copy('Up to 5 MB', '5 Mo maximum')}</small></label>}
+          <small>PNG, JPEG, WebP · {tr('Up to 5 MB')}</small></label>}
       </>}
       {problem && <p role="alert">{problem}</p>}
       <div className="manage-actions">
-        <button type="button" disabled={busy} onClick={close}>{copy('Cancel','Annuler')}</button>
+        <button type="button" disabled={busy} onClick={close}>{tr('Cancel')}</button>
         <button type="submit" className={remove ? 'danger' : 'primary'} disabled={busy}>
-          {busy ? copy('Saving…','Enregistrement…') : remove ? copy('Remove','Retirer') : copy('Save','Enregistrer')}</button>
+          {busy ? tr('Saving…') : remove ? tr('Remove') : tr('Save')}</button>
       </div>
     </form>
   </dialog>
 }
 
 const refusals: Record<string, string> = {
-  'too-many-devices': copy('Looks like more than two devices are connected. Please log out from at least one device.', 'Plus de deux appareils semblent connectés. Déconnectez au moins un appareil.'),
-  'email-not-set-up': copy('Supabase is not set up to email this address yet. Set up an email service in Supabase first.', 'Supabase ne peut pas encore écrire à cette adresse. Configurez un service d’e-mail dans Supabase.'),
-  'email-limit': copy('Too many emails were sent. Try again later.', 'Trop d’e-mails envoyés. Réessayez plus tard.'),
-  'email-failed': copy('The invitation could not be sent. Please try again.', 'L’invitation n’a pas pu être envoyée. Réessayez.'),
-  'already-staff': copy('This person is already a staff member.', 'Cette personne fait déjà partie du personnel.'),
-  'unconfirmed': copy('This email has an unconfirmed account. Confirm or delete it in Supabase first.', 'Cet e-mail a un compte non confirmé. Confirmez-le ou supprimez-le d’abord dans Supabase.'),
-  'invalid-email': copy('Enter a valid email address.', 'Saisissez une adresse e-mail valide.'),
+  'too-many-devices': tr('Looks like more than two devices are connected. Please log out from at least one device.'),
+  'email-not-set-up': tr('Supabase is not set up to email this address yet. Set up an email service in Supabase first.'),
+  'email-limit': tr('Too many emails were sent. Try again later.'),
+  'email-failed': tr('The invitation could not be sent. Please try again.'),
+  'already-staff': tr('This person is already a staff member.'),
+  'unconfirmed': tr('This email has an unconfirmed account. Confirm or delete it in Supabase first.'),
+  'invalid-email': tr('Enter a valid email address.'),
 }
 
-const tooMany = copy('Looks like more than two devices are connected', 'Plus de deux appareils semblent connectés')
-const logOutOne = copy('Please log out from at least one device.', 'Déconnectez au moins un appareil.')
+const tooMany = tr('Looks like more than two devices are connected')
+const logOutOne = tr('Please log out from at least one device.')
 
 type Props = { tab: 'staff' | 'ads'; expired: () => void }
 // The server refuses these pages too. Leaving the blocked state loads a fresh list.
@@ -168,7 +168,7 @@ function ManagementList({ tab, expired }: Props) {
   const [action, edit] = useState<Action>()
   const [failed, setFailed] = useState(false)
   const [revision, refresh] = useState(0)
-  const failure = copy('Could not save changes. Please try again.', 'Enregistrement impossible. Réessayez.')
+  const failure = tr('Could not save changes. Please try again.')
   useEffect(() => {
     const controller = new AbortController()
     setFailed(false)
@@ -199,26 +199,26 @@ function ManagementList({ tab, expired }: Props) {
       return ''
     } catch { return failure }
   }
-  const add = staff ? copy('Add staff member','Ajouter un membre') : copy('Upload ad','Importer une publicité')
+  const add = staff ? tr('Add staff member') : tr('Upload ad')
   return <section className="management">
     <div className="manage-title"><h1>{tabs[tab]}</h1>
       <button className="primary" onClick={() => edit({ item: { id: '', name: '' } })}>
         <Glyph name={staff ? 'Add staff' : 'Upload'} />{add}</button></div>
-    {failed ? <div role="alert">{copy('Could not load this list.', 'Chargement impossible.')}
-      <button onClick={() => refresh(n => n + 1)}>{copy('Retry','Réessayer')}</button></div>
-      : !items ? <p role="status">{copy('Loading…','Chargement…')}</p>
+    {failed ? <div role="alert">{tr('Could not load this list.')}
+      <button onClick={() => refresh(n => n + 1)}>{tr('Retry')}</button></div>
+      : !items ? <p role="status">{tr('Loading…')}</p>
       : !items.length ? <div className="manage-empty" role="status">
         <Glyph name={staff ? 'Staff' : 'Campaign'} />
-        {staff ? copy('No staff members','Aucun membre') : copy('No ads in rotation','Aucune publicité en rotation')}</div>
-      : <ul className={tab} aria-label={staff ? copy('Current staff','Équipe') : copy('Current ads','Publicités en cours')}>{items.map(item => <li key={item.id}>
+        {staff ? tr('No staff members') : tr('No ads in rotation')}</div>
+      : <ul className={tab} aria-label={staff ? tr('Current staff') : tr('Current ads')}>{items.map(item => <li key={item.id}>
         {staff ? <span aria-hidden="true">{item.name[0]?.toUpperCase()}</span> : <img alt="" src={item.id} />}
         <div className="manage-name"><strong>{item.name}</strong>
           {staff && item.email !== item.name && <small>{item.email}</small>}
-          {item.pending && <small>{copy('Invitation not accepted yet','Invitation pas encore acceptée')}</small>}</div>
+          {item.pending && <small>{tr('Invitation not accepted yet')}</small>}</div>
         {item.self ? <b>SuperStaff</b> : <div className="manage-actions">
-          <button onClick={() => edit({ item })} aria-label={copy('Edit ','Modifier ') + item.name}><Glyph name="Edit" />{copy('Edit','Modifier')}</button>
-          <button className="remove" onClick={() => edit({ item, remove: true })} aria-label={copy('Remove ','Retirer ') + item.name}>
-            <Glyph name="Remove" />{copy('Remove','Retirer')}</button>
+          <button onClick={() => edit({ item })} aria-label={tr('Edit') + ' ' + item.name}><Glyph name="Edit" />{tr('Edit')}</button>
+          <button className="remove" onClick={() => edit({ item, remove: true })} aria-label={tr('Remove') + ' ' + item.name}>
+            <Glyph name="Remove" />{tr('Remove')}</button>
         </div>}
       </li>)}</ul>}
     {action && <Editor action={action} staff={staff} close={() => edit(undefined)} save={save} />}

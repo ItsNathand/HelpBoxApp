@@ -15,6 +15,11 @@ export function withLanguagePrefix(path: string, language = languageFromPath()) 
   return logical === '/' ? '/' + language : '/' + language + logical
 }
 
+// People list their languages in order. Use the first one the app is written in.
+export function pickLanguage(tags: readonly string[], supported = ['en', 'fr', 'es', 'de', 'pl']) {
+  return tags.map(tag => tag.trim().toLowerCase().split(/[-;]/)[0]).find(code => supported.includes(code)) ?? 'en'
+}
+
 export function preferredLanguage() {
-  return languageFromPath() || navigator.language
+  return languageFromPath() || pickLanguage(navigator.languages ?? [navigator.language])
 }

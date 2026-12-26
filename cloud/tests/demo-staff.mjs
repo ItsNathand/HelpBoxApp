@@ -644,3 +644,60 @@ test('an agent can request a password reset from the sign-in page', async () => 
     await page.getByRole('button', { name: 'Sign in' }).waitFor()
   } finally { await browser.close() }
 })
+
+test('the staff desk follows the browser language on every page', async () => {
+  const dist = new URL('../integrations/demo/dist/staff/', import.meta.url)
+  const room = 'helpbox-demo-' + crypto.randomUUID()
+  const browser = await chromium.launch()
+  try {
+    await Promise.all([
+      [['de-DE'], 'de', 'Anrufe annehmen', 'Annehmen', 'Werbung', 'Personal', 'Mitglied hinzufügen'],
+      [['es-ES'], 'es', 'Atender llamadas', 'Atender', 'Anuncios', 'Personal', 'Añadir miembro'],
+      [['pl-PL'], 'pl', 'Odbieranie połączeń', 'Odbierz', 'Reklamy', 'Personel', 'Dodaj pracownika'],
+      // Italian is not available, so the next language in the browser's list is used.
+      [['it-IT', 'fr-FR'], 'fr', 'Répondre aux appels', 'Répondre', 'Publicités', 'Personnel', 'Ajouter un membre'],
+    ].map(async ([languages, code, calls, answer, ads, staff, add]) => {
+      const page = await browser.newPage({ locale: languages[0], viewport: { width: 1280, height: 840 } })
+      page.setDefaultTimeout(9000)
+      await page.addInitScript(list => Object.defineProperty(navigator, 'languages', { get: () => list }), languages)
+      let away = true
+      await page.route('**/*', route => {
+        const { pathname } = new URL(route.request().url())
+        if (pathname === '/staff-session') {
+          if (route.request().method() === 'PUT') away = false
+          return route.fulfill({ status: 204, headers: { 'X-Staff-Away': away ? '1' : '0', 'X-Staff-Name': 'Zoe' } })
+        }
+        if (pathname === '/manage') return route.fulfill({ json: { superstaff: true } })
+        if (pathname.startsWith('/manage/')) return route.fulfill({ json: [{ id: '/assets/helpbox-logo.png', name: 'Zoe', email: 'zoe@example.com', pending: true }] })
+        if (pathname === '/calls') return route.fulfill({ json: { calls: [{ room, joinedAt: Date.now() }] } })
+        return route.fulfill({ path: fileURLToPath(new URL(pathname.startsWith('/assets/') ? pathname.slice(1) : 'index.html', dist)) })
+      })
+      await page.goto('https://staff.demo.helpbox.live/')
+      await page.getByRole('heading', { name: calls, exact: true }).waitFor()
+      assert.equal(await page.locator('html').getAttribute('lang'), code)
+      const screens = []
+      const read = async name => {
+        screens.push(await page.locator('.staff-desk').innerText())
+        // The selected tab's pill follows a resize one frame later.
+        await page.waitForFunction(() => document.documentElement.scrollWidth <= innerWidth)
+        if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/lang-${code}-${name}.png` })
+      }
+      await page.locator('.desk-away').waitFor()
+      await read('paused')
+      await page.locator('.desk-away button').click()
+      await page.locator('.waiting-calls button').getByText(answer, { exact: true }).waitFor()
+      await read('queue')
+      await page.getByRole('button', { name: ads, exact: true }).click()
+      await page.locator('.management li').waitFor()
+      await read('ads')
+      await page.getByRole('button', { name: staff, exact: true }).click()
+      await page.getByRole('button', { name: add, exact: true }).click()
+      await page.locator('.manager-dialog').waitFor()
+      await read('staff')
+      await page.setViewportSize({ width: 360, height: 740 })
+      await read('phone')
+      assert.doesNotMatch(screens.join(' '), /\b(Answer|Manage|Available|Unavailable|Calls?|Waiting|Edit|Remove|Save|Cancel|Email|Language|Invitation not|Upload)\b/)
+      await page.close()
+    }))
+  } finally { await browser.close() }
+})
