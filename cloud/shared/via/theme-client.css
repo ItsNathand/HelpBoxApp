@@ -2,31 +2,33 @@
 
 :root {
   color: #24231f;
-  background: #faf7e9;
   --navy: #24231f;
   --accent: #62521a;
   --muted: #625a42;
   --border: #e6dbad;
-  --panel: linear-gradient(110deg, #fff, #fffbec);
+  --panel: #fff;
   --primary: linear-gradient(140deg, #ffdb42, #f8bd16);
-  --tile: #fff2c2;
-  --integration-divider: #625a42;
-  --integration-handset-color: #24231f;
-  --integration-primary: linear-gradient(140deg, #ffdb42, #f8bd16);
+  --tile: #fff;
+  --control-surface: #fbf8ec;
+  --integration-logo-height: 32px;
+  --integration-primary: var(--primary);
   --integration-primary-text: #24231f;
-  --integration-action-shadow: 0 8px 24px #a8871626;
-  --integration-action-hover-shadow: 0 12px 28px #a8871633;
-  --integration-status-bg: #fff5cd;
-  --integration-badge-bg: #fffbec;
+  --integration-intro: #62521a;
+  --integration-divider: #24231f;
+  --integration-handset-color: #24231f;
+  --integration-text: #24231f;
+  --integration-note: #625a42;
+  --integration-control-icon: #62521a;
+  --integration-control-label: #24231f;
+  --integration-file-bg: #fff2c2;
+  --integration-help-end: #fbf8ec;
+  --integration-status-bg: #fff2c2;
   --integration-badge-color: #62521a;
-  --integration-online: #168824;
-  --integration-online-dot: #11781d;
+  --integration-spinner: #fff2c2;
+  --integration-unavailable: #62521a;
   --integration-active-bg: #ffdb42;
   --integration-active-text: #24231f;
   --integration-waiting-bg: #fff3bb;
   --integration-waiting-link: #24231f;
   --integration-sweep: linear-gradient(110deg, #f8bd16 12%, #ffdb42 46%, #fff2c2 68%, #fffbec 82%, #fff0 100%);
 }
-
-.integration-logo { height: 32px; }
-.camera-preview .camera-toggle[data-lk-enabled='false'] { color: var(--navy); }

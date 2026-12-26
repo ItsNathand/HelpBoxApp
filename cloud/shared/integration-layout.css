@@ -22,9 +22,8 @@
 .home-call-action { padding-inline-start: 29px; color: var(--integration-primary-text, #fff); }
 .home-handset {
   display: block;
-  background-color: var(--integration-handset-color, #fff);
-  -webkit-mask: url('/assets/handset.svg') no-repeat center / contain;
-  mask: url('/assets/handset.svg') no-repeat center / contain;
+  background: var(--integration-handset, var(--integration-handset-color, #fff));
+  mask: var(--integration-handset-mask, url('/assets/handset.svg') no-repeat center / contain);
 }
 .client-call-status { background: var(--integration-status-bg, #eee8ff); }
 .call-badge {
@@ -42,8 +41,12 @@
   --staff-card-bg: #fff;
   --staff-primary: #244fc9;
   --staff-primary-hover: #193da7;
-  --staff-action-bg: var(--staff-primary);
-  --staff-action-hover: var(--staff-primary-hover);
+  --staff-action-bg: #2145e6;
+  --staff-action-hover: #203fd6;
+  --staff-text: #17263e;
+  --staff-muted: #52617a;
+  --staff-input-bg: #edf1ff;
+  --staff-input-border: #91a7e6;
   --staff-primary-text: #fff;
 }
 .desk-login {
@@ -81,7 +84,6 @@
   box-shadow: 0 6px 26px #1d335f18;
 }
 .staff-entry h1 { color: var(--navy, #17263e); font-size: clamp(30px,4vw,40px); line-height: 1.2; letter-spacing: -.026em; }
-.staff-entry p { margin: 16px 0 0; color: var(--muted, #52647a); font-size: 17px; }
 .staff-entry button {
   width: 100%;
   min-height: 52px;
@@ -116,7 +118,6 @@
   box-shadow: 0 6px 26px #1d335f18;
 }
 .desk-login-card h1 { font-size: 34px; line-height: 41px; letter-spacing: normal; }
-.desk-login-card > p { margin: 10px 0 clamp(32px,10.6dvh,89px); line-height: 20px; color: var(--muted, #52647a); }
 .desk-login-card form { gap: 0; }
 .desk-login-card label { gap: 10px; font-size: 15px; line-height: 19px; color: inherit; }
 .desk-login-card label + label { margin-top: 25px; }
@@ -163,7 +164,6 @@
 }
 .desk-login-card .staff-auth-sent { margin: 0 0 24px; text-align: center; line-height: 24px; }
 .desk-login-card .staff-auth-submit:hover:not(:disabled, :active) { background: var(--staff-action-hover); }
-.desk-login-card .staff-auth-submit span { margin-left: 8px; font-size: 20px; font-weight: 400; }
 .staff-auth-page {
   display: grid;
   place-items: center;
@@ -202,7 +202,6 @@
 @media (max-width: 540px) {
   .desk-login { row-gap: 20px; }
   .desk-login-card { padding-top: 28px; }
-  .desk-login-card > p { margin-bottom: 30px; }
 }
 .client-call-screen .controls > button[data-lk-enabled='true'] {
   background: var(--integration-active-bg, var(--navy));
@@ -489,13 +488,13 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.desk-login[data-demo=true] {
+.desk-login {
   grid-template-rows: 112px 1fr;
   row-gap: 0;
   padding-bottom: 0;
-  color: #17263e;
+  color: var(--staff-text);
 }
-.desk-login[data-demo=true] section {
+.desk-login section {
   place-self: center;
   width: min(416px,100% - 40px);
   grid-template-columns: minmax(0,1fr);
@@ -506,34 +505,34 @@
   background: none;
   box-shadow: none;
 }
-.desk-login[data-demo=true] h1 {
+.desk-login h1 {
   margin: 0;
   text-align: center;
   color: inherit;
   font-size: 32px;
   margin-bottom: 33px;
 }
-.desk-login[data-demo=true] .desk-login-card { margin-block: 0 30px; }
-.desk-login[data-demo=true] label { gap: 7px; }
-.desk-login[data-demo=true] label + label { margin-top: 24px; }
-.desk-login[data-demo=true] input { min-height: 52px; }
-.desk-login[data-demo=true] .staff-auth-error { min-height: 24px; padding: 2px 0; }
-.desk-login[data-demo=true] input:not([aria-invalid=true]) { background: #edf1ff; border-color: #91a7e6; }
-.desk-login[data-demo=true] input::placeholder { color: #52617a; }
-.desk-login[data-demo=true] .staff-auth-label { font-weight: 600; }
-.staff-entry[data-demo=true] section { gap: 40px; margin-block: 0 56px; }
-.staff-entry[data-demo=true] h1 { font-size: 40px; margin: 0; letter-spacing: normal; }
-.staff-entry[data-demo=true] :is(button,.desk-support) {
+.desk-login .desk-login-card { margin-block: 0 30px; }
+.desk-login label { gap: 7px; }
+.desk-login label + label { margin-top: 24px; }
+.desk-login input { min-height: 52px; }
+.desk-login .staff-auth-error { min-height: 24px; padding: 2px 0; }
+.desk-login input:not([aria-invalid=true]) { background: var(--staff-input-bg); border-color: var(--staff-input-border); }
+.desk-login input::placeholder { color: var(--staff-muted); }
+.desk-login .staff-auth-label { font-weight: 600; }
+.staff-entry section { gap: 40px; margin-block: 0 56px; }
+.staff-entry h1 { font-size: 40px; margin: 0; letter-spacing: normal; }
+.staff-entry :is(button,.desk-support) {
   min-height: 64px;
   justify-content: center;
   gap: 10px;
   border-radius: 16px;
   font-size: 17px;
 }
-.staff-entry[data-demo=true] .desk-support {
+.staff-entry .desk-support {
   margin: 0 0 16px;
 }
-.desk-login[data-demo=true] .desk-back {
+.desk-login .desk-back {
   justify-content: center;
   gap: 8px;
   padding: 0;
@@ -541,7 +540,7 @@
   font-size: 17px;
   font-weight: 400;
 }
-.desk-login[data-demo=true] .staff-auth-submit { min-height: 52px; border-radius: 15px; }
+.desk-login .staff-auth-submit { min-height: 52px; border-radius: 15px; }
 .staff-desk { display: grid; grid-template: auto 1fr / minmax(0, 1fr); padding-bottom: 0; }
 .staff-desk .desk-grid, .staff-desk .desk-call {
   align-self: center;
@@ -978,13 +977,21 @@
   border-radius: 13px;
   color: inherit;
 }
-.staff-entry[data-demo=true] button, .desk-login[data-demo=true] .staff-auth-submit,
+.staff-entry button, .desk-login .staff-auth-submit {
+  background: var(--staff-action-bg);
+  color: var(--staff-primary-text);
+  box-shadow: var(--small-primary-shadow);
+}
 .staff-desk .waiting-calls button, .staff-desk .desk-away button {
   background: #2145e6;
   color: white;
   box-shadow: var(--small-primary-shadow);
 }
-.staff-entry[data-demo=true] .desk-support, .desk-login[data-demo=true] .desk-back,
+.staff-entry .desk-support, .desk-login .desk-back {
+  border: 0;
+  background: var(--control-surface, #f4f6fb);
+  box-shadow: var(--small-control-shadow);
+}
 .staff-desk .desk-file,
 .staff-desk .desk-docs button:not(.doc-title), .staff-desk .doc-reader button,
 .staff-desk .desk-devices span {
@@ -993,7 +1000,7 @@
   color: #17263e;
   box-shadow: var(--small-control-shadow);
 }
-.desk-login[data-demo=true] .desk-back {
+.desk-login .desk-back {
   width: 100%;
   min-height: 52px;
   margin-inline: auto;
@@ -1061,12 +1068,12 @@
 .staff-desk .desk-inline-status[data-ended=true] { color: #087553; background: #e2f5ec; }
 .staff-desk .desk-inline-status button { width: 36px; height: 36px; font-size: 24px; }
 
-.staff-desk, .desk-login[data-demo=true], .missing-staff { background: #fff; }
-.staff-desk header, .desk-login[data-demo=true] header, .missing-staff header { border-bottom: none; }
-.desk-login[data-demo=true] .brand { color: #17263e; }
-.desk-login[data-demo=true] .brand-divider { background: #17263e; }
-.desk-login[data-demo=true] :is(.desk-back, .desk-support) { color: #52617a; }
-.staff-entry[data-demo=true] section button { font-weight: 600; }
+.staff-desk, .desk-login, .missing-staff { background: #fff; }
+.staff-desk header, .desk-login header, .missing-staff header { border-bottom: none; }
+.desk-login .brand { color: var(--staff-text); }
+.desk-login .brand-divider { background: var(--staff-text); }
+.desk-login :is(.desk-back, .desk-support) { color: var(--staff-muted); }
+.staff-entry section button { font-weight: 600; }
 .missing-staff main > svg { color: #2145e6; }
 .missing-staff main { margin-block: 34px 130px; }
 .missing-staff h1 { font-size: 32px; }
@@ -1223,9 +1230,9 @@
 @media (hover: hover) {
   .staff-desk button:enabled:hover:not(:active, .desk-devices, header button),
   .staff-desk .desk-devices:enabled:hover:not(:active) span,
-  .desk-login[data-demo=true] section :is(button:enabled, a):hover:not(:active) { filter: brightness(.97); }
-  .desk-login[data-demo=true] .staff-auth-submit:enabled:hover:not(:active),
-  .staff-entry[data-demo=true] section button:enabled:hover:not(:active) { background: #203fd6; }
+  .desk-login section :is(button:enabled, a):hover:not(:active) { filter: brightness(.97); }
+  .desk-login .staff-auth-submit:enabled:hover:not(:active),
+  .staff-entry section button:enabled:hover:not(:active) { background: var(--staff-action-hover); }
 }
 
 .app :is(.home-call-action, .assistance-action, .standalone-leave,
@@ -1250,7 +1257,7 @@
 .app .attachments label:active:has(input:enabled),
 .camera-panel .camera-preview:has(.toggle-media:enabled:active),
 .call-missing main a:active,
-.desk-login[data-demo=true] section :is(button:enabled, a):active,
+.desk-login section :is(button:enabled, a):active,
 .missing-staff .desk-logout:enabled:active,
 .staff-desk :is(.desk-logout, .management button, .waiting-calls button, .desk-away button, .desk-end, .desk-file,
                 .desk-docs button:not(.doc-title), .doc-reader button, .video-fullscreen):enabled:active,
@@ -1521,3 +1528,89 @@
   .demo-info { min-width: 0; }
   .demo-info a { white-space: normal; }
 }
+
+/* One look for every brand. A brand's theme file only sets colors and its logo. */
+:root {
+  --icon-depth: 2px 3px 8px #50618b26;
+  --raised: var(--control-shadow);
+  --integration-action-shadow: var(--primary-shadow);
+  --integration-action-hover-shadow: var(--primary-shadow);
+  --integration-preview-shadow: var(--media-shadow);
+}
+.integration-logo { height: var(--integration-logo-height, 28px); }
+.assistance-action, .missing-client .missing-help {
+  background: var(--control-surface);
+  box-shadow: var(--large-control-shadow);
+}
+.assistance-title, .missing-client .missing-help { color: var(--integration-text, #162340); }
+.assistance-note, .missing-help small { color: var(--integration-note, #536581); font-weight: 500; }
+.assistance-arrow, .missing-help span:last-child { color: var(--integration-note, #536581); }
+.assistance-icon, .missing-help span:first-child {
+  box-shadow: var(--icon-depth);
+}
+.missing-client .missing-start { box-shadow: var(--integration-action-shadow); }
+.camera-panel :is(.combined-attachment, .switch-camera) { background: #fff; }
+.standalone-leave { background: #fff0f2; }
+.camera-preview .toggle-media:disabled { opacity: 1; }
+.waiting-ad-slide { object-fit: contain; }
+.waiting-ad-toggle { display: none; }
+
+.client-call-status { padding-inline-end: 18px; border-radius: 15px; }
+.camera-panel {
+  border-radius: 15px;
+  box-shadow: inset 0 3px 10px rgb(38 57 97 / 9%);
+}
+.camera-panel .camera-preview[data-camera-enabled="true"] { background: #152139; }
+.camera-panel :is(.combined-attachment, .switch-camera:enabled) { color: var(--integration-text, #162340); }
+.switch-camera { padding-inline-start: clamp(9px, 5vw, 21px); }
+
+.demo-connecting {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  margin: auto;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 500;
+}
+.demo-connecting::before {
+  content: '';
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--integration-spinner, #e1e7ff);
+  border-top-color: var(--accent, #2145e6);
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .demo-connecting::before { animation: demo-spin 750ms linear infinite; }
+  .screen-start .demo-connecting { animation: demo-fade var(--motion-control) ease-out both; }
+  .client-call-screen, .call-ended { animation: demo-fade var(--motion-panel) ease-out; }
+  .client-call-screen:not(.call-live) .call-media, .client-call-screen .status-copy,
+  .client-call-screen .remote-video, .client-call-screen .camera-panel {
+    animation-duration: var(--motion-page);
+    animation-timing-function: var(--motion-ease);
+  }
+}
+@keyframes demo-spin { to { transform: rotate(1turn); } }
+@keyframes demo-fade { from { opacity: 0; } }
+.camera-panel .switch-camera:disabled,
+.camera-panel .switch-camera:disabled svg { color: #737d90; }
+.waiting-promo figcaption { font-size: 12px; }
+
+.unavailable-icon, .missing-client main > svg { color: var(--integration-unavailable, #0003ed); stroke-width: 1.34; }
+
+@media (hover: hover) {
+  .app .call-action:enabled:hover { transform: none; }
+  .app :is(.call-action:enabled, .assistance-action, .return-home, .learn-more, .standalone-leave, .call-leave-actions button:enabled):hover:not(:active) {
+    filter: brightness(.97);
+  }
+}
+.camera-preview[data-camera-enabled="false"] button, .app .call-action, .app .call-action-note, .app .action-arrow {
+  color: var(--integration-primary-text, #fff);
+}
+
+/* Agent workspace in the brand's colors. */
+.agent-join, .app-agent .video-stage:not(:fullscreen) { background: var(--staff-card-bg); }
+.agent-join-button { background: var(--staff-action-bg); color: var(--staff-primary-text); }
+.controls button[data-lk-enabled='true']:hover:not(:disabled) { background: var(--staff-primary-hover); }

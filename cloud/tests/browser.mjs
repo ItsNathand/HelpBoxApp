@@ -127,7 +127,7 @@ try {
       }
     })
     if (pair.name === 'core') staffEntryLayout = entryLayout
-    else if (pair.name !== 'demo') assert.deepEqual(entryLayout, staffEntryLayout, `${pair.name}: staff entry layout should match core`)
+    else assert.deepEqual(entryLayout, staffEntryLayout, `${pair.name}: staff entry layout should match core`)
     if (pair.name === 'demo') {
       for (const selector of ['.home-call-action', '.assistance-action', '.staff-entry section button', '.desk-support']) {
         const page = selector.startsWith('.staff') || selector === '.desk-support' ? staff : client
@@ -194,7 +194,7 @@ try {
       }
     })
     if (pair.name === 'core') staffLoginLayout = loginLayout
-    else if (pair.name !== 'demo') assert.deepEqual(loginLayout, staffLoginLayout, `${pair.name}: staff login layout should match core`)
+    else assert.deepEqual(loginLayout, staffLoginLayout, `${pair.name}: staff login layout should match core`)
     await staff.locator('.desk-login-card .desk-back').click()
     await staff.locator('.staff-entry').waitFor()
     await staff.getByRole('button', { name: 'Staff login' }).click()

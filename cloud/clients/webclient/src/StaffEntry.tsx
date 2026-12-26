@@ -24,24 +24,20 @@ export default function StaffEntry({ renderLogin }: {
   const [login, setLogin] = useState(false)
   const back = () => setLogin(false)
 
-  if (login) return <main data-demo={config.demoStaff} className="desk-login">
+  if (login) return <main className="desk-login">
     <header><button type="button" aria-label={t.backToStaffEntry} onClick={back}><Brand /></button></header>
     {renderLogin(back)}
   </main>
 
-  return <main data-demo={config.demoStaff} className="desk-login staff-entry">
+  return <main className="desk-login staff-entry">
     <header><a href="/" aria-label={t.backHome}><Brand /></a></header>
     <section>
+      <h1>{t.staffLoginTitle}</h1>
       <div>
-        <h1>{config.demoStaff ? t.staffLoginTitle : t.staffEntryTitle}</h1>
-        {!config.demoStaff && <p>{t.staffEntryIntro}</p>}
-      </div>
-      <div>
-        {!config.demoStaff && <button type="button" onClick={() => setLogin(true)}>{t.staffLogin}</button>}
         <a className="desk-support" href={import.meta.env.VITE_CLIENT_URL}>
           {t.clientSupport}<Icon name="External link" />
         </a>
-        {config.demoStaff && <button type="button" onClick={() => setLogin(true)}>{t.staffLogin}</button>}
+        <button type="button" onClick={() => setLogin(true)}>{t.staffLogin}</button>
       </div>
     </section>
   </main>

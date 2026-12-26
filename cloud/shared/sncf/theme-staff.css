@@ -4,22 +4,15 @@
   --navy: #161b48;
   --muted: #606b89;
   --border: #d7dfff;
+  --control-surface: #f3f5ff;
+  --staff-text: #161b48;
+  --staff-muted: #606b89;
   --staff-page-bg: #f7f8ff;
   --staff-card-bg: linear-gradient(145deg, #fff, #f2f4ff);
   --staff-primary: #2244df;
   --staff-primary-hover: #1009c2;
   --staff-action-bg: linear-gradient(120deg, #1009c2, #2244df);
   --staff-action-hover: #2244df;
-  --staff-primary-text: #fff;
+  --staff-input-bg: #eef1ff;
+  --staff-input-border: #9aa9ec;
 }
-.brand { color: var(--navy); }
-.call-action {
-  background: linear-gradient(140deg, #1009c2, #2244df);
-  box-shadow: 0 14px 30px #151f6624;
-}
-.call-action:hover:not(:disabled) { box-shadow: 0 18px 34px #151f6630; }
-.phone-shine > span { background: linear-gradient(90deg, #1009c200, #1009c280, #1009c200); }
-.controls button[data-lk-enabled='true']:hover:not(:disabled) { background: #2244df; }
-.agent-join { box-shadow: 0 14px 36px #151f660d; }
-.agent-join, .video-stage { background: linear-gradient(145deg, #fff, #f2f4ff); }
-.agent-join-button { background: linear-gradient(120deg, #1009c2, #2244df); color: #fff; }

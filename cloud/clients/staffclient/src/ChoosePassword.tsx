@@ -73,7 +73,7 @@ export default function ChoosePassword({ link, done, cancel }: { link: EmailLink
     setBusy(false)
   }
 
-  return <main data-demo className="desk-login">
+  return <main className="desk-login">
     <header><button type="button" aria-label={t.backToStaffEntry} onClick={cancel}><Brand /></button></header>
     {resetting ? <ForgotPassword onBack={cancel} /> : <section className="desk-login-card" aria-labelledby="staff-auth-title">
       <h1 id="staff-auth-title">{'token' in link ? text.title : text.expiredTitle}</h1>

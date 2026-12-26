@@ -9,7 +9,6 @@ import CallQueue from './CallQueue.tsx'
 import { useStaffStatus } from './use-staff-status.ts'
 import { useLoginGrace } from './login-grace.ts'
 import { armPendingRing, releasePendingRing } from './pending-ring.ts'
-import '../../../shared/demo/staff.css'
 import { tr } from './staff-text.ts'
 
 const Call = lazy(() => import('./Call.tsx'))

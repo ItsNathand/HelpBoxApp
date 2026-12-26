@@ -44,21 +44,20 @@ export default function StaffAuth({ onSuccess, onBack }: { onSuccess: (accessTok
     <label className="staff-auth-label">
       {t.staffEmail}
       <input aria-invalid={Boolean(error)} aria-describedby="staff-auth-error" type="email"
-        autoComplete="email" placeholder={config.demoStaff ? t.staffEmailPlaceholder : undefined}
+        autoComplete="email" placeholder={t.staffEmailPlaceholder}
         autoCapitalize="none" autoFocus required value={email}
         onChange={(event) => { setEmail(event.target.value); setError('') }} />
     </label>
     <label className="staff-auth-label">
       {t.staffPassword}
       <input aria-invalid={Boolean(error)} aria-describedby="staff-auth-error" type="password"
-        placeholder={config.demoStaff ? t.staffPasswordPlaceholder : undefined}
+        placeholder={t.staffPasswordPlaceholder}
         autoComplete="current-password" required value={password}
         onChange={(event) => { setPassword(event.target.value); setError('') }} />
     </label>
     <p className="staff-auth-error" id="staff-auth-error" role="alert">{error}</p>
     <button className="staff-auth-submit" type="submit" disabled={busy}>
       {busy ? t.staffSigningIn : t.staffSignIn}
-      {!config.demoStaff && <span aria-hidden="true">→</span>}
     </button>
     {config.demoStaff && <button className="staff-auth-forgot" type="button"
       onClick={() => { setError(''); setResetting(true) }}>{resetText.link}</button>}
