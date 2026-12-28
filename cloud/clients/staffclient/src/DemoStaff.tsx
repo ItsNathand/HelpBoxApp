@@ -7,6 +7,7 @@ import { t } from '../../webclient/src/labels.ts'
 import { callTitle } from './call-title.ts'
 import StaffDialog from './StaffDialog.tsx'
 import CallQueue from './CallQueue.tsx'
+import { useCallQueue, type CallQueueState } from './use-call-queue.ts'
 import { useStaffStatus } from './use-staff-status.ts'
 import { useLoginGrace } from './login-grace.ts'
 import { armPendingRing, releasePendingRing } from './pending-ring.ts'
@@ -89,6 +90,11 @@ export function StaffDesk({ expired, signOut }: { expired: () => void; signOut: 
   const controller = useSession('agent', undefined, expired)
   const { session, finish } = controller
   const { name, devices, available, saving, setAvailable, refresh } = useStaffStatus(Boolean(session), expired)
+  const grace = useLoginGrace()
+  const queue = useCallQueue({
+    enabled: Boolean(available) && !session && !controller.resuming && grace === 0,
+    expired, wentAway: refresh, endedRoom: controller.endedRoom, answer: controller.answer,
+  })
   const status = available ? tr('Available') : tr('Unavailable')
   function goHome() {
     // Ending a call always returns to the queue, so only ask to end it.
@@ -118,7 +124,7 @@ export function StaffDesk({ expired, signOut }: { expired: () => void; signOut: 
     {session ? <Suspense fallback={<p className="desk-loading" role="status">{t.connecting}</p>}>
       <Call autoStartMedia={mediaAccess === 'allowed'} session={session} role="agent" onFinish={finish} onRequestEnd={controller.requestEnd} onTokenRefresh={controller.refreshToken} />
     </Suspense> : controller.resuming || (superstaff === undefined && tab !== 'calls') ? <p className="desk-loading" role="status">{controller.resuming ? t.connecting : tr('Loading…')}</p>
-      : superstaff && tab !== 'calls' ? <Management key={tab} tab={tab} blocked={devices > 2} expired={expired} /> : <StaffQueue superstaff={Boolean(superstaff)} saving={saving} refreshStatus={refresh} available={available} setAvailable={setAvailable} controller={controller} expired={expired}
+      : superstaff && tab !== 'calls' ? <Management key={tab} tab={tab} blocked={devices > 2} expired={expired} /> : <StaffQueue superstaff={Boolean(superstaff)} saving={saving} queue={queue} grace={grace} available={available} setAvailable={setAvailable} controller={controller}
       mediaAccess={dismissed ? undefined : mediaAccess} dismissNotice={() => setDismissed(true)} />}
     {confirmSignOut && <StaffDialog kind="signout" title={tr('Sign out?')}
       cancel={() => { setConfirmSignOut(false); setLogout('idle') }}
@@ -130,19 +136,18 @@ export function StaffDesk({ expired, signOut }: { expired: () => void; signOut: 
   </main>
 }
 
-function StaffQueue({ controller, expired, mediaAccess, dismissNotice, available, saving, setAvailable, refreshStatus, superstaff }: {
-  refreshStatus: () => void
+function StaffQueue({ controller, queue, grace, mediaAccess, dismissNotice, available, saving, setAvailable, superstaff }: {
+  queue: CallQueueState
+  grace: number
   saving: boolean
   superstaff: boolean
   available?: boolean
   setAvailable: (next: boolean) => void
   controller: SessionController
-  expired: () => void
   mediaAccess?: 'pending' | 'allowed' | 'unavailable'
   dismissNotice: () => void
 }) {
   const { busy, message } = controller
-  const grace = useLoginGrace()
   return <div className="desk-grid">
     <section id="queue" tabIndex={-1}>
       <div className="queue-heading">
@@ -172,7 +177,7 @@ function StaffQueue({ controller, expired, mediaAccess, dismissNotice, available
           <span><Glyph name="Availability" /></span>
           <h2 role="status">{tr('Get ready')}</h2>
           <p>{tr('Calls will appear in {n} s.', grace)}</p>
-        </div> : <CallQueue wentAway={refreshStatus} endedRoom={controller.endedRoom} expired={expired} disabled={busy} answer={controller.answer} />}
+        </div> : <CallQueue queue={queue} disabled={busy} />}
       </>}
     </section>
   </div>

@@ -723,3 +723,58 @@ test('every desk page carries the brand of its site', async () => {
     assert.deepEqual(missing, [])
   } finally { await browser.close() }
 })
+
+test('a waiting call rings on every desk page and in a hidden browser tab', async () => {
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 840 } })
+    page.setDefaultTimeout(6000)
+    await page.addInitScript(() => {
+      window.ringPlaying = () => [...document.querySelectorAll('audio')].some(audio => !audio.paused && audio.src.includes('pending-ring'))
+      window.hide = hidden => {
+        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => hidden ? 'hidden' : 'visible' })
+        document.dispatchEvent(new Event('visibilitychange'))
+      }
+    })
+    const call = { room: roomPrefix + crypto.randomUUID(), joinedAt: Date.now() }
+    let calls = []
+    let away = '0'
+    await page.route('**/*', route => {
+      const { pathname, searchParams } = new URL(route.request().url())
+      if (pathname === '/staff-session') {
+        if (route.request().method() === 'PUT') away = searchParams.get('away')
+        return route.fulfill({ status: 204, headers: { 'X-Staff-Away': away } })
+      }
+      if (pathname === '/manage') return route.fulfill({ json: { superstaff: true } })
+      if (pathname.startsWith('/manage/')) return route.fulfill({ json: [] })
+      if (pathname === '/calls') return route.fulfill({ json: { calls } })
+      return route.fulfill({ path: fileURLToPath(new URL(pathname.startsWith('/assets/') ? pathname.slice(1) : 'index.html', dist)) })
+    })
+    const rings = expected => page.waitForFunction(value => window.ringPlaying() === value, expected)
+    await page.goto(origin)
+    for (const tab of ['Manage Ads', 'Manage Staff', 'Answer Calls']) {
+      await page.getByRole('button', { name: tab, exact: true }).click()
+      await page.getByRole('heading', { name: tab, exact: true }).waitFor()
+      for (const hidden of [false, true]) {
+        await page.evaluate(value => window.hide(value), hidden)
+        calls = [call]
+        await rings(true)
+        calls = []
+        await rings(false)
+      }
+      await page.evaluate(() => window.hide(false))
+    }
+    // Switching pages does not cut the ring, and pausing calls from another page does.
+    calls = [call]
+    await rings(true)
+    await page.evaluate(() => {
+      window.pauses = 0
+      document.querySelector('audio').addEventListener('pause', () => window.pauses++)
+    })
+    await page.getByRole('button', { name: 'Manage Ads', exact: true }).click()
+    await page.getByRole('heading', { name: 'Manage Ads', exact: true }).waitFor()
+    assert.equal(await page.evaluate(() => window.pauses), 0)
+    await page.getByRole('switch', { name: 'Available' }).click()
+    await rings(false)
+  } finally { await browser.close() }
+})

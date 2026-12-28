@@ -1,109 +1,21 @@
-import { anySignal, timeoutSignal } from '../../webclient/src/abort-signal.ts'
 import Icon from '../../webclient/src/Icon.tsx'
 import { callTitle } from './call-title.ts'
-import { armPendingRing, pendingRingBlocked, startPendingRing, stopPendingRing, subscribePendingRing } from './pending-ring.ts'
-import { useEffect, useRef, useState } from 'react'
+import { armPendingRing, pendingRingBlocked, subscribePendingRing } from './pending-ring.ts'
+import { useEffect, useState } from 'react'
 import { tr } from './staff-text.ts'
+import type { CallQueueState } from './use-call-queue.ts'
 
-type WaitingCall = { room: string; joinedAt: number }
-const pollMs = 250
-const leaveMs = 180
-
-export default function CallQueue({ expired, disabled, answer, endedRoom, wentAway }: {
-  wentAway: () => void
-  endedRoom: string
-  expired: () => void
-  disabled: boolean
-  answer: (room: string) => Promise<void>
-}) {
+export default function CallQueue({ queue, disabled }: { queue: CallQueueState; disabled: boolean }) {
+  const { calls, leaving, answering, error, answer } = queue
   const [now, setNow] = useState(Date.now)
-  const [calls, setCalls] = useState<WaitingCall[]>()
-  const [leaving, setLeaving] = useState<WaitingCall[]>([])
-  const [answering, setAnswering] = useState('')
-  const [error, setError] = useState('')
   const [ringBlocked, setRingBlocked] = useState(false)
-  const callsRef = useRef<WaitingCall[] | undefined>(undefined)
-
-  useEffect(() => {
-    if (answering) return
-    const controller = new AbortController()
-    let timer = 0
-    let leaveTimer = 0
-    let refreshing = false
-    async function refresh() {
-      if (refreshing || document.visibilityState !== 'visible') return
-      refreshing = true
-      const started = Date.now()
-      try {
-        const response = await fetch('/calls', {
-          credentials: 'same-origin', redirect: 'error',
-          signal: anySignal([controller.signal, timeoutSignal(12000)]),
-          cache: 'no-store',
-        })
-        if (controller.signal.aborted) return
-        if (response.status === 401) {
-          expired()
-          return
-        }
-        if (!response.ok) throw new Error('Queue unavailable')
-        const data = await response.json()
-        if (!Array.isArray(data.calls)) throw new Error('Invalid queue')
-        if (controller.signal.aborted) return
-        // Another session paused calls, so follow it without waiting for the next check.
-        if (data.away) wentAway()
-        const next = (data.calls as WaitingCall[]).filter(call => call.room !== endedRoom)
-        const previous = callsRef.current || []
-        const gone = previous.filter(call => !next.some(item => item.room === call.room))
-        setNow(Date.now())
-        callsRef.current = next
-        setCalls(next)
-        setError('')
-        if (gone.length) {
-          setLeaving(current => [...current.filter(call => !next.some(item => item.room === call.room)), ...gone])
-          window.clearTimeout(leaveTimer)
-          leaveTimer = window.setTimeout(() => {
-            if (!controller.signal.aborted) setLeaving([])
-          }, leaveMs)
-        } else {
-          setLeaving(current => current.filter(call => !next.some(item => item.room === call.room)))
-        }
-      } catch {
-        if (controller.signal.aborted) return
-        // Keep the last queue on screen so a brief outage does not wipe waiting calls.
-        if (!callsRef.current) setError(tr('Queue unavailable. Retrying…'))
-      } finally {
-        refreshing = false
-      }
-      if (!controller.signal.aborted && document.visibilityState === 'visible') {
-        timer = window.setTimeout(refresh, Math.max(0, pollMs - (Date.now() - started)))
-      }
-    }
-    const onVisible = () => {
-      if (document.visibilityState !== 'visible') return
-      window.clearTimeout(timer)
-      void refresh()
-    }
-    document.addEventListener('visibilitychange', onVisible)
-    void refresh()
-    return () => {
-      controller.abort()
-      window.clearTimeout(timer)
-      window.clearTimeout(leaveTimer)
-      document.removeEventListener('visibilitychange', onVisible)
-    }
-  }, [expired, answering, endedRoom, wentAway])
 
   useEffect(() => {
     if (!calls?.length || error) return
+    setNow(Date.now())
     const clock = window.setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(clock)
-  }, [calls?.length, error])
-
-  useEffect(() => {
-    if (calls?.length && !answering) startPendingRing()
-    else stopPendingRing()
-    return () => stopPendingRing()
-  }, [calls?.length, answering])
+  }, [calls, error])
 
   useEffect(() => {
     const sync = () => setRingBlocked(pendingRingBlocked())
@@ -140,10 +52,7 @@ export default function CallQueue({ expired, disabled, answer, endedRoom, wentAw
           <div><strong>{callTitle(room)}</strong>
             <p className="queue-wait">{tr('Waiting')} · {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</p>
           </div>
-          <button disabled={disabled || Boolean(answering) || gone} onClick={async () => {
-            setAnswering(room)
-            try { await answer(room) } finally { setAnswering('') }
-          }} aria-label={action + ' ' + callTitle(room)}>{action}</button>
+          <button disabled={disabled || Boolean(answering) || gone} onClick={() => answer(room)} aria-label={action + ' ' + callTitle(room)}>{action}</button>
         </li>
       })}
     </ol>
