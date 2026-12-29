@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Icon from './Icon.tsx'
 import WaitingAds from './call/WaitingAds.tsx'
 import { readScreen } from './accessibility.ts'
@@ -11,16 +11,26 @@ const preparationMs = 5_000
 export default function Recap({ controller: { submit, busy, completionMs } }: { controller: SessionController }) {
   // A refresh shortens the time left, so skip the wait that already happened.
   const [ready, setReady] = useState(completionMs <= 30_000 - preparationMs)
+  const card = useRef<HTMLElement>(null)
+  const foldedHeight = useRef('')
+  // The same card unfolds, so CSS needs its height before and after.
+  useLayoutEffect(() => {
+    if (!ready || !foldedHeight.current || !card.current) return
+    card.current.style.setProperty('--folded', foldedHeight.current)
+    card.current.style.setProperty('--unfolded', getComputedStyle(card.current).height)
+    card.current.parentElement!.classList.add('recap-unfolding')
+  }, [ready])
   useEffect(() => {
     if (ready) return
     const timer = window.setTimeout(() => {
+      if (card.current) foldedHeight.current = getComputedStyle(card.current).height
       setReady(true)
       window.setTimeout(readScreen)
     }, preparationMs - (30_000 - completionMs))
     return () => window.clearTimeout(timer)
   }, [ready, completionMs])
   return <form className="recap" onSubmit={submit}>
-    {ready ? <section className="recap-card recap-ready" role="status">
+    {ready ? <section ref={card} className="recap-card recap-ready" role="status">
       <h1>{refined.recap}</h1>
       <h2>{refined.subject}</h2>
       <ol>{refined.steps.map(([before, strong, after]) => <li key={strong}><span>{before}<b>{strong}</b>{after}</span></li>)}</ol>
@@ -31,11 +41,11 @@ export default function Recap({ controller: { submit, busy, completionMs } }: { 
           <path fill="#ecebea" d="M192 213a32 32 0 1 1-64 0 32 32 0 0 1 64 0Zm96 0a32 32 0 1 1-64 0 32 32 0 0 1 64 0Zm96 0a32 32 0 1 1-64 0 32 32 0 0 1 64 0Z" />
         </svg>
       </button>
-    </section> : <section className="recap-card recap-pending" role="status">
+    </section> : <section ref={card} className="recap-card recap-pending" role="status">
       <h1>{refined.callEnded}</h1>
       <Icon name="Call complete" className="complete-icon" />
       <h2>{refined.preparing}</h2>
-      <div aria-hidden="true"><i /><i /><i /><i /><i /></div>
+      <div aria-hidden="true"><i /><i /><i /></div>
     </section>}
     {ready && <button className="call-action home-call-action recap-call" disabled={busy}>
       <span className="home-handset" aria-hidden="true" />
