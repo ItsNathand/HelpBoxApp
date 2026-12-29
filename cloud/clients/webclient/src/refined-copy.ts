@@ -4,7 +4,7 @@ type Step = [before: string, strong: string, after: string]
 
 const copy = {
   en: {
-    callEnded: 'Call ended', preparing: 'Preparing your recap', recap: 'Here’s your recap', subject: 'Finding your gate',
+    callEnded: 'Call ended', preparing: 'Preparing you a recap', recap: 'Here’s your recap', subject: 'Finding your gate',
     steps: [['Head towards ', 'hall D', '.'], ['Then turn left on ', 'gallery A', '.'], ['Your gate is on the ', 'right', '.']] as Step[],
     chat: 'Keep touch in chat', callBack: 'Call back', wait: 'Estimated wait: {n} min', newCall: 'Start a new call to get help.',
     terms: 'Terms &\nconditions', about: 'HelpBox connects you with an agent by video from your phone or a kiosk anywhere, anytime.',

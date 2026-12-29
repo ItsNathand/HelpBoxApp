@@ -11,25 +11,31 @@ const preparationMs = 5_000
 export default function Recap({ controller: { submit, busy, completionMs } }: { controller: SessionController }) {
   // A refresh shortens the time left, so skip the wait that already happened.
   const [ready, setReady] = useState(completionMs <= 30_000 - preparationMs)
+  const ended = useRef<HTMLElement>(null)
   const card = useRef<HTMLElement>(null)
-  const foldedHeight = useRef('')
-  // The same card unfolds, so CSS needs its height before and after.
+  const folded = useRef<{ height: string; drop: string }>(null)
+  // The same card rises and unfolds, so CSS needs its place and height before and after.
   useLayoutEffect(() => {
-    if (!ready || !foldedHeight.current || !card.current) return
-    card.current.style.setProperty('--folded', foldedHeight.current)
+    if (!ready || !folded.current || !card.current) return
+    card.current.style.setProperty('--folded', folded.current.height)
+    card.current.style.setProperty('--drop', folded.current.drop)
     card.current.style.setProperty('--unfolded', getComputedStyle(card.current).height)
     card.current.parentElement!.classList.add('recap-unfolding')
   }, [ready])
   useEffect(() => {
     if (ready) return
     const timer = window.setTimeout(() => {
-      if (card.current) foldedHeight.current = getComputedStyle(card.current).height
+      if (card.current && ended.current) folded.current = { height: getComputedStyle(card.current).height, drop: getComputedStyle(ended.current).height }
       setReady(true)
       window.setTimeout(readScreen)
     }, preparationMs - (30_000 - completionMs))
     return () => window.clearTimeout(timer)
   }, [ready, completionMs])
   return <form className="recap" onSubmit={submit}>
+    <header ref={ended} className="recap-ended" role="status" aria-hidden={ready}>
+      <Icon name="Call complete" className="complete-icon" />
+      <h1>{refined.callEnded}</h1>
+    </header>
     {ready ? <section ref={card} className="recap-card recap-ready" role="status">
       <h1>{refined.recap}</h1>
       <h2>{refined.subject}</h2>
@@ -42,8 +48,6 @@ export default function Recap({ controller: { submit, busy, completionMs } }: { 
         </svg>
       </button>
     </section> : <section ref={card} className="recap-card recap-pending" role="status">
-      <h1>{refined.callEnded}</h1>
-      <Icon name="Call complete" className="complete-icon" />
       <h2>{refined.preparing}</h2>
       <div aria-hidden="true"><i /><i /><i /></div>
     </section>}

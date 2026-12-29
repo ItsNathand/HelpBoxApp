@@ -179,7 +179,7 @@ test('leaving a call shows the completion screen until the caller returns home',
       await page.getByRole('heading', { name: 'Here’s your recap' }).waitFor()
       assert.equal(await page.locator('.recap-ready li').count(), 3)
       // The card unfolds from its earlier height and settles at the full one.
-      assert.equal(await page.locator('.recap-card').evaluate(el => el.style.getPropertyValue('--folded')), '324px')
+      assert.equal(await page.locator('.recap-card').evaluate(el => el.style.getPropertyValue('--folded')), '191px')
       await page.waitForFunction(() => Math.abs(document.querySelector('.recap-card').getBoundingClientRect().height - 520) < 1)
       await checkSize('.recap-call', 337, 64)
       await page.clock.fastForward(25_000)

@@ -1714,7 +1714,11 @@
 .app-refined .upload-confirmation svg { margin: 0 auto 18px; }
 
 /* Call ended and recap */
-.recap { padding: 34px 0 20px; }
+.recap { position: relative; padding: 34px 0 20px; }
+.recap-ended { min-height: 228px; padding: 41px 24px 24px; }
+.recap-ended[aria-hidden=true] { position: absolute; inset: 34px 0 auto; visibility: hidden; }
+.recap-ended .complete-icon { display: block; margin: 0 0 16px -3px; }
+.recap-ended h1 { font-size: clamp(28px, 8.65vw, 34px); line-height: 41px; letter-spacing: -.2px; }
 .recap-card {
   position: relative;
   display: flex;
@@ -1727,8 +1731,7 @@
 }
 .recap-card h1 { font-size: clamp(28px, 8.65vw, 34px); line-height: 41px; letter-spacing: -.2px; color: #000; }
 .recap-card h2 { margin: 24px 0 0; font-size: 22px; line-height: 28px; letter-spacing: -.5px; color: var(--integration-control-icon); }
-.recap-pending { min-height: 324px; padding-top: 30px; }
-.recap-pending .complete-icon { margin: 14px 0 0 -3px; color: #087553; }
+.recap-pending h2 { margin-top: 0; }
 .recap-pending div { display: grid; gap: 22px; width: min(277px, 100%); margin: 25px 0 34px; }
 .recap-pending i { height: 12px; border-radius: 6px; background: #d5ddf9; }
 .recap-pending i:first-child { background: #c7d2f9; }
@@ -1760,8 +1763,9 @@
 .app-refined .recap-call { min-height: 64px; margin-top: 27px; padding: 10px 17px 10px 36px; box-shadow: var(--small-primary-shadow); }
 .app-refined .recap-call .call-action-title { font-size: 18px; font-weight: 600; }
 .recap .waiting-promo { width: 100%; margin-top: 32px; }
+.recap .recap-pending ~ .waiting-promo { margin-top: 81px; }
 @media (prefers-reduced-motion: no-preference) {
-  .recap-card { animation: recap-in var(--motion-page) var(--motion-ease) both; }
+  .recap-card, .recap-ended { animation: recap-in var(--motion-page) var(--motion-ease) both; }
   .recap-pending::after {
     content: '';
     position: absolute;
@@ -1770,10 +1774,11 @@
     animation: recap-glow 1.8s ease-in-out infinite;
   }
 }
-/* The "Call ended" card unfolds into the recap, one step at a time. */
+/* The small card rises over "Call ended" and unfolds into the recap, one step at a time. */
 @media (prefers-reduced-motion: no-preference) {
   .recap-unfolding { --unfold: cubic-bezier(.22, 1, .36, 1); }
   .recap-unfolding .recap-card { animation: recap-open 1s cubic-bezier(.5, 0, .2, 1) both; }
+  .recap-unfolding .recap-ended { animation: recap-leave .4s ease-in both; }
   .recap-unfolding .recap-card > *, .recap-unfolding .recap-ready li {
     transform-origin: top;
     animation: recap-unfold .65s var(--unfold) both;
@@ -1789,12 +1794,13 @@
   .recap-unfolding .recap-call { animation: recap-make-room 1s cubic-bezier(.5, 0, .2, 1) both, recap-appear .5s .7s var(--unfold) both; }
 }
 @keyframes recap-open {
-  from { height: var(--folded); min-height: 0; }
+  from { margin-top: var(--drop); height: var(--folded); min-height: 0; }
   to { height: var(--unfolded); min-height: 0; }
 }
+@keyframes recap-leave { from { opacity: 1; visibility: visible; } to { opacity: 0; transform: translateY(-16px); } }
 @keyframes recap-unfold { from { opacity: 0; transform: perspective(700px) rotateX(-85deg); } }
 @keyframes recap-line { from { transform: scaleY(0); } }
-@keyframes recap-make-room { from { margin-bottom: -91px; } }
+@keyframes recap-make-room { from { margin-bottom: -42px; } }
 @keyframes recap-appear { from { opacity: 0; transform: translateY(-14px); } }
 @keyframes recap-in { from { opacity: 0; transform: translateY(8px); } }
 @keyframes recap-glow { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
