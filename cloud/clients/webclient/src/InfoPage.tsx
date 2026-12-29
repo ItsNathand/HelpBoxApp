@@ -2,7 +2,8 @@ import type { SessionController } from './use-session.ts'
 import { config } from './config.ts'
 import { locale, t } from './labels.ts'
 import Icon from './Icon.tsx'
-import { withLanguagePrefix } from './language.ts'
+import { refined } from './refined-copy.ts'
+import BackLink from './BackLink.tsx'
 
 const terms = {
   en: [
@@ -80,17 +81,19 @@ const introduction = {
   de: ['Videohilfe für Fahrgäste', 'HelpBox verbindet Sie per Video mit einem Berater über Ihr Telefon oder einen Kiosk am Bahnhof oder Flughafen.', 'Mehr erfahren', 'Zurück zum Anruf'],
 }
 
+export const returnToCallLabel = introduction[locale][3]
+
 type InfoProps = Pick<SessionController, 'navigate' | 'session'> & { path: '/about' | '/terms' }
 
 export default function InfoPage({ path, navigate, session }: InfoProps) {
   const isAbout = path === '/about'
-  const [title, description, learnMore, returnToCall] = introduction[locale]
+  const [title, description, learnMore] = introduction[locale]
   return <article className={isAbout ? 'demo-about' : 'demo-terms'}>
-    <a href={session ? location.pathname : withLanguagePrefix('/')} onClick={navigate}><Icon name="Back" />{session ? returnToCall : t.returnHome}</a>
-    <h1>{isAbout ? aboutTitle[locale] : t.terms}</h1>
+    <BackLink controller={{ session, navigate }} />
+    <h1>{isAbout ? aboutTitle[locale] : config.refined && refined.terms || t.terms}</h1>
     {isAbout ? <section>
       <h2>{title}</h2>
-      <p>{description}</p>
+      <p>{config.refined ? refined.about : description}</p>
       <a className="learn-more" href="https://helpbox.live/" target="_blank" rel="noreferrer">{learnMore}<Icon name="External link" /></a>
     </section> : (config.logo ? serviceTerms : terms)[locale].map(([heading, body]) => <section key={heading}>
       <h2>{heading}</h2>

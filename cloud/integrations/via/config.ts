@@ -12,6 +12,7 @@ const branding = {
 export const clientConfig = {
   ...branding,
   demoClient: true,
+  refined: true,
   connectionChime: true,
   assistanceUrl: {
     en: 'https://www.viarail.ca/en/contact-us',

@@ -10,6 +10,10 @@ export interface AppConfig {
   roomPrefix: string
   assistanceUrl?: LocalizedUrl
   connectionChime?: boolean
+  // Penpot "Client · Refined". MVP keeps the earlier design.
+  refined?: boolean
+  // Placeholder content for the demo. Real services leave this out.
+  sample?: { waitMinutes: number }
   demoStaff?: boolean
   demoClient?: boolean
   waitingImage?: string

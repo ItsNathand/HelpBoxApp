@@ -1,6 +1,8 @@
 import Icon from './Icon.tsx'
 import { useEffect, useRef } from 'react'
 import { config, localizedUrl } from './config.ts'
+import Recap from './Recap.tsx'
+import { refined } from './refined-copy.ts'
 import Phone from './Phone.tsx'
 import { locale, t } from './labels.ts'
 import { withLanguagePrefix } from './language.ts'
@@ -51,6 +53,7 @@ export default function Welcome({ controller }: { controller: SessionController 
       <div className="welcome-heading">
         <Icon name="Call unavailable" className="unavailable-icon" />
         <h1>{title}<br />{detail}</h1>
+        {config.refined && <p className="intro">{refined.newCall}</p>}
       </div>
       <div className="completion-actions">
         {assistance}
@@ -62,6 +65,7 @@ export default function Welcome({ controller }: { controller: SessionController 
     </form>
   }
   const manualJoin = mode === 'join'
+  if (message === t.ended && config.sample) return <Recap controller={controller} />
   if (message === t.ended) return <section className="welcome call-ended">
     <div className="welcome-heading" role="status">
       <Icon name="Call complete" className="complete-icon" />

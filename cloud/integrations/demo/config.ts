@@ -15,6 +15,8 @@ export const clientConfig = {
   },
   connectionChime: true,
   demoClient: true,
+  refined: true,
+  sample: { waitMinutes: 2 },
   labels: {
     en: {
       addFileOrPhoto: 'Add details',

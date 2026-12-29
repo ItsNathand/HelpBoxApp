@@ -14,7 +14,8 @@ import type { Site } from './site.ts'
 export function createSiteWorker(site: Site) {
   const { roomPrefix, urls } = site
   // Sites with their own help center link to it instead of showing the sample one.
-  const pages = ['/', '/about', '/terms', ...(site.client.assistanceUrl.en === '/help' ? ['/help'] : [])]
+  const pages = ['/', '/about', '/terms', ...(site.client.assistanceUrl.en === '/help' ? ['/help'] : []),
+    ...(site.client.refined ? ['/accessibility'] : [])]
   const integration = createIntegrationWorker(roomPrefix, { origin: urls.staff })
   const rooms = createRoomCodec(roomPrefix)
 

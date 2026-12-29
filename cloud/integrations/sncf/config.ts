@@ -11,6 +11,7 @@ const branding = {
 export const clientConfig = {
   ...branding,
   demoClient: true,
+  refined: true,
   connectionChime: true,
   assistanceUrl: {
     en: 'https://www.sncf-connect.com/en-en/help/contact',

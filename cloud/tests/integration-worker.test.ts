@@ -97,6 +97,7 @@ test('passengers can open the homepage, about, terms and valid call invitations 
   // Only the sample help center is part of the site. Other brands link to their own.
   const sample = site.client.assistanceUrl.en === '/help'
   assert.equal((await get('help')).status, sample ? 200 : 302)
+  assert.equal((await get('accessibility')).status, site.client.refined ? 200 : 302)
   assert.equal(await (await get('fr')).text(), '/client/')
   assert.equal(await (await get('fr/about')).text(), '/client/')
   assert.equal(await (await get('es/terms')).text(), '/client/')

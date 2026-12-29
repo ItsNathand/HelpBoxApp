@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRemoteParticipants, useRoomContext } from '@livekit/components-react'
+import { config } from '../config.ts'
 import { locale } from '../labels.ts'
 
 const topic = 'helpbox-files'
@@ -107,6 +108,8 @@ export function useCallFiles(role: 'agent' | 'client', enabled = true, token = '
   }, [connected, role, token])
 
   const [uploads, setUploads] = useState<string[]>([])
+  // Preview for each upload, empty when it is not an image.
+  const [photos, setPhotos] = useState<string[]>([])
   async function upload(file: File) {
     if (sending) return
     if (!types.includes(file.type) || !file.size || file.size > limit) {
@@ -127,6 +130,10 @@ export function useCallFiles(role: 'agent' | 'client', enabled = true, token = '
       }
       if (result.status !== 201) throw Error()
       setUploads(current => [file.name, ...current])
+      if (config.refined) {
+        const photo = file.type.startsWith('image/') ? URL.createObjectURL(file) : ''
+        setPhotos(current => [photo, ...current])
+      }
       setMessage('')
     } catch {
       setMessage(fileCopy.failed)
@@ -156,6 +163,6 @@ export function useCallFiles(role: 'agent' | 'client', enabled = true, token = '
   }
   return {
     files: [...stored, ...files], message: message || (storageError ? error : ''),
-    setMessage, sending, send, upload, uploads, ready: Boolean(peer),
+    setMessage, sending, send, upload, uploads, photos, ready: Boolean(peer),
   }
 }

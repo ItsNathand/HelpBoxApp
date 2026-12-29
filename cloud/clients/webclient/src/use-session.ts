@@ -15,9 +15,12 @@ type ViewTransitionDocument = Document & {
   startViewTransition?: (update: () => void) => unknown
 }
 
+export const readerPages = ['/about', '/terms', ...(config.refined ? ['/accessibility'] : [])]
+
 function updateScreen(update: () => void, animate = !config.demoClient && !config.demoStaff) {
   const startViewTransition = (document as ViewTransitionDocument).startViewTransition
-  if (!animate || !startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (!animate || !startViewTransition || document.documentElement.hasAttribute('data-less-motion')
+    || matchMedia('(prefers-reduced-motion: reduce)').matches) {
     update()
     return
   }
@@ -75,7 +78,7 @@ export function useSession(role: CallRole, accessToken?: string, onExpired?: () 
     const browserPath = withLanguagePrefix(path)
     if (busy) return
     if (session) {
-      if (path === '/about' || path === '/terms') {
+      if (readerPages.includes(path)) {
         const state = { inCall: true, reader: path }
         if (history.state?.reader) history.replaceState(state, '')
         else history.pushState(state, '')
@@ -87,7 +90,7 @@ export function useSession(role: CallRole, accessToken?: string, onExpired?: () 
       if (pagePath === '/missing' || stripLanguagePrefix(location.pathname).startsWith('/call/')) {
         history.replaceState(null, '', withLanguagePrefix('/'))
       }
-      if (location.pathname !== browserPath) history.pushState(null, '', browserPath)
+      if (location.pathname !== browserPath) history.pushState({ fromApp: true }, '', browserPath)
     }
     if (path === pagePath && !message) window.scrollTo(0, 0)
     else showPage(path)
@@ -128,7 +131,7 @@ export function useSession(role: CallRole, accessToken?: string, onExpired?: () 
     const onPopState = () => {
       if (!activeSession.current) {
         const path = stripLanguagePrefix(location.pathname)
-        if (config.demoClient && !isAgent && !pending.current && ['/', '/about', '/terms', '/help'].includes(path)) {
+        if (config.demoClient && !isAgent && !pending.current && ['/', '/help', ...readerPages].includes(path)) {
           showPage(path)
         }
         return
@@ -136,7 +139,7 @@ export function useSession(role: CallRole, accessToken?: string, onExpired?: () 
       if (config.demoClient && !isAgent && history.state?.inCall &&
           location.pathname === callUrl(activeSession.current.room_name, role).pathname) {
         const reader = history.state.reader
-        showPage(reader === '/about' || reader === '/terms' ? reader : '/')
+        showPage(readerPages.includes(reader) ? reader : '/')
         return
       }
       setLeavePrompt(true)
@@ -291,6 +294,12 @@ export function useSession(role: CallRole, accessToken?: string, onExpired?: () 
     showPage('/')
   }, [showPage])
 
+  function closePage() {
+    if (session) returnToCall()
+    else if (history.state?.fromApp) history.back()
+    else returnHome()
+  }
+
   function toggleMode() {
     updateScreen(() => {
       setMode(mode === 'start' ? 'join' : 'start')
@@ -323,7 +332,7 @@ export function useSession(role: CallRole, accessToken?: string, onExpired?: () 
   }
 
   return { resuming, endedRoom, refreshToken, requestEnd: () => setLeavePrompt(true), endStaffCall, clearMessage: () => setMessage(''),
-    session, pagePath, navigate, goHome, returnToCall, returnHome, completionMs, mode, code, busy, message, leavePrompt, stayOnCall, cancelCall, setCode, submit, answer: (room: string) => connect(room, true), finish, toggleMode }
+    session, pagePath, navigate, goHome, closePage, returnToCall, returnHome, completionMs, mode, code, busy, message, leavePrompt, stayOnCall, cancelCall, setCode, submit, answer: (room: string) => connect(room, true), finish, toggleMode }
 }
 
 export type SessionController = ReturnType<typeof useSession>

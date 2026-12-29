@@ -1,9 +1,12 @@
 import { Suspense, useEffect, useRef } from 'react'
 import type { ComponentType, LazyExoticComponent } from 'react'
 import { config } from './config.ts'
+import Icon from './Icon.tsx'
+import { readScreen, stopReading } from './accessibility.ts'
+import { refined } from './refined-copy.ts'
 import { t } from './labels.ts'
 import { withLanguagePrefix } from './language.ts'
-import { useSession } from './use-session.ts'
+import { readerPages, useSession } from './use-session.ts'
 import type { SessionController } from './use-session.ts'
 import type { CallRole } from './rooms.ts'
 import type { CallProps } from './call/CallRoom.tsx'
@@ -21,13 +24,21 @@ export default function App({ role, Welcome, Call, accessToken, onSignOut }: App
   const { session, finish } = controller
   const leaveDialog = useRef<HTMLDialogElement>(null)
   const demoClient = config.demoClient && role === 'client'
-  const reading = demoClient && session && ['/about', '/terms'].includes(controller.pagePath)
+  const reading = demoClient && session && readerPages.includes(controller.pagePath)
   const connecting = <p className={demoClient ? 'demo-connecting' : 'feedback'} role="status">{t.connecting}</p>
   useEffect(() => {
     if (controller.leavePrompt) leaveDialog.current?.showModal()
     else if (leaveDialog.current?.open) leaveDialog.current.close()
   }, [controller.leavePrompt])
-  return <main className={`app ${role === 'agent' ? 'app-agent' : ''} ${session ? 'app-in-call' : ''}`}>
+  const { pagePath, mode, message } = controller
+  const inCall = Boolean(session)
+  useEffect(() => {
+    if (!config.refined || role !== 'client') return
+    // Wait for the page transition to finish.
+    const timer = window.setTimeout(readScreen, 400)
+    return () => { window.clearTimeout(timer); stopReading() }
+  }, [role, pagePath, mode, message, inCall])
+  return <main className={`app ${config.refined && role === 'client' ? 'app-refined' : ''} ${role === 'agent' ? 'app-agent' : ''} ${session ? 'app-in-call' : ''}`}>
     <header className="app-header">
       <div className="brand-lockup">
         {config.logo && <>
@@ -49,6 +60,8 @@ export default function App({ role, Welcome, Call, accessToken, onSignOut }: App
         <a href={withLanguagePrefix('/about')} onClick={controller.navigate} rel="noreferrer">{t.about}</a>
         <a href={withLanguagePrefix('/terms')} onClick={controller.navigate} rel="noreferrer">{t.terms}</a>
       </div>}
+      {demoClient && config.refined && <a className="accessibility-link" href={withLanguagePrefix('/accessibility')}
+        aria-label={refined.accessibility} title={refined.accessibility} onClick={controller.navigate}><Icon name="Accessibility settings" /></a>}
       {role === 'agent' && onSignOut && !session && <button className="text-button" type="button" onClick={onSignOut}>
         {document.documentElement.lang === 'fr' ? 'Se déconnecter' : 'Sign out'}
       </button>}
@@ -57,7 +70,8 @@ export default function App({ role, Welcome, Call, accessToken, onSignOut }: App
       {reading && <Welcome controller={controller} />}
       {session
         ? <Suspense fallback={connecting}>
-            <Call session={session} role={role} onFinish={finish} onTokenRefresh={controller.refreshToken} onAgentConnected={controller.returnToCall} />
+            <Call session={session} role={role} onFinish={finish} onTokenRefresh={controller.refreshToken} onAgentConnected={controller.returnToCall}
+              onRequestEnd={config.refined && demoClient ? controller.requestEnd : undefined} />
           </Suspense>
         : demoClient && (controller.busy || (controller.mode === 'join' && !controller.message))
           ? connecting
