@@ -9,7 +9,8 @@
     "clients/backend",
     "integrations/sncf",
     "integrations/via",
-    "integrations/demo"
+    "integrations/demo",
+    "integrations/mvp"
   ],
   "scripts": {
     "build": "npm run build --workspaces",
