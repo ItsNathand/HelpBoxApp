@@ -40,7 +40,8 @@ test("passengers start saved calls and staff only see this site's queue", async 
   assert.equal((await get(urls.client + '/calls', staff)).headers.get('Location'), urls.client + '/')
 })
 
-test("the schedule only closes this site's calls", async t => {
+// Demo's schedule closes the calls it shares with MVP.
+test("the schedule only closes this site's calls", { skip: !worker.scheduled }, async t => {
   const own = prefix + crypto.randomUUID()
   t.mock.method(RoomServiceClient.prototype, 'listRooms', async () => [{ name: own }, { name: foreign }])
   const write = t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 204 }))

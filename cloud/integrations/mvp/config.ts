@@ -1,13 +1,13 @@
 import type { AppUrls } from '../../clients/webclient/src/schema.ts'
 import type { Site } from '../site.ts'
-import { clientConfig, site as demo } from '../demo/config.ts'
+import { clientConfig, site as demo, staffConfig } from '../demo/config.ts'
 
-export { clientConfig }
+export { clientConfig, staffConfig }
 
-// The Demo customer app on its own address. Demo agents answer its calls.
+// The Demo apps on their own addresses. Both sites share one call queue.
 export const urls: AppUrls = {
   client: 'https://mvp.helpbox.live',
-  staff: demo.urls.staff,
+  staff: 'https://staff.mvp.helpbox.live',
 }
 
 export const site: Site = { ...demo, urls, boxHost: undefined }

@@ -12,11 +12,12 @@
     { "name": "PUBLIC_WRITES", "namespace_id": "4104", "simple": { "limit": 30, "period": 60 } }
   ],
   "vars": {
-    "AGENT_URL": "https://staff.demo.helpbox.live",
+    "AGENT_URL": "https://staff.mvp.helpbox.live",
     "SUPABASE_URL": "https://yhhvevnliwftpodmcdft.supabase.co"
   },
   "routes": [
-    { "pattern": "mvp.helpbox.live", "custom_domain": true }
+    { "pattern": "mvp.helpbox.live", "custom_domain": true },
+    { "pattern": "staff.mvp.helpbox.live", "custom_domain": true }
   ],
   "workers_dev": false,
   "preview_urls": false
