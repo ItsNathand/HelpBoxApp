@@ -2,7 +2,7 @@
   "name": "backend",
   "type": "module",
   "scripts": {
-    "check": "wrangler types .cloudflare/types/index.d.ts --config ../integrations/demo/wrangler.jsonc && tsc"
+    "check": "mkdir -p .cloudflare/types && wrangler types .cloudflare/types/index.d.ts --config ../integrations/demo/wrangler.jsonc && tsc"
   },
   "dependencies": {
     "hono": "^5.0.0",
