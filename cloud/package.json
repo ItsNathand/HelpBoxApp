@@ -9,7 +9,8 @@
     "clients/boxclient",
     "integrations/sncf",
     "integrations/via",
-    "integrations/demo"
+    "integrations/demo",
+    "integrations/beta"
   ],
   "scripts": {
     "build": "npm run build --workspaces",

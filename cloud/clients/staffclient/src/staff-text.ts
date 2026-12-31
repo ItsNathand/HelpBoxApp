@@ -48,6 +48,8 @@ const translations = {
   'Ending…': ['Fermeture…', 'Wird beendet…', 'Finalizando…', 'Kończenie…'],
   'You will return to the call queue.': ['Vous reviendrez à la file d’attente.', 'Sie kehren zur Warteschlange zurück.', 'Volverá a la cola de llamadas.', 'Wrócisz do kolejki połączeń.'],
   'Couldn’t end the call. Try again.': ['Impossible de raccrocher. Réessayez.', 'Der Anruf konnte nicht beendet werden. Versuchen Sie es erneut.', 'No se pudo finalizar la llamada. Inténtelo de nuevo.', 'Nie udało się zakończyć połączenia. Spróbuj ponownie.'],
+  'Recap for the passenger': ['Récapitulatif pour le voyageur', 'Übersicht für den Fahrgast', 'Resumen para el pasajero', 'Podsumowanie dla pasażera'],
+  'Shown when the call ends. Write one step per line.': ['Affiché à la fin de l’appel. Écrivez une étape par ligne.', 'Wird nach dem Anruf angezeigt. Schreiben Sie einen Schritt pro Zeile.', 'Se muestra al finalizar la llamada. Escriba un paso por línea.', 'Widoczne po zakończeniu rozmowy. Wpisz jeden krok w wierszu.'],
   'Call notes': ['Notes d’appel', 'Anrufnotizen', 'Notas de la llamada', 'Notatki z rozmowy'],
   'Download notes': ['Télécharger les notes', 'Notizen herunterladen', 'Descargar notas', 'Pobierz notatki'],
 

@@ -2,6 +2,7 @@ import Icon from '../../webclient/src/Icon.tsx'
 import { download, useCallFiles } from '../../webclient/src/call/use-call-files.ts'
 import { callTitle } from './call-title.ts'
 import Documents from './Documents.tsx'
+import Recap from './Recap.tsx'
 import { useState } from 'react'
 import { VideoTrack } from '@livekit/components-react'
 import { useCall } from '../../webclient/src/call/use-call.ts'
@@ -50,6 +51,7 @@ export default function DemoCall({ room, role, leave, autoStartMedia, participan
     </div>
     <aside>
       <Documents transfer={transfer} />
+      <Recap room={room} connected={connected} />
       <label htmlFor="desk-notes">{tr('Call notes')}</label>
       <textarea id="desk-notes" value={notes} onChange={event => setNotes(event.target.value)} />
       {notes.trim() && <button className="desk-file" onClick={() => download(new File([notes], callTitle(room) + '.txt', { type: 'text/plain' }))}>

@@ -4,6 +4,8 @@ import { config, localizedUrl } from './config.ts'
 import WaitingAds from './call/WaitingAds.tsx'
 import Phone from './Phone.tsx'
 import { locale, t } from './labels.ts'
+import { recapSteps } from './recap.ts'
+import { refined } from './refined-copy.ts'
 import { withLanguagePrefix } from './language.ts'
 import type { SessionController } from './use-session.ts'
 
@@ -17,12 +19,15 @@ const missingLabels = {
 
 export default function Welcome({ controller }: { controller: SessionController }) {
   const { returnHome, completionMs, mode, code, busy, message, setCode, submit, toggleMode } = controller
+  const steps = recapSteps(controller.recap)
+  const hasRecap = steps.length > 0
   const generalAssistanceUrl = config.assistanceUrl ? localizedUrl(config.assistanceUrl) : undefined
   useEffect(() => {
-    if (message !== t.ended) return
+    // A recap stays until the passenger has read it.
+    if (message !== t.ended || hasRecap) return
     const timer = window.setTimeout(returnHome, completionMs)
     return () => window.clearTimeout(timer)
-  }, [message, completionMs, returnHome])
+  }, [message, completionMs, hasRecap, returnHome])
   const form = useRef<HTMLFormElement>(null)
   useEffect(() => {
     if (!config.demoClient || mode !== 'start') return
@@ -70,6 +75,10 @@ export default function Welcome({ controller }: { controller: SessionController 
       <p className="intro">{t.callEndedNote}</p>
     </div>
     {config.demoClient && <>
+      {hasRecap && <section className="recap-card">
+        <h2>{refined.recap}</h2>
+        <ol>{steps.map((step, i) => <li key={i}><span>{step}</span></li>)}</ol>
+      </section>}
       <WaitingAds delay={0} />
       <div className="completion-actions">
         {assistance}

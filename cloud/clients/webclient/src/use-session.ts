@@ -10,6 +10,7 @@ import { stripLanguagePrefix, withLanguagePrefix } from './language.ts'
 import { parseSession } from './session.ts'
 import type { CallResult, Session } from './session.ts'
 import type { CallRole } from './rooms.ts'
+import { clearRecap, readRecap } from './recap.ts'
 
 type ViewTransitionDocument = Document & {
   startViewTransition?: (update: () => void) => unknown
@@ -47,6 +48,7 @@ export function useSession(role: CallRole, accessToken?: string, onExpired?: () 
     const timeout = window.setTimeout(() => setMessage(''), 5000)
     return () => window.clearTimeout(timeout)
   }, [message])
+  const [recap, setRecap] = useState('')
   const [completionMs, setCompletionMs] = useState(30_000)
   const [leavePrompt, setLeavePrompt] = useState(false)
   const pending = useRef<AbortController | null>(null)
@@ -206,6 +208,7 @@ export function useSession(role: CallRole, accessToken?: string, onExpired?: () 
           const { remainingMs } = await response.json()
           if (remainingMs > 0) {
             setCompletionMs(remainingMs)
+            setRecap(readRecap(room))
             setMode('start')
             setMessage(t.ended)
           } else {
@@ -272,7 +275,10 @@ export function useSession(role: CallRole, accessToken?: string, onExpired?: () 
     setLeavePrompt(false)
     activeSession.current = null
     // Refreshing also disconnects, so only an ended call is forgotten.
-    if (config.demoStaff && isAgent && result === 'ended') sessionStorage.removeItem(staffCallKey)
+    if (config.demoStaff && isAgent && result === 'ended') {
+      sessionStorage.removeItem(staffCallKey)
+      clearRecap()
+    }
     leavingHome.current = false
     releaseConnectionChime()
     updateScreen(() => {
@@ -283,6 +289,7 @@ export function useSession(role: CallRole, accessToken?: string, onExpired?: () 
       setCode(result === 'failed' ? current.room_name : '')
       setMode(isAgent || result === 'failed' ? 'join' : 'start')
       setCompletionMs(30_000)
+      setRecap(result === 'ended' ? readRecap(current.room_name) : '')
       setMessage(config.demoStaff && result === 'ended' ? t.callEndedTitle : t[result])
       // A retry uses the same room, so refreshing must keep its invitation.
       if (!(config.demoClient && result === 'failed')) history.replaceState(null, '', withLanguagePrefix('/'))
@@ -332,7 +339,7 @@ export function useSession(role: CallRole, accessToken?: string, onExpired?: () 
   }
 
   return { resuming, endedRoom, refreshToken, requestEnd: () => setLeavePrompt(true), endStaffCall, clearMessage: () => setMessage(''),
-    session, pagePath, navigate, goHome, closePage, returnToCall, returnHome, completionMs, mode, code, busy, message, leavePrompt, stayOnCall, cancelCall, setCode, submit, answer: (room: string) => connect(room, true), finish, toggleMode }
+    session, pagePath, navigate, goHome, closePage, returnToCall, returnHome, completionMs, recap, mode, code, busy, message, leavePrompt, stayOnCall, cancelCall, setCode, submit, answer: (room: string) => connect(room, true), finish, toggleMode }
 }
 
 export type SessionController = ReturnType<typeof useSession>

@@ -8,6 +8,7 @@ Simple layout:
 - `cloud/backend/`: token API implementation, deployment configuration, and Supabase migrations and emails.
 - `embedded/`: Rust kiosk client for creating a call through the box API.
 - `cloud/integrations/sncf/`, `cloud/integrations/via/`, and `cloud/integrations/demo/`: brand configuration for the shared apps, which have the same features on every site.
+- `cloud/integrations/beta/`: Demo at `beta.helpbox.live`, for trying out features. It shares Demo's calls and staff.
 - `cloud/tests/`: API, room, translation, proxy, and browser checks.
 
 Common frontend modules live in `cloud/clients/webclient/src/`; room and session utilities there are also reused by the backend. Shared images, fonts, styles, and icon paths live in `cloud/integrations/shared/`. Each brand keeps its themes and public files under `cloud/integrations/<brand>/assets/`. Files only the client apps use, such as the staff ringtone, live in `cloud/clients/shared/`. Vite serves common and selected brand assets at `/assets/`.
@@ -24,6 +25,8 @@ npm --prefix cloud run dev --workspace staff
 ```
 
 Run those dev commands in separate terminals. Customer/staff ports are 4182/4183; `/token` proxies to port 8787 or `HELPBOX_BACKEND_URL`. Put `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `SUPABASE_URL`, and `SUPABASE_SECRET_KEY` in `cloud/backend/.dev.vars`. The backend exposes `/health/supabase` to check the Supabase REST API connection. Keep the Supabase key server-side.
+
+During a call the agent can write a recap for the passenger, one step per line. It appears on the passenger's call-ended screen and is not saved anywhere else.
 
 Use the `backend` workspace for the shared backend used by the core apps. Each integration workspace contains only its brand configuration, its assets, and one Cloudflare Worker that serves the shared client/staff apps and its configured backend. Staff sign-in uses Supabase email/password authentication; create staff accounts in Supabase Auth. Demo runs at `demo.helpbox.live` with staff at `staff.demo.helpbox.live`.
 

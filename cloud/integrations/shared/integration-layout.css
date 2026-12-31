@@ -1353,6 +1353,7 @@
 .staff-desk .desk-call footer .desk-end { width: 100%; min-width: 0; height: 48px; padding-inline: 10px; border-radius: 15px; font-size: 16px; font-weight: 600; }
 .staff-desk .desk-call aside { gap: 0; padding: 23px; }
 .staff-desk .desk-call label { margin: 24px 0 13px; line-height: 26px; }
+.staff-desk .desk-call small { margin-top: 8px; font-size: 14px; line-height: 20px; color: var(--staff-muted, var(--muted)); }
 .staff-desk .desk-call aside .desk-file { flex: none; min-height: 48px; margin-top: 12px; justify-content: center; }
 .staff-desk .desk-docs article div button:first-child { min-width: 64px; background: var(--staff-action-bg); color: var(--staff-primary-text); box-shadow: var(--small-primary-shadow); }
 .staff-desk .desk-docs article div button:last-child { background: none; box-shadow: none; }
@@ -1628,6 +1629,20 @@
 .upload-tiles b { flex: none; padding: 9px 12px 10px 17px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14px; font-weight: 400; line-height: 19px; letter-spacing: -.4px; }
 .upload-tiles b::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-inline-end: 16px; border-radius: 50%; background: var(--integration-control-icon); vertical-align: 1px; }
 
+/* The agent's recap, on the call-ended screen. */
+.recap-card { margin-bottom: 26px; padding: 24px; border-radius: 24px; background: var(--integration-file-bg); }
+.recap-card h2 { margin: 0 0 24px; font-size: 22px; line-height: 28px; letter-spacing: -.5px; }
+.recap-card ol { margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.recap-card li { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; padding-bottom: 24px; font-size: 18px; line-height: 25px; letter-spacing: -.25px; overflow-wrap: anywhere; }
+.recap-card li::before { counter-increment: step; content: counter(step) '.'; color: var(--integration-control-icon); font-size: 16px; font-weight: 700; text-align: center; }
+.recap-card li:not(:last-child)::after { content: ''; position: absolute; left: 11px; top: 29px; bottom: 4px; width: 2px; border-radius: 1px; background: var(--integration-control-icon); opacity: .3; }
+.recap-card li:last-child { padding-bottom: 0; }
+.recap-card li:only-child { display: block; }
+.recap-card li:only-child::before { content: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .recap-card { animation: demo-page-in var(--motion-page) var(--motion-ease) both; --demo-slide: 0; }
+}
+
 /* Accessibility settings */
 .app-refined .accessibility-page h1 { margin-bottom: 32px; }
 .accessibility-page section {
@@ -1703,7 +1718,7 @@
 }
 :root[data-high-contrast] .app-refined { color: #000; }
 :root[data-high-contrast] .app-refined :is(.assistance-action, .client-call-status, .camera-panel, .switch-camera, .combined-attachment,
-  .standalone-leave, .setting, .text-size, .upload-tiles li, article section:first-of-type, .call-leave-cancel, .help-topics) { outline: 2px solid #000; outline-offset: -2px; }
+  .standalone-leave, .recap-card, .setting, .text-size, .upload-tiles li, article section:first-of-type, .call-leave-cancel, .help-topics) { outline: 2px solid #000; outline-offset: -2px; }
 :root[data-high-contrast] .app-refined :is(.standalone-leave, .call-leave-cancel) { color: #8a0f26; }
 :root[data-high-contrast] .app-refined :focus-visible { outline: 4px solid #000; outline-offset: 3px; }
 :root[data-less-motion] :is(*, *::before, *::after) {

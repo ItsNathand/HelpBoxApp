@@ -488,6 +488,36 @@ test('missing calls keep the header and only start a new room on request', async
   }
 })
 
+test('the call-ended screen shows the recap of that call until the passenger leaves', async () => {
+  const browser = await chromium.launch()
+  try {
+    for (const own of [true, false]) {
+      const page = await browser.newPage({ locale: 'en-US', viewport: { width: 393, height: 852 } })
+      page.setDefaultTimeout(15000)
+      await page.clock.install()
+      const id = crypto.randomUUID()
+      await page.addInitScript(room => sessionStorage.setItem('helpbox:recap', JSON.stringify({ room, text: 'Go to hall D\n\nTurn left' })),
+        roomPrefix + (own ? id : crypto.randomUUID()))
+      await page.route('**/*', route => {
+        const { pathname } = new URL(route.request().url())
+        if (pathname === '/waiting-ads') return route.fulfill({ json: [] })
+        if (pathname === '/token') return route.fulfill({ status: 410, json: { remainingMs: 8000 } })
+        const file = pathname.startsWith('/assets/') ? pathname.slice(1) : 'index.html'
+        return route.fulfill({ path: fileURLToPath(new URL(file, dist)) })
+      })
+      await page.goto(origin + '/call/' + id)
+      await page.locator('.call-ended').waitFor()
+      assert.deepEqual(await page.locator('.recap-card li').allInnerTexts(), own ? ['Go to hall D', 'Turn left'] : [])
+      await page.clock.fastForward(60_000)
+      if (own) await page.locator('.recap-card').waitFor()
+      else await page.locator('.welcome-home').waitFor()
+      await page.close()
+    }
+  } finally {
+    await browser.close()
+  }
+})
+
 test('accessibility settings apply, last and never leave the call', async () => {
   const browser = await chromium.launch()
   try {

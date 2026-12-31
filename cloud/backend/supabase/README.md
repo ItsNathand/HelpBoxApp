@@ -51,7 +51,7 @@ read -rs SUPABASE_ACCESS_TOKEN && export SUPABASE_ACCESS_TOKEN && npm run emails
 
 This replaces email subjects, templates and security notification switches, and nothing else. The previous ones are saved in `backend/supabase/.backups`. Edits made in the dashboard are overwritten by the next push.
 
-Agents reset their password from **Forgot password?** on the sign-in page. An expired invitation can be renewed the same way. The staff address of every site (`https://staff.demo.helpbox.live/`, `https://staff.sncf.helpbox.live/`, `https://staff-via.helpbox.live/` and `https://staff.mvp.helpbox.live/`) must be in the redirect URLs (Authentication, URL Configuration).
+Agents reset their password from **Forgot password?** on the sign-in page. An expired invitation can be renewed the same way. The staff address of every site (`https://staff.demo.helpbox.live/`, `https://staff.sncf.helpbox.live/`, `https://staff-via.helpbox.live/` and `https://staff.beta.helpbox.live/`) must be in the redirect URLs (Authentication, URL Configuration).
 
 ## Relationships
 

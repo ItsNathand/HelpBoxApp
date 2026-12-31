@@ -11,6 +11,7 @@ import Phone from './Phone.tsx'
 import CallRoom from './call/CallRoom.tsx'
 import type { CallProps, CallScreenProps } from './call/CallRoom.tsx'
 import { answeredTopic } from './rooms.ts'
+import { recapTopic, saveRecap } from './recap.ts'
 import { playConnectionChime } from './call/connection-chime.ts'
 import { AdRotation, useWaitingAds } from './call/WaitingAds.tsx'
 import { stopReading } from './accessibility.ts'
@@ -67,12 +68,13 @@ function ClientCall({ room, role, leave, onAgentConnected, participantToken, ela
 
   useEffect(() => {
     // Only the server sends without a participant.
-    const onData = (_data: Uint8Array, sender?: RemoteParticipant, _kind?: unknown, topic?: string) => {
+    const onData = (data: Uint8Array, sender?: RemoteParticipant, _kind?: unknown, topic?: string) => {
       if (topic === answeredTopic && !sender) chime()
+      if (demo && topic === recapTopic && sender?.attributes.role === 'agent') saveRecap(room, new TextDecoder().decode(data))
     }
     liveRoom.on(RoomEvent.DataReceived, onData)
     return () => { liveRoom.off(RoomEvent.DataReceived, onData) }
-  }, [liveRoom, chime])
+  }, [liveRoom, chime, demo, room])
 
   useEffect(() => {
     if (!connected || announced.current) return
