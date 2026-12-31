@@ -69,18 +69,16 @@ export default function Welcome({ controller }: { controller: SessionController 
       <h1>{t.callEndedTitle}</h1>
       <p className="intro">{t.callEndedNote}</p>
     </div>
-    {config.refined && <WaitingAds delay={0} />}
-    {config.demoClient && <div className="completion-actions">
-      {assistance}
-      {config.refined ? <button className="call-action home-call-action" disabled={busy}>
-        <span className="home-handset" aria-hidden="true" />
-        <span className="call-action-title">{t.callAgent}</span>
-      </button> : <a className="return-home" href={withLanguagePrefix('/')} onClick={event => {
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-        event.preventDefault()
-        returnHome()
-      }}>{t.returnHome}<Icon name="Home" /></a>}
-    </div>}
+    {config.demoClient && <>
+      <WaitingAds delay={0} />
+      <div className="completion-actions">
+        {assistance}
+        <button className="call-action home-call-action" disabled={busy}>
+          <span className="home-handset" aria-hidden="true" />
+          <span className="call-action-title">{t.callAgent}</span>
+        </button>
+      </div>
+    </>}
   </form>
   return <form ref={form} className={manualJoin ? 'welcome' : 'welcome welcome-home'} onSubmit={submit}>
       <section className="welcome-heading">

@@ -1,7 +1,7 @@
 import { RoomServiceClient } from 'livekit-server-sdk'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createTokenApp } from '../clients/backend/src/app.ts'
+import { createTokenApp } from '../backend/src/app.ts'
 import { createRoomCodec } from '../clients/webclient/src/rooms.ts'
 
 const credentials = { LIVEKIT_URL: 'wss://calls.example', LIVEKIT_API_KEY: 'test-key', LIVEKIT_API_SECRET: 'test-secret-at-least-32-characters-long' }
@@ -118,7 +118,7 @@ test('demo clients receive a client role and permission to send files', async co
 })
 
 test('a refreshed caller keeps the original queue time ahead of newer callers', async context => {
-  const { waitingCalls } = await import('../clients/backend/src/queue.ts')
+  const { waitingCalls } = await import('../backend/src/queue.ts')
   const rooms = [
     { name: 'newer', creationTimeMs: 20000n, numParticipants: 1 },
     { name: 'reserved', creationTimeMs: BigInt(Date.now()), numParticipants: 0 },

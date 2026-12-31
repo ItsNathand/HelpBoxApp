@@ -1,5 +1,4 @@
 import { lazy } from 'react'
-import { config } from './config.ts'
 import SharedApp from './AppShell.tsx'
 import type { SessionController } from './use-session.ts'
 import HelpCenter from './HelpCenter.tsx'
@@ -12,8 +11,8 @@ const Call = lazy(() => import('./Call.tsx'))
 function ClientPage({ controller }: { controller: SessionController }) {
   const { pagePath, navigate } = controller
   if (pagePath === '/help') return <HelpCenter controller={controller} />
-  if (pagePath === '/terms' || (!config.refined && pagePath === '/about')) return <InfoPage path={pagePath} navigate={navigate} session={controller.session} />
-  if (config.refined && pagePath === '/accessibility') return <AccessibilityPage controller={controller} />
+  if (pagePath === '/terms') return <InfoPage navigate={navigate} session={controller.session} />
+  if (pagePath === '/accessibility') return <AccessibilityPage controller={controller} />
   return <Welcome controller={controller} />
 }
 

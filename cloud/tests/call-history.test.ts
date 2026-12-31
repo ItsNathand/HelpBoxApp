@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { AccessToken, RoomServiceClient } from 'livekit-server-sdk'
-import { reconcileCalls } from '../clients/backend/src/call-history.ts'
+import { reconcileCalls } from '../backend/src/call-history.ts'
 import { roomPrefix, urls, worker } from './site.ts'
 
 const room = roomPrefix + crypto.randomUUID()

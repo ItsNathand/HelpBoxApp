@@ -8,7 +8,7 @@ import { resolve, extname } from 'node:path'
 import type { AppConfig, AppUrls } from './src/schema.ts'
 
 const repository = fileURLToPath(new URL('../../', import.meta.url))
-const shared = resolve(repository, 'shared')
+const integrations = resolve(repository, 'integrations')
 type Brand = 'demo' | 'sncf' | 'via'
 const contentTypes: Record<string, string> = {
   '.css': 'text/css', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.txt': 'text/plain', '.png': 'image/png', '.webp': 'image/webp', '.mp3': 'audio/mpeg',
@@ -26,8 +26,9 @@ function integrationAssets(brand: Brand | undefined, role: 'client' | 'staff', t
       else if (!entry.name.endsWith('.css') || entry.name === 'integration-layout.css') files.set(url, file)
     }
   }
-  addAssets(shared)
-  if (brand) addAssets(resolve(shared, brand))
+  addAssets(resolve(repository, 'clients/shared'))
+  addAssets(resolve(integrations, 'shared'))
+  if (brand) addAssets(resolve(integrations, brand, 'assets'))
 
   return {
     name: 'helpbox-integration-assets',

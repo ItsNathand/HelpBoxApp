@@ -42,11 +42,11 @@ const DOCUMENT_FILENAME: &str = "document.jpg";
 const JPEG_QUALITY: u8 = 92;
 
 const AD_COCA_COLA: &[u8] =
-    include_bytes!("../../cloud/shared/demo/ads/coca-cola.png");
+    include_bytes!("../shared/ads/coca-cola.png");
 const AD_EUROSTAR: &[u8] =
-    include_bytes!("../../cloud/shared/demo/ads/eurostar.webp");
+    include_bytes!("../shared/ads/eurostar.webp");
 const AD_MCDONALDS: &[u8] =
-    include_bytes!("../../cloud/shared/demo/ads/mcdonalds.webp");
+    include_bytes!("../shared/ads/mcdonalds.webp");
 
 const KIOSK_CSS: &str = include_str!("../shared/kiosk.css");
 

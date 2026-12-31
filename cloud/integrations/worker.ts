@@ -1,4 +1,4 @@
-import { createTokenApp, type StaffPolicy } from '../clients/backend/src/app.ts'
+import { createTokenApp, type StaffPolicy } from '../backend/src/app.ts'
 import { createRoomCodec } from '../clients/webclient/src/rooms.ts'
 
 interface WorkerBindings extends Env {

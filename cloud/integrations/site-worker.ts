@@ -1,8 +1,8 @@
 import { management } from './management.ts'
-import { endCall, reconcileCalls } from '../clients/backend/src/call-history.ts'
+import { endCall, reconcileCalls } from '../backend/src/call-history.ts'
 import { TokenVerifier } from 'livekit-server-sdk'
 import { callNotFound } from './staff-not-found.ts'
-import { callStatus, roomService } from '../clients/backend/src/queue.ts'
+import { callStatus, roomService } from '../backend/src/queue.ts'
 import { deleteExpiredDocuments, documents } from './documents.ts'
 import { boxApi } from './box.ts'
 import { createIntegrationWorker } from './worker.ts'
@@ -14,7 +14,7 @@ import type { Site } from './site.ts'
 export function createSiteWorker(site: Site) {
   const { roomPrefix, urls } = site
   // Sites with their own help center link to it instead of showing the sample one.
-  const pages = ['/', '/terms', site.client.refined ? '/accessibility' : '/about',
+  const pages = ['/', '/terms', '/accessibility',
     ...(site.client.assistanceUrl.en === '/help' ? ['/help'] : [])]
   const integration = createIntegrationWorker(roomPrefix, { origin: urls.staff })
   const rooms = createRoomCodec(roomPrefix)

@@ -342,7 +342,7 @@
   background: var(--panel);
   box-shadow: var(--raised);
 }
-.camera-panel:has(.camera-preview[data-camera-enabled="true"], .upload-list b) {
+.camera-panel:has(.camera-preview[data-camera-enabled="true"]) {
   background: var(--integration-preview-panel, var(--panel));
 }
 .camera-panel .camera-preview { border-radius: 28px; box-shadow: var(--integration-preview-shadow, none); }
@@ -680,22 +680,6 @@
 .completion-actions .home-call-action { margin-top: 0; }
 .unavailable-icon { display: block; width: 48px; height: 48px; margin-bottom: 24px; color: var(--muted); stroke-width: 1.5; }
 .completion-actions .assistance-action { background: var(--integration-help-end, var(--panel)); }
-.return-home svg { width: 36px; height: 36px; flex: none; }
-.return-home {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 111px;
-  padding: 20px 21px 20px 29px;
-  font-size: 25px;
-  line-height: 1.24;
-  border-radius: 15px;
-  color: var(--integration-primary-text, white);
-  background: var(--integration-primary, var(--primary));
-  font-weight: 700;
-  text-decoration: none;
-  box-shadow: 0 6px 18px #2145e633;
-}
 .call-ended .welcome-heading { padding: 0 0 24px; margin: clamp(32px, 12dvh, 102px) 0 0; }
 .call-media .video-stage:not(:fullscreen) { border-radius: 18px; }
 
@@ -777,20 +761,6 @@
 }
 :is(.demo-about, .demo-terms) section:first-of-type { border-radius: 15px; }
 :is(.demo-about, .demo-terms) h2 { font-size: 17px; font-weight: 600; letter-spacing: -.4px; line-height: 1.34; margin-bottom: 12px; }
-.demo-about .learn-more {
-  margin-top: 21px;
-  min-height: 46px;
-  justify-content: space-between;
-  min-width: 169px;
-  padding-inline: 21px 19px;
-  border: 1px solid #000;
-  border-radius: 23px;
-  font-size: 15.2px;
-  font-weight: 700;
-  color: #000;
-  background: #e9eeff;
-}
-.demo-about .learn-more svg { width: 16px; height: 16px; }
 .demo-help h1 { margin-bottom: 16px; }
 .help-line { margin: 0 0 22px; color: var(--integration-control-icon); font-weight: 600; }
 .help-line ol {
@@ -864,10 +834,6 @@
 }
 @keyframes help-answer { from { opacity: 0; transform: translateY(-4px); } }
 .upload-list:empty { display: none; }
-.camera-panel:has(.upload-list b) {
-  padding-bottom: calc(var(--inset) + 6px);
-  margin-bottom: 12px;
-}
 .upload-list {
   grid-column: 1 / -1;
   min-width: 0;
@@ -882,29 +848,9 @@
   justify-content: center;
   gap: 10px;
   flex: none;
-  width: calc((100% - var(--inset)) * 158 / 307);
+  width: 100%;
   font-size: 14px;
   line-height: 23px;
-}
-.upload-list > span:has(b) {
-  justify-content: flex-start;
-  min-height: 43px;
-  padding: 6px 10px 6px 16px;
-  gap: 9px;
-  letter-spacing: -.4px;
-  border-radius: 15px;
-  background: var(--integration-file-bg);
-}
-.upload-list > span:has(b):nth-child(even of :has(b)) { width: calc((100% - var(--inset)) * 149 / 307); }
-.upload-list > span:not(:has(b)) { width: 100%; }
-.upload-list b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 400; }
-.upload-list span:has(b)::before {
-  content: '';
-  flex: none;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--integration-control-icon);
 }
 .upload-confirmation {
   position: fixed;
@@ -961,9 +907,6 @@
 }
 .call-leave-actions .call-leave-stay { box-shadow: var(--small-primary-shadow); }
 .call-leave-actions .call-leave-cancel { box-shadow: var(--small-leave-shadow); }
-.return-home {
-  box-shadow: var(--integration-action-shadow, var(--primary-shadow));
-}
 .standalone-leave, .staff-desk footer .desk-end {
   box-shadow: var(--leave-shadow);
 }
@@ -1196,7 +1139,7 @@
   .management, .desk-inline-status, .waiting-calls li, .desk-empty, .desk-docs article {
     animation: desk-enter var(--motion-panel) var(--motion-ease);
   }
-  .app :is(.home-call-action, .assistance-action, .return-home, .learn-more, .switch-camera,
+  .app :is(.home-call-action, .assistance-action, .switch-camera,
             .standalone-leave, .camera-preview, .attachments label, .call-leave-actions button,
             .received-files button), .video-fullscreen, .call-missing main a, .desk-devices span {
     transition: box-shadow var(--motion-control) var(--motion-ease), filter 220ms ease;
@@ -1257,7 +1200,7 @@
 .video-fullscreen svg { width: 22px; height: 22px; }
 .app :is(.home-call-action, .switch-camera, .standalone-leave, .video-fullscreen,
           .start-audio, .call-leave-actions button, .received-files button):enabled:active,
-.app :is(.assistance-action, .return-home):active,
+.app .assistance-action:active,
 .app .attachments label:active:has(input:enabled),
 .camera-panel .camera-preview:has(.toggle-media:enabled:active),
 .call-missing main a:active,
@@ -1643,7 +1586,7 @@
 
 @media (hover: hover) {
   .app .call-action:enabled:hover { transform: none; }
-  .app :is(.call-action:enabled, .assistance-action, .return-home, .learn-more, .standalone-leave, .call-leave-actions button:enabled):hover:not(:active) {
+  .app :is(.call-action:enabled, .assistance-action, .standalone-leave, .call-leave-actions button:enabled):hover:not(:active) {
     filter: brightness(.97);
   }
 }
@@ -1656,7 +1599,7 @@
 .agent-join-button { background: var(--staff-action-bg); color: var(--staff-primary-text); }
 .controls button[data-lk-enabled='true']:hover:not(:disabled) { background: var(--staff-primary-hover); }
 
-/* Penpot "Skeleton". Demo, SNCF and Via use it. MVP does not have these parts. */
+/* Penpot "Skeleton": the passenger app on Demo, SNCF and Via. */
 .app-refined .assistance-action { padding-inline: 32px 25px; }
 .app-refined .assistance-icon { order: 1; color: var(--integration-control-icon); }
 .app-refined .assistance-arrow { display: none; }
@@ -1744,7 +1687,7 @@
 }
 .accessibility-close:active { box-shadow: none; }
 
-/* Chosen on the accessibility page, which MVP does not have. */
+/* Chosen on the accessibility page. */
 :root[data-text-size=small] :is(.app-screen, .call-leave-dialog) { zoom: .9; }
 :root[data-text-size=large] :is(.app-screen, .call-leave-dialog) { zoom: 1.15; }
 :root[data-high-contrast] {

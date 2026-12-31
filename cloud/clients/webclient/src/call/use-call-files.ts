@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRemoteParticipants, useRoomContext } from '@livekit/components-react'
-import { config } from '../config.ts'
 import { locale } from '../labels.ts'
 
 const topic = 'helpbox-files'
@@ -130,10 +129,8 @@ export function useCallFiles(role: 'agent' | 'client', enabled = true, token = '
       }
       if (result.status !== 201) throw Error()
       setUploads(current => [file.name, ...current])
-      if (config.refined) {
-        const photo = file.type.startsWith('image/') ? URL.createObjectURL(file) : ''
-        setPhotos(current => [photo, ...current])
-      }
+      const photo = file.type.startsWith('image/') ? URL.createObjectURL(file) : ''
+      setPhotos(current => [photo, ...current])
       setMessage('')
     } catch {
       setMessage(fileCopy.failed)

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { matchesType } from '../integrations/file-signature.ts'
-import { checkSupabaseConnection, verifySupabaseAccessToken } from '../clients/backend/src/supabase.ts'
+import { checkSupabaseConnection, verifySupabaseAccessToken } from '../backend/src/supabase.ts'
 import { site, urls, worker } from './site.ts'
 
 const env = { SUPABASE_URL: 'https://auth.invalid', SUPABASE_SECRET_KEY: 'sb_secret_test' } as Env

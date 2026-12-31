@@ -2,19 +2,18 @@ import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
+import { holdCalls } from './hold-calls.mjs'
 import { dist as siteDist, roomPrefix, site, title, urls } from './site.ts'
 
 const dist = siteDist('client/')
 const origin = urls.client
-// MVP keeps the earlier design. The others follow Penpot "Skeleton".
-const { refined } = site.client
-const info = refined ? { link: 'Accessibility', heading: 'Accessibility', path: '/accessibility' } : { link: 'About', heading: 'About HelpBox', path: '/about' }
-const file = (page, name) => refined ? page.locator(`.upload-tiles li[title="${name}"]`) : page.getByText(name)
+const info = { link: 'Accessibility', heading: 'Accessibility', path: '/accessibility' }
+const file = (page, name) => page.locator(`.upload-tiles li[title="${name}"]`)
 
 async function leaveCall(page) {
   await page.locator('.standalone-leave').click()
-  // Skip the wait for the dialog animation: the test call cannot stay connected for long.
-  if (refined) await page.locator('.call-leave-cancel').dispatchEvent('click')
+  // Skip the wait for the dialog animation.
+  await page.locator('.call-leave-cancel').dispatchEvent('click')
 }
 
 async function pressControl(page, control) {
@@ -36,7 +35,7 @@ test('invitations join directly and retry the same room after refresh', async ()
   try {
     const page = await browser.newPage({ locale: 'en-US', viewport: { width: 390, height: 844 } })
     const rooms = []
-    await page.routeWebSocket('wss://signal.test/**', () => {})
+    await holdCalls(page)
     await page.route('**/*', route => {
       const { pathname } = new URL(route.request().url())
       if (pathname === '/token') {
@@ -77,7 +76,7 @@ test('leaving a call shows the completion screen until the caller returns home',
     const page = await browser.newPage({ locale: 'en-US', viewport: { width: 393, height: 852 } })
     await page.clock.install()
     // Keep signaling pending so leaving the call requires no live room.
-    await page.routeWebSocket('wss://signal.test/**', () => {})
+    await holdCalls(page)
     await page.route('**/*', route => {
       const { pathname } = new URL(route.request().url())
       if (pathname === '/waiting-ads') return route.fulfill({ json: [{ src: '/assets/helpbox-logo.png', alt: { en: 'Share a Coke' } }] })
@@ -100,7 +99,7 @@ test('leaving a call shows the completion screen until the caller returns home',
     if (site.id === 'demo') assert.equal(await page.locator('.intro').evaluate(el => getComputedStyle(el).color), 'rgb(33, 69, 230)')
     assert.deepEqual(await page.locator('.demo-info a').evaluateAll(links => links.map(el =>
       getComputedStyle(el).textDecorationLine)), ['underline', 'underline'])
-    const actionDepth = () => page.locator('.assistance-action, .home-call-action, .return-home').evaluateAll(elements =>
+    const actionDepth = () => page.locator('.assistance-action, .home-call-action').evaluateAll(elements =>
       elements.map(el => [getComputedStyle(el).borderRadius, getComputedStyle(el).boxShadow]))
     const homeDepth = await actionDepth()
     const logo = await page.locator('.helpbox-logo').elementHandle()
@@ -152,9 +151,7 @@ test('leaving a call shows the completion screen until the caller returns home',
     await checkSize('.standalone-leave', 337, 54)
     assert.equal(await fill('.camera-panel'), panel)
     assert.deepEqual(await surfaces(), waitingSurfaces)
-    if (refined) await checkSize('.upload-tiles li', 158, 152)
-    else await checkSize('.camera-panel .upload-list > span', 158, 43)
-    if (!refined) assert.equal(await fill('.upload-list > span'), 'rgb(237, 241, 255)')
+    await checkSize('.upload-tiles li', 158, 152)
     for (const selector of ['.combined-attachment', '.switch-camera', '.standalone-leave']) {
       const shadow = await page.locator(selector).evaluate(el => getComputedStyle(el).boxShadow)
       assert.equal(shadow.match(/inset/g)?.length, 2, selector)
@@ -167,24 +164,18 @@ test('leaving a call shows the completion screen until the caller returns home',
     assert.equal(await page.locator('.call-badge').innerText(), 'Connecting')
     assert.equal(await ink('.switch-camera svg'), 'rgb(115, 125, 144)')
     assert.equal(await ink('.switch-camera'), 'rgb(115, 125, 144)')
-    if (!refined) assert.ok(await page.locator('.standalone-leave').evaluate(el => el.getBoundingClientRect().bottom <= innerHeight))
     await pressControl(page, page.locator('.standalone-leave'))
-    if (refined) await page.locator('.call-leave-cancel').dispatchEvent('click')
+    await page.locator('.call-leave-cancel').dispatchEvent('click')
     await page.getByRole('heading', { name: 'Call ended.', exact: true }).waitFor()
     assert.equal(page.url(), origin + '/')
     assert.equal(await page.locator('.complete-icon circle').evaluate(circle => getComputedStyle(circle).strokeDasharray), 'none')
     if (site.id === 'demo') assert.equal(await fill('.assistance-action'), 'rgb(244, 246, 251)')
     await checkSize('.assistance-action', 337, 94)
-    await checkSize(refined ? '.home-call-action' : '.return-home', 337, 111)
+    await checkSize('.home-call-action', 337, 111)
     assert.deepEqual(await actionDepth(), homeDepth)
-    if (refined) {
-      assert.equal(await page.getByText(/recap/i).count(), 0)
-      await page.locator('.waiting-promo[data-revealed="true"]').waitFor()
-      await checkSize('.waiting-ad-frame', 337, 190)
-    } else {
-      const home = await page.locator('.return-home svg').boundingBox()
-      assert.deepEqual([home.width, home.height], [36, 36])
-    }
+    assert.equal(await page.getByText(/recap/i).count(), 0)
+    await page.locator('.waiting-promo[data-revealed="true"]').waitFor()
+    await checkSize('.waiting-ad-frame', 337, 190)
     const icon = await page.locator('.complete-icon').boundingBox()
     assert.deepEqual([icon.x, icon.y, icon.width, icon.height].map(Math.round), [28, 170, 48, 48])
     await page.clock.fastForward(29_000)
@@ -226,7 +217,7 @@ test('the waiting screen never shows the phone while ads load, are empty or fail
     await Promise.all(['ads', 'empty', 'failed'].map(async outcome => {
       const page = await browser.newPage({ locale: 'en-US', viewport: { width: 393, height: 852 } })
       page.setDefaultTimeout(5000)
-      await page.routeWebSocket('wss://signal.test/**', () => {})
+      await holdCalls(page)
       let respond
       const held = new Promise(resolve => { respond = resolve })
       await page.route('**/*', async route => {
@@ -270,7 +261,7 @@ test('small screens keep every camera control in view and leave call reachable',
     {
       const page = await browser.newPage({ locale: 'fr-FR', reducedMotion: 'reduce', viewport: { width: 320, height: 480 } })
       page.setDefaultTimeout(5000)
-      await page.routeWebSocket('wss://signal.test/**', () => {})
+      await holdCalls(page)
       await page.route('**/*', route => {
         const { pathname } = new URL(route.request().url())
         if (pathname === '/waiting-ads') return route.fulfill({ json: [] })
@@ -308,7 +299,7 @@ test('in-call information pages keep the same room and uploads', async () => {
   const browser = await chromium.launch()
   try {
     const page = await browser.newPage({ locale: 'en-US', viewport: { width: 393, height: 852 } })
-    await page.routeWebSocket('wss://signal.test/**', () => {})
+    await holdCalls(page)
     await page.route('**/*', route => {
       const { pathname } = new URL(route.request().url())
       if (pathname === '/documents') return route.fulfill({ status: 201 })
@@ -330,7 +321,6 @@ test('in-call information pages keep the same room and uploads', async () => {
     const preview = await page.locator('.camera-preview').elementHandle()
     await page.locator(`.demo-info a[href="${info.path}"]`).click()
     await page.getByRole('heading', { name: info.heading }).waitFor()
-    if (!refined) assert.equal(await page.locator('.learn-more').getAttribute('href'), 'https://helpbox.live/')
     assert.equal(await page.locator('.camera-preview').isVisible(), false)
     await page.locator('.demo-info a[href="/terms"]').click()
     await page.locator('.demo-terms').waitFor()
@@ -368,7 +358,7 @@ test('browser back prompts before cancelling an active call', async () => {
   const browser = await chromium.launch()
   try {
     const page = await browser.newPage({ locale: 'en-US', viewport: { width: 393, height: 852 } })
-    await page.routeWebSocket('wss://signal.test/**', () => {})
+    await holdCalls(page)
     await page.route('**/*', route => {
       const { pathname } = new URL(route.request().url())
       if (pathname === '/token') return route.fulfill({ json: {
@@ -413,9 +403,8 @@ test('a recently expired invitation shows only the remaining completion time', a
       return route.fulfill({ path: fileURLToPath(new URL(file, dist)) })
     })
     await page.goto(origin + '/call/' + crypto.randomUUID())
-    const home = refined ? page.locator('.call-ended .home-call-action') : page.getByRole('link', { name: 'Return home', exact: true })
+    const home = page.locator('.call-ended .home-call-action')
     await home.waitFor()
-    if (!refined) assert.equal(await home.getAttribute('href'), '/')
     await page.clock.fastForward(7000)
     assert.ok(await home.isVisible())
     await page.clock.fastForward(1000)
@@ -430,7 +419,7 @@ test('the sample help center keeps the header, expands answers and can start a c
   const browser = await chromium.launch()
   try {
     const page = await browser.newPage({ locale: 'en-US', viewport: { width: 393, height: 852 } })
-    await page.routeWebSocket('wss://signal.test/**', () => {})
+    await holdCalls(page)
     await page.route('**/*', route => {
       const { pathname } = new URL(route.request().url())
       if (pathname === '/token') return route.fulfill({ json: {
@@ -497,7 +486,7 @@ test('missing calls keep the header and only start a new room on request', async
   }
 })
 
-test('accessibility settings apply, last and never leave the call', { skip: !refined }, async () => {
+test('accessibility settings apply, last and never leave the call', async () => {
   const browser = await chromium.launch()
   try {
     const page = await browser.newPage({ locale: 'en-US', viewport: { width: 393, height: 852 } })
@@ -506,7 +495,7 @@ test('accessibility settings apply, last and never leave the call', { skip: !ref
       window.spoken = []
       SpeechSynthesis.prototype.speak = speech => { window.spoken.push(speech.text) }
     })
-    await page.routeWebSocket('wss://signal.test/**', () => {})
+    await holdCalls(page)
     await page.route('**/*', route => {
       const { pathname } = new URL(route.request().url())
       if (pathname === '/token') return route.fulfill({ json: {

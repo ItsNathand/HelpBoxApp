@@ -1,5 +1,5 @@
 export const en = {
-  about: 'About', terms: 'Terms and conditions', fileAdded: 'File added',
+  terms: 'Terms and conditions', fileAdded: 'File added',
   addFileOrPhoto: 'Add details',
   addDocument: 'Add document',
   takePhoto: 'Take photo',
@@ -75,7 +75,7 @@ export const en = {
   share: 'Share link', copy: 'Copy', copied: 'Invite link copied.', copyError: 'Select the invite link above to copy it.',
 }
 const fr: typeof en = {
-  about: 'À propos', terms: 'Conditions générales', fileAdded: 'Fichier ajouté',
+  terms: 'Conditions générales', fileAdded: 'Fichier ajouté',
   addFileOrPhoto: 'Ajouter des détails',
   addDocument: 'Ajouter un document',
   takePhoto: 'Prendre une photo',
@@ -151,7 +151,7 @@ const fr: typeof en = {
   share: 'Partager', copy: 'Copier', copied: 'Lien d’invitation copié.', copyError: 'Sélectionnez le lien ci-dessus pour le copier.',
 }
 const pl: typeof en = {
-  about: 'O nas', terms: 'Regulamin', fileAdded: 'Dodano plik',
+  terms: 'Regulamin', fileAdded: 'Dodano plik',
   addFileOrPhoto: 'Dodaj szczegóły',
   addDocument: 'Dodaj dokument',
   takePhoto: 'Zrób zdjęcie',
@@ -227,7 +227,7 @@ const pl: typeof en = {
   share: 'Udostępnij', copy: 'Kopiuj', copied: 'Link do rozmowy skopiowany.', copyError: 'Zaznacz i skopiuj powyższy link.',
 }
 const es: typeof en = {
-  about: 'Acerca de', terms: 'Términos y condiciones', fileAdded: 'Archivo añadido',
+  terms: 'Términos y condiciones', fileAdded: 'Archivo añadido',
   addFileOrPhoto: 'Añadir detalles',
   addDocument: 'Añadir documento',
   takePhoto: 'Hacer foto',
@@ -303,7 +303,7 @@ const es: typeof en = {
   share: 'Compartir enlace', copy: 'Copiar', copied: 'Enlace de invitación copiado.', copyError: 'Seleccione el enlace de invitación de arriba para copiarlo.',
 }
 const de: typeof en = {
-  about: 'Über uns', terms: 'Nutzungsbedingungen', fileAdded: 'Datei hinzugefügt',
+  terms: 'Nutzungsbedingungen', fileAdded: 'Datei hinzugefügt',
   addFileOrPhoto: 'Details hinzufügen',
   addDocument: 'Dokument hinzufügen',
   takePhoto: 'Foto aufnehmen',

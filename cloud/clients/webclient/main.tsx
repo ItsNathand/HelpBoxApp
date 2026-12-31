@@ -1,5 +1,5 @@
 import { mount } from './src/mount.tsx'
-import '../../shared/client.css'
+import '../../integrations/shared/client.css'
 import App from './src/App.tsx'
 import { config } from './src/config.ts'
 import { readEmailLink } from './src/supabase-auth.ts'
