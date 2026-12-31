@@ -1,7 +1,6 @@
 import type { SessionController } from './use-session.ts'
 import { config } from './config.ts'
 import { locale, t } from './labels.ts'
-import Icon from './Icon.tsx'
 import BackLink from './BackLink.tsx'
 
 const terms = {
@@ -71,30 +70,21 @@ const serviceTerms: typeof terms = {
   ],
 }
 
-const aboutTitle = { en: 'About HelpBox', fr: 'À propos de HelpBox', pl: 'O HelpBox', es: 'Acerca de HelpBox', de: 'Über HelpBox' }
-const introduction = {
-  en: ['Video help for passengers', 'HelpBox connects you with an agent by video from your phone or a kiosk at a station or airport.', 'Learn more', 'Return to call'],
-  fr: ['Une aide en vidéo pour les voyageurs', 'HelpBox vous met en relation avec un conseiller en vidéo depuis votre téléphone ou une borne en gare ou à l’aéroport.', 'En savoir plus', 'Retour à l’appel'],
-  pl: ['Pomoc wideo dla podróżnych', 'HelpBox umożliwia rozmowę wideo z konsultantem przez telefon lub kiosk na dworcu albo lotnisku.', 'Dowiedz się więcej', 'Wróć do rozmowy'],
-  es: ['Ayuda en vídeo para viajeros', 'HelpBox le conecta por vídeo con un agente desde su teléfono o un quiosco en una estación o aeropuerto.', 'Más información', 'Volver a la llamada'],
-  de: ['Videohilfe für Fahrgäste', 'HelpBox verbindet Sie per Video mit einem Berater über Ihr Telefon oder einen Kiosk am Bahnhof oder Flughafen.', 'Mehr erfahren', 'Zurück zum Anruf'],
+const returnToCall = {
+  en: 'Return to call',
+  fr: 'Retour à l’appel',
+  pl: 'Wróć do rozmowy',
+  es: 'Volver a la llamada',
+  de: 'Zurück zum Anruf',
 }
 
-export const returnToCallLabel = introduction[locale][3]
+export const returnToCallLabel = returnToCall[locale]
 
-type InfoProps = Pick<SessionController, 'navigate' | 'session'> & { path: '/about' | '/terms' }
-
-export default function InfoPage({ path, navigate, session }: InfoProps) {
-  const isAbout = path === '/about'
-  const [title, description, learnMore] = introduction[locale]
-  return <article className={isAbout ? 'demo-about' : 'demo-terms'}>
+export default function InfoPage({ navigate, session }: Pick<SessionController, 'navigate' | 'session'>) {
+  return <article className="demo-terms">
     <BackLink controller={{ session, navigate }} />
-    <h1>{isAbout ? aboutTitle[locale] : t.terms}</h1>
-    {isAbout ? <section>
-      <h2>{title}</h2>
-      <p>{description}</p>
-      <a className="learn-more" href="https://helpbox.live/" target="_blank" rel="noreferrer">{learnMore}<Icon name="External link" /></a>
-    </section> : (config.logo ? serviceTerms : terms)[locale].map(([heading, body]) => <section key={heading}>
+    <h1>{t.terms}</h1>
+    {(config.logo ? serviceTerms : terms)[locale].map(([heading, body]) => <section key={heading}>
       <h2>{heading}</h2>
       <p>{body}</p>
     </section>)}

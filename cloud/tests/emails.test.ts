@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { emails, emailSettings } from '../supabase/emails.ts'
+import { emails, emailSettings } from '../backend/supabase/emails.ts'
 
 test('every account email is complete in each language', () => {
   const settings = emailSettings()

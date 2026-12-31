@@ -14,7 +14,7 @@ function apply() {
   root.toggleAttribute('data-less-motion', settings.lessMotion)
 }
 
-if (config.refined) {
+if (config.demoClient) {
   try {
     settings = { ...defaults, ...JSON.parse(localStorage.getItem(key) || '{}') }
   } catch { /* Without storage the settings last until the page closes. */ }

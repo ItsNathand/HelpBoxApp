@@ -5,4 +5,4 @@ dist/
 .dev.vars*
 .env*
 /embedded/target/
-cloud/supabase/.backups/
+cloud/backend/supabase/.backups/

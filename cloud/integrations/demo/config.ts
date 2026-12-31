@@ -15,14 +15,13 @@ export const clientConfig = {
   },
   connectionChime: true,
   demoClient: true,
-  refined: true,
   labels: {
     en: {
       generalAssistanceNote: 'Demo Support Center',
       invalid: 'This invitation is invalid. Ask for a new link or start a new call.',
     },
     fr: {
-      about: 'À propos', terms: 'Conditions générales', fileAdded: 'Fichier ajouté',
+      terms: 'Conditions générales', fileAdded: 'Fichier ajouté',
       addDocument: 'Ajouter un document',
       takePhoto: 'Prendre une photo',
       addPhoto: 'Ajouter une photo', videoIn: 'Écran vidéo dans', service: 'Service client',
@@ -89,7 +88,6 @@ export const clientConfig = {
       waitingVideoNote: 'Mantenga esta pantalla abierta. Su agente aparecerá aquí.',
       invalid: 'Esta invitación no es válida. Pida un enlace nuevo o inicie una llamada nueva.',
       leave: 'Salir de la llamada',
-      about: 'Acerca de',
       terms: 'Términos y condiciones',
     },
     de: {
@@ -102,13 +100,12 @@ export const clientConfig = {
       waitingVideoNote: 'Lassen Sie diesen Bildschirm geöffnet. Ihr Berater erscheint hier.',
       invalid: 'Diese Einladung ist ungültig. Bitten Sie um einen neuen Link oder starten Sie einen neuen Anruf.',
       leave: 'Anruf verlassen',
-      about: 'Über uns',
       terms: 'Nutzungsbedingungen',
     },
   },
 } satisfies Partial<AppConfig>
 
-export const staffConfig = { ...branding, demoStaff: true, predictiveStaffing: true }
+export const staffConfig = { ...branding, demoStaff: true }
 
 export const urls: AppUrls = {
   client: 'https://demo.helpbox.live',

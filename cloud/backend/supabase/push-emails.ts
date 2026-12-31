@@ -1,5 +1,5 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { urls } from '../integrations/demo/config.ts'
+import { urls } from '../../integrations/demo/config.ts'
 import { emailSettings } from './emails.ts'
 
 // Publishes the account emails to Supabase. Only email subjects, templates and
@@ -9,7 +9,7 @@ if (!token) {
   console.error('Set SUPABASE_ACCESS_TOKEN first. Create one at https://supabase.com/dashboard/account/tokens')
   process.exit(1)
 }
-const wrangler = await readFile(new URL('../integrations/demo/wrangler.jsonc', import.meta.url), 'utf8')
+const wrangler = await readFile(new URL('../../integrations/demo/wrangler.jsonc', import.meta.url), 'utf8')
 const project = wrangler.match(/https:\/\/([a-z0-9]+)\.supabase\.co/)?.[1]
 if (!project) throw new Error('No Supabase project in wrangler.jsonc')
 

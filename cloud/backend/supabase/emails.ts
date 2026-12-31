@@ -1,4 +1,4 @@
-import { urls } from '../integrations/demo/config.ts'
+import { urls } from '../../integrations/demo/config.ts'
 
 // Every account email Supabase sends, in the languages the SuperStaff portal offers.
 // Publish changes with `npm run emails:push`.

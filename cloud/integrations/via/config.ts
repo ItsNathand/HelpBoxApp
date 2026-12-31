@@ -12,7 +12,6 @@ const branding = {
 export const clientConfig = {
   ...branding,
   demoClient: true,
-  refined: true,
   connectionChime: true,
   assistanceUrl: {
     en: 'https://www.viarail.ca/en/contact-us',
@@ -22,7 +21,7 @@ export const clientConfig = {
   labels,
 } satisfies Partial<AppConfig>
 
-export const staffConfig = { ...branding, demoStaff: true, predictiveStaffing: true }
+export const staffConfig = { ...branding, demoStaff: true }
 
 export const urls: AppUrls = {
   client: 'https://via.helpbox.live',

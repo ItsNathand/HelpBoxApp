@@ -1,4 +1,4 @@
-import { iconPaths } from '../../../shared/icon-paths.ts'
+import { iconPaths } from '../../../integrations/shared/icon-paths.ts'
 
 export type IconName = keyof typeof iconPaths
 

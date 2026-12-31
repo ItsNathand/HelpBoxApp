@@ -32,12 +32,12 @@ export default function App({ role, Welcome, Call, accessToken, onSignOut }: App
   const { pagePath, mode, message } = controller
   const inCall = Boolean(session)
   useEffect(() => {
-    if (!config.refined || role !== 'client') return
+    if (!demoClient) return
     // Wait for the page transition to finish.
     const timer = window.setTimeout(readScreen, 400)
     return () => { window.clearTimeout(timer); stopReading() }
-  }, [role, pagePath, mode, message, inCall])
-  return <main className={`app ${config.refined && role === 'client' ? 'app-refined' : ''} ${role === 'agent' ? 'app-agent' : ''} ${session ? 'app-in-call' : ''}`}>
+  }, [demoClient, pagePath, mode, message, inCall])
+  return <main className={`app ${demoClient ? 'app-refined' : ''} ${role === 'agent' ? 'app-agent' : ''} ${session ? 'app-in-call' : ''}`}>
     <header className="app-header">
       <div className="brand-lockup">
         {config.logo && <>
@@ -56,9 +56,7 @@ export default function App({ role, Welcome, Call, accessToken, onSignOut }: App
           <img className="helpbox-logo" src="/assets/helpbox-logo.png" alt="HelpBox" /></a>
       </div>
       {demoClient && <div className="demo-info">
-        {config.refined
-          ? <a href={withLanguagePrefix('/accessibility')} onClick={controller.navigate} rel="noreferrer">{refined.accessibility}</a>
-          : <a href={withLanguagePrefix('/about')} onClick={controller.navigate} rel="noreferrer">{t.about}</a>}
+        <a href={withLanguagePrefix('/accessibility')} onClick={controller.navigate} rel="noreferrer">{refined.accessibility}</a>
         <a href={withLanguagePrefix('/terms')} onClick={controller.navigate} rel="noreferrer">{t.terms}</a>
       </div>}
       {role === 'agent' && onSignOut && !session && <button className="text-button" type="button" onClick={onSignOut}>
@@ -70,7 +68,7 @@ export default function App({ role, Welcome, Call, accessToken, onSignOut }: App
       {session
         ? <Suspense fallback={connecting}>
             <Call session={session} role={role} onFinish={finish} onTokenRefresh={controller.refreshToken} onAgentConnected={controller.returnToCall}
-              onRequestEnd={config.refined && demoClient ? controller.requestEnd : undefined} />
+              onRequestEnd={demoClient ? controller.requestEnd : undefined} />
           </Suspense>
         : demoClient && (controller.busy || (controller.mode === 'join' && !controller.message))
           ? connecting

@@ -5,8 +5,8 @@ import { bodyLimit } from 'hono/body-limit'
 import { cors } from 'hono/cors'
 import { agentLeft, callStatus, demoRoomOptions, roomService, roomStillWaiting, waitingCalls, waitingClient } from './queue.ts'
 import { AccessToken, DataPacket_Kind, RoomConfiguration } from 'livekit-server-sdk'
-import { pickLanguage } from '../../webclient/src/language.ts'
-import { answeredTopic, createRoomCodec } from '../../webclient/src/rooms.ts'
+import { pickLanguage } from '../../clients/webclient/src/language.ts'
+import { answeredTopic, createRoomCodec } from '../../clients/webclient/src/rooms.ts'
 import { acceptInvitation, checkSupabaseConnection, deviceOf, languages, revokeStaffSession, saveLanguage, updateStaff, verifySupabaseAccessToken } from './supabase.ts'
 
 type TokenRequest = {

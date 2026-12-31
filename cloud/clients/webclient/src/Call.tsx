@@ -146,10 +146,9 @@ function ClientCall({ room, role, leave, onAgentConnected, participantToken, ela
         </div>
         {demo && <div className="upload-list" role="status">
           {transfer.message && <span>{transfer.message}</span>}
-          {!config.refined && transfer.uploads.map((name, i) => <span key={i} title={name}><b>{name}</b></span>)}
         </div>}
       </div>
-      {config.refined && transfer.uploads.length > 0 && <ul className="upload-tiles">
+      {demo && transfer.uploads.length > 0 && <ul className="upload-tiles">
         {transfer.uploads.map((name, i) => <li key={transfer.uploads.length - i} title={name}>
           {transfer.photos[i] && <img src={transfer.photos[i]} alt="" />}<b>{name}</b>
         </li>)}

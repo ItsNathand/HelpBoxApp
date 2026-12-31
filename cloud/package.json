@@ -3,14 +3,13 @@
   "private": true,
   "type": "module",
   "workspaces": [
+    "backend",
     "clients/webclient",
     "clients/staffclient",
     "clients/boxclient",
-    "clients/backend",
     "integrations/sncf",
     "integrations/via",
-    "integrations/demo",
-    "integrations/mvp"
+    "integrations/demo"
   ],
   "scripts": {
     "build": "npm run build --workspaces",
@@ -20,8 +19,8 @@
     "test:cloud": "npm test && npm run build --workspace=client --workspace=staff --workspace=demo-integration --workspace=sncf-integration --workspace=via-integration && npm run test:browser",
     "test:embedded": "cargo test --locked --manifest-path ../embedded/Cargo.toml",
     "test:all": "npm run test:cloud && npm run test:embedded",
-    "emails:push": "node supabase/push-emails.ts",
-    "lint": "oxlint clients/webclient clients/staffclient clients/boxclient clients/backend/src shared integrations supabase tests"
+    "emails:push": "node backend/supabase/push-emails.ts",
+    "lint": "oxlint clients/webclient clients/staffclient clients/boxclient backend/src backend/supabase integrations tests"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

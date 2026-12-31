@@ -15,7 +15,7 @@ type ViewTransitionDocument = Document & {
   startViewTransition?: (update: () => void) => unknown
 }
 
-export const readerPages = [config.refined ? '/accessibility' : '/about', '/terms']
+export const readerPages = ['/accessibility', '/terms']
 
 function updateScreen(update: () => void, animate = !config.demoClient && !config.demoStaff) {
   const startViewTransition = (document as ViewTransitionDocument).startViewTransition

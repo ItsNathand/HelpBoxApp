@@ -2,13 +2,13 @@ import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
+import { holdCalls } from './hold-calls.mjs'
 import { dist as siteDist, roomPrefix, site, title, urls, worker } from './site.ts'
 
 const dist = siteDist('staff/')
 const origin = urls.staff
-// MVP has no staffing chart, so its staff page keeps the tab's name as heading.
-const { refined } = site.client
-const headings = { 'Manage Staff': refined ? 'Staff members' : 'Manage Staff' }
+// The staffing chart comes first, so the staff list has its own heading.
+const headings = { 'Manage Staff': 'Staff members' }
 
 for (const mobile of [false, true]) {
   test('staff queue and dialogs on ' + (mobile ? 'mobile' : 'desktop'), async () => {
@@ -36,7 +36,7 @@ for (const mobile of [false, true]) {
           return { getTracks: () => ['audio', 'video'].map(kind => ({ kind, stop: () => window.stopped++ })) }
         }
       }, mobile)
-      await page.routeWebSocket('wss://signal.test/**', () => {})
+      await holdCalls(page)
       let ends = 0
       let away = '0'
       const joinedAt = Date.now() - 76000
@@ -211,7 +211,7 @@ test('the staff logo returns to the queue and asks before ending a call', async 
   try {
     const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 840 } })
     page.setDefaultTimeout(5000)
-    await page.routeWebSocket('wss://signal.test/**', () => {})
+    await holdCalls(page)
     const departures = []
     await page.route('**/*', route => {
       const { pathname, search } = new URL(route.request().url())
@@ -390,7 +390,7 @@ test('logging out during a call ends the call before the session', async () => {
   try {
     const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 840 } })
     page.setDefaultTimeout(4000)
-    await page.routeWebSocket('wss://signal.test/**', () => {})
+    await holdCalls(page)
     const requests = []
     await page.route('**/*', route => {
       const { pathname, search } = new URL(route.request().url())
@@ -425,7 +425,7 @@ test('refreshing keeps staff on the same page and in the same call', async () =>
   try {
     const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 840 } })
     page.setDefaultTimeout(6000)
-    await page.routeWebSocket('wss://signal.test/**', () => {})
+    await holdCalls(page)
     const tokens = []
     let available = true
     await page.route('**/*', route => {
@@ -696,12 +696,13 @@ test('every desk page carries the brand of its site', async () => {
     const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 840 } })
     page.setDefaultTimeout(9000)
     const missing = []
+    const call = { room: roomPrefix + crypto.randomUUID(), joinedAt: Date.now() }
     await page.route('**/*', async route => {
       const { pathname } = new URL(route.request().url())
       if (pathname === '/staff-session') return route.fulfill({ status: 204, headers: { 'X-Staff-Away': '0', 'X-Staff-Name': 'Zoe' } })
       if (pathname === '/manage') return route.fulfill({ json: { superstaff: true } })
       if (pathname.startsWith('/manage/')) return route.fulfill({ json: [{ id: '/assets/helpbox-logo.png', name: 'Zoe', email: 'zoe@example.com' }] })
-      if (pathname === '/calls') return route.fulfill({ json: { calls: [{ room: roomPrefix + crypto.randomUUID(), joinedAt: Date.now() }] } })
+      if (pathname === '/calls') return route.fulfill({ json: { calls: [call] } })
       const file = fileURLToPath(new URL(pathname.startsWith('/assets/') ? pathname.slice(1) : 'index.html', dist))
       await route.fulfill({ path: file }).catch(() => { missing.push(pathname); return route.fulfill({ status: 404 }) })
     })
@@ -716,7 +717,7 @@ test('every desk page carries the brand of its site', async () => {
     for (const tab of ['Manage Ads', 'Manage Staff']) {
       await page.getByRole('button', { name: tab, exact: true }).click()
       await page.locator('.management li').waitFor()
-      assert.equal(await page.locator('.coverage td i').count(), refined && tab === 'Manage Staff' ? 35 : 0)
+      assert.equal(await page.locator('.coverage td i').count(), tab === 'Manage Staff' ? 35 : 0)
       // The title announces a waiting call on the queue only.
       assert.equal(await page.title(), title)
       await shot(tab.replace(' ', ''))

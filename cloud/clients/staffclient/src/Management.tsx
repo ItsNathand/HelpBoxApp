@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { locale } from '../../webclient/src/labels.ts'
-import { config } from '../../webclient/src/config.ts'
 import PredictiveStaffing from './PredictiveStaffing.tsx'
 import { tr } from './staff-text.ts'
 
@@ -202,7 +201,7 @@ function ManagementList({ tab, expired }: Props) {
     } catch { return failure }
   }
   const add = staff ? tr('Add staff member') : tr('Upload ad')
-  const forecast = staff && config.predictiveStaffing
+  const forecast = staff
   return <section className={forecast ? 'management with-coverage' : 'management'}>
     {forecast && <PredictiveStaffing />}
     <div className="manage-title">{forecast ? <h2>{tr('Staff members')}</h2> : <h1>{tabs[tab]}</h1>}

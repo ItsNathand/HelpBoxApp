@@ -92,14 +92,14 @@ test('passengers can open the homepage, information pages and valid call invitat
   }
   assert.equal((await get('client', 'HEAD')).status, 302)
   assert.equal(await (await get('')).text(), '/client/')
-  assert.equal((await get('about')).status, site.client.refined ? 302 : 200)
+  assert.equal((await get('about')).status, 302)
   assert.equal(await (await get('terms')).text(), '/client/')
   // Only the sample help center is part of the site. Other brands link to their own.
   const sample = site.client.assistanceUrl.en === '/help'
   assert.equal((await get('help')).status, sample ? 200 : 302)
-  assert.equal((await get('accessibility')).status, site.client.refined ? 200 : 302)
+  assert.equal((await get('accessibility')).status, 200)
   assert.equal(await (await get('fr')).text(), '/client/')
-  assert.equal(await (await get(site.client.refined ? 'fr/accessibility' : 'fr/about')).text(), '/client/')
+  assert.equal(await (await get('fr/accessibility')).text(), '/client/')
   assert.equal(await (await get('es/terms')).text(), '/client/')
   assert.equal(await (await get('call/' + id)).text(), '/client/')
   assert.equal(await (await get('fr/call/' + id)).text(), '/client/')
