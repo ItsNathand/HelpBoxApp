@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRemoteParticipants, useRoomContext } from '@livekit/components-react'
 import { locale } from '../labels.ts'
+import type { CallRole } from '../rooms.ts'
 
 const topic = 'helpbox-files'
 const types = ['image/png', 'image/jpeg', 'image/webp', 'application/pdf']
@@ -24,7 +25,7 @@ export function download(file: File) {
   window.setTimeout(() => URL.revokeObjectURL(link.href), 30000)
 }
 
-export function useCallFiles(role: 'agent' | 'client', enabled = true, token = '', connected = false) {
+export function useCallFiles(role: CallRole, token: string, connected = false) {
   const room = useRoomContext()
   const peer = useRemoteParticipants().find(p => p.attributes.role === role)
   const [files, setFiles] = useState<File[]>([])
@@ -32,7 +33,6 @@ export function useCallFiles(role: 'agent' | 'client', enabled = true, token = '
   const [sending, setSending] = useState(false)
 
   useEffect(() => {
-    if (!enabled) return
     const controller = new AbortController()
     room.registerByteStreamHandler(topic, async (reader, sender) => {
       const { name, mimeType, size } = reader.info
@@ -60,7 +60,7 @@ export function useCallFiles(role: 'agent' | 'client', enabled = true, token = '
       controller.abort()
       room.unregisterByteStreamHandler(topic)
     }
-  }, [room, role, enabled])
+  }, [room, role])
 
   // The initial join token expires during longer calls.
   const bearer = useRef(token)
@@ -75,7 +75,7 @@ export function useCallFiles(role: 'agent' | 'client', enabled = true, token = '
   const [stored, setStored] = useState<File[]>([])
   const [storageError, setStorageError] = useState(false)
   useEffect(() => {
-    if (!connected || role !== 'client' || !token) return
+    if (!connected || role !== 'client') return
     const controller = new AbortController()
     const { signal } = controller
     const cache = new Map<string, File>()

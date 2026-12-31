@@ -40,7 +40,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        site: [demo, sncf, via]
+        site: [demo, sncf, via, beta]
     defaults:
       run:
         working-directory: cloud

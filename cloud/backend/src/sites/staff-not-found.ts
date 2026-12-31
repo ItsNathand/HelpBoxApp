@@ -1,5 +1,6 @@
 import { iconPaths } from '../../../clients/shared/src/icon-paths.ts'
 import { languageFromPath, pickLanguage, withLanguagePrefix } from '../../../clients/shared/src/language.ts'
+import type { Locale } from '../../../clients/shared/src/translations.ts'
 import type { Site } from './site.ts'
 
 function icon(name: keyof typeof iconPaths, size: number) {
@@ -37,16 +38,15 @@ const copy = {
 export function callNotFound(site: Site, request: Request, audience: 'staff' | 'client') {
   const pathLanguage = audience === 'client' ? languageFromPath(new URL(request.url).pathname) : ''
   const lang = pathLanguage || pickLanguage((request.headers.get('Accept-Language') ?? '').split(','))
-  const text = copy[lang as keyof typeof copy] ?? copy.en
+  const text = copy[lang as Locale]
   const staff = audience === 'staff'
-  const { client } = site
-  const brand = client.logo ? `<img class="integration-logo" src="${client.logo.src}" alt="${client.logo.alt}">` : client.brand
-  const helpPath = client.assistanceUrl[lang as keyof typeof client.assistanceUrl] ?? client.assistanceUrl.en
+  const brand = site.logo ? `<img class="integration-logo" src="${site.logo.src}" alt="${site.logo.alt}">` : site.brand
+  const helpPath = site.assistanceUrl[lang as Locale] ?? site.assistanceUrl.en
   const helpUrl = pathLanguage && helpPath.startsWith('/') ? withLanguagePrefix(helpPath, pathLanguage) : helpPath
   const homeUrl = pathLanguage ? withLanguagePrefix('/', pathLanguage) : '/'
   const accessibilityUrl = pathLanguage ? withLanguagePrefix('/accessibility', pathLanguage) : '/accessibility'
   const termsUrl = pathLanguage ? withLanguagePrefix('/terms', pathLanguage) : '/terms'
-  const helpNote = client.labels?.[lang as keyof typeof copy]?.generalAssistanceNote ?? client.labels?.en?.generalAssistanceNote ?? ''
+  const helpNote = site.labels?.[lang as Locale]?.generalAssistanceNote ?? site.labels?.en?.generalAssistanceNote ?? ''
 
   return new Response(request.method === 'HEAD' ? null : `<!doctype html>
 <html lang="${lang}">
@@ -54,7 +54,7 @@ export function callNotFound(site: Site, request: Request, audience: 'staff' | '
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <title>${client.logo?.alt ?? client.brand} | HelpBox</title>
+  <title>${site.logo?.alt ?? site.brand} | HelpBox</title>
   ${staff ? '<link rel="stylesheet" href="/assets/integration-layout.css">' : ''}
   ${staff && site.id === 'demo' ? '' : '<link rel="stylesheet" href="/assets/integration-theme.css">'}
 </head>

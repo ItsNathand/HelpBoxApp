@@ -4,23 +4,20 @@ import { ConnectionState, Track } from 'livekit-client'
 import type { LocalTrack } from 'livekit-client'
 import { cameraFacing, cameraOptions, canChangeFacing, oppositeFacing } from './camera-facing.ts'
 import type { CameraFacing } from './camera-facing.ts'
-import { callUrl } from '../call-url.ts'
-import { config } from '../config.ts'
 import { t } from '../labels.ts'
 import type { CallRole } from '../rooms.ts'
 
-export function useCall(room: string, role: CallRole, autoStartMedia = config.demoClient && role === 'client') {
+export function useCall(room: string, role: CallRole, autoStartMedia: boolean) {
   const state = useConnectionState()
   const roomContext = useRoomContext()
   const peers = useRemoteParticipants()
   const tracks = useTracks([Track.Source.Camera, Track.Source.ScreenShare], { onlySubscribed: true })
-  const { localParticipant, isMicrophoneEnabled, isCameraEnabled, isScreenShareEnabled } = useLocalParticipant()
+  const { localParticipant, isMicrophoneEnabled, isCameraEnabled } = useLocalParticipant()
   const [notice, setNotice] = useState('')
   const isAgent = role === 'agent'
   const [requestingMedia, setRequestingMedia] = useState(false)
   const ready = state === ConnectionState.Connected
   const hasPeers = peers.length > 0
-  const waiting = !isAgent && ready && !hasPeers
   const status = ready
     ? hasPeers ? t.connected : isAgent ? t.waitingClient : t.waitingAgent
     : state === ConnectionState.Reconnecting || state === ConnectionState.SignalReconnecting
@@ -31,8 +28,6 @@ export function useCall(room: string, role: CallRole, autoStartMedia = config.de
     && track.source === Track.Source.ScreenShare && !track.publication.isMuted)
   const localVideo = tracks.find(track => track.participant.isLocal
     && track.source === Track.Source.Camera && !track.publication.isMuted)
-  const invite = callUrl(room, isAgent ? 'client' : 'agent')
-  const inviteTitle = isAgent ? t.clientCallLink : t.inviteAgent
 
   const mediaActive = isCameraEnabled || isMicrophoneEnabled
   const facing = useRef<CameraFacing>('user')
@@ -79,10 +74,10 @@ export function useCall(room: string, role: CallRole, autoStartMedia = config.de
     if (isCameraEnabled !== isMicrophoneEnabled && !requestingMedia) void toggleCameraAndMic()
   })
   useEffect(() => {
-    if (!(isAgent ? config.demoStaff : config.demoClient) || requestingMedia || isCameraEnabled === isMicrophoneEnabled) return
+    if (requestingMedia || isCameraEnabled === isMicrophoneEnabled) return
     const timer = window.setTimeout(stopUnpairedMedia, 0)
     return () => window.clearTimeout(timer)
-  }, [isAgent, requestingMedia, isCameraEnabled, isMicrophoneEnabled])
+  }, [requestingMedia, isCameraEnabled, isMicrophoneEnabled])
 
   const attemptedRoom = useRef<string | null>(null)
   const activateOnEntry = useEffectEvent(() => {
@@ -94,19 +89,6 @@ export function useCall(room: string, role: CallRole, autoStartMedia = config.de
     attemptedRoom.current = room
     activateOnEntry()
   }, [autoStartMedia, ready, room])
-
-  async function copy() {
-    try { await navigator.clipboard.writeText(invite.href); setNotice(t.copied) }
-    catch { setNotice(t.copyError) }
-  }
-
-  async function share() {
-    if (!navigator.share) return copy()
-    try { await navigator.share({ title: config.brand, url: invite.href }) }
-    catch (error) {
-      if (!(error instanceof DOMException && error.name === 'AbortError')) await copy()
-    }
-  }
 
   const [cameras, setCameras] = useState(() => cameraOptions([]))
   const [flipping, setFlipping] = useState(false)
@@ -170,10 +152,9 @@ export function useCall(room: string, role: CallRole, autoStartMedia = config.de
   }
 
   return {
-    ready, requestingMedia, waiting, hasPeers, status, remoteVideo, remoteScreen, localVideo, invite, inviteTitle,
-    isMicrophoneEnabled, isCameraEnabled, isScreenShareEnabled,
-    notice, copy, share, switchCamera, canFlipCamera, mediaActive, toggleCameraAndMic,
-    onDeviceError: () => setNotice(t.device),
+    ready, requestingMedia, hasPeers, status, remoteVideo, remoteScreen, localVideo,
+    isMicrophoneEnabled, isCameraEnabled,
+    notice, switchCamera, canFlipCamera, mediaActive, toggleCameraAndMic,
   }
 }
 

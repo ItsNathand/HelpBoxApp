@@ -5,9 +5,6 @@
   --motion-page: 540ms;
 }
 .app { max-width: 393px; }
-@media (min-width: 900px) {
-  .app.app-agent { max-width: 1080px; }
-}
 .brand-divider { background: var(--integration-divider, #000); }
 .client-call-status { box-shadow: none; }
 .status-copy { line-height: 22px; }
@@ -207,10 +204,6 @@
   .desk-login { row-gap: 20px; }
   .desk-login-card { padding-top: 28px; }
 }
-.client-call-screen .controls > button[data-lk-enabled='true'] {
-  background: var(--integration-active-bg, var(--navy));
-  color: var(--integration-active-text, #fff);
-}
 .waiting-promo {
   animation: reveal-waiting-ad 700ms ease-in-out 5s both;
 }
@@ -385,7 +378,6 @@
   .waiting-promo { animation-duration: 0s; }
   .waiting-ad-slide { transition: none; }
 }
-.camera-preview .camera-toggle svg { stroke-width: 2; }
 .camera-panel .switch-camera:disabled { color: var(--integration-control-label, var(--muted)); cursor: default; opacity: 1; }
 .camera-panel .switch-camera:disabled svg { color: var(--integration-control-icon, #929bad); }
 .standalone-leave svg { width: 22px; height: 22px; }
@@ -395,7 +387,7 @@
 @keyframes draw-check { from { stroke-dashoffset: 14; } to { stroke-dashoffset: 0; } }
 .complete-icon { display: block; width: 48px; height: 48px; margin-bottom: 24px; color: #198064; stroke-width: 1.8; }
 .assistance-icon svg { width: 26px; height: 26px; stroke-width: 2.4; }
-.assistance-arrow svg, .action-arrow svg { display: block; width: 22px; height: 22px; }
+.assistance-arrow svg { display: block; width: 22px; height: 22px; }
 .camera-preview .self-video { pointer-events: none; }
 .camera-preview .toggle-media {
   z-index: 1;
@@ -416,21 +408,11 @@
 .media-warning { margin: 0; color: #b3213a; font-size: 14px; text-align: center; }
 
 /* Separate controls for integrations that use individual track buttons. */
-.camera-preview[data-camera-enabled="false"] :is(.camera-toggle, .mic-toggle) {
-  inset: 0 auto 0 0;
-  width: 50%;
-  height: 100%;
-  border-radius: 0;
-  background: transparent;
-}
-.camera-preview[data-camera-enabled="false"] .mic-toggle { left: 50%; }
 .camera-preview[data-camera-enabled="false"] button svg {
   width: 32px;
   height: 32px;
   stroke-width: 2;
 }
-.camera-preview[data-camera-enabled="false"] .camera-toggle svg { margin-left: 22%; }
-.camera-preview[data-camera-enabled="false"] .mic-toggle svg { margin-right: 22%; }
 .status-copy { transform: translateY(-1px); letter-spacing: -.3px; }
 .status-copy strong { letter-spacing: -.35px; }
 .call-badge { transform: translateY(-1px); }
@@ -912,7 +894,7 @@
 }
 .camera-panel .combined-attachment,
 .camera-panel .switch-camera,
-.attachments label, .missing-staff main a, .client-call-screen .start-audio {
+.attachments label, .missing-staff main a {
   box-shadow: var(--control-shadow);
 }
 .received-files button {
@@ -970,7 +952,7 @@
 .staff-desk .desk-docs article div { gap: 12px; }
 /* Staff queue and end-call confirmation */
 .staff-desk .desk-grid { align-self: start; }
-.staff-desk .desk-ringing, .staff-desk .desk-ring-unlock {
+.staff-desk .desk-ring-unlock {
   margin: 0 0 16px;
   color: #087553;
   font-size: 15px;
@@ -1198,8 +1180,7 @@
   box-shadow: var(--small-control-shadow);
 }
 .video-fullscreen svg { width: 22px; height: 22px; }
-.app :is(.home-call-action, .switch-camera, .standalone-leave, .video-fullscreen,
-          .start-audio, .call-leave-actions button, .received-files button):enabled:active,
+.app :is(.home-call-action, .switch-camera, .standalone-leave, .video-fullscreen, .call-leave-actions button, .received-files button):enabled:active,
 .app .assistance-action:active,
 .app .attachments label:active:has(input:enabled),
 .camera-panel .camera-preview:has(.toggle-media:enabled:active),
@@ -1353,7 +1334,7 @@
 .staff-desk .desk-call footer .desk-end { width: 100%; min-width: 0; height: 48px; padding-inline: 10px; border-radius: 15px; font-size: 16px; font-weight: 600; }
 .staff-desk .desk-call aside { gap: 0; padding: 23px; }
 .staff-desk .desk-call label { margin: 24px 0 13px; line-height: 26px; }
-.staff-desk .desk-call small { margin-top: 8px; font-size: 14px; line-height: 20px; color: var(--staff-muted, var(--muted)); }
+.staff-desk #desk-recap-note { margin-top: 8px; font-size: 14px; line-height: 20px; color: var(--staff-muted, var(--muted)); }
 .staff-desk .desk-call aside .desk-file { flex: none; min-height: 48px; margin-top: 12px; justify-content: center; }
 .staff-desk .desk-docs article div button:first-child { min-width: 64px; background: var(--staff-action-bg); color: var(--staff-primary-text); box-shadow: var(--small-primary-shadow); }
 .staff-desk .desk-docs article div button:last-child { background: none; box-shadow: none; }
@@ -1591,14 +1572,11 @@
     filter: brightness(.97);
   }
 }
-.camera-preview[data-camera-enabled="false"] button, .app .call-action, .app .call-action-note, .app .action-arrow {
+.camera-preview[data-camera-enabled="false"] button, .app .call-action {
   color: var(--integration-primary-text, #fff);
 }
 
 /* Agent workspace in the brand's colors. */
-.agent-join, .app-agent .video-stage:not(:fullscreen) { background: var(--staff-card-bg); }
-.agent-join-button { background: var(--staff-action-bg); color: var(--staff-primary-text); }
-.controls button[data-lk-enabled='true']:hover:not(:disabled) { background: var(--staff-primary-hover); }
 
 /* Penpot "Skeleton": the passenger app on Demo, SNCF and Via. */
 .app-refined .assistance-action { padding-inline: 32px 25px; }

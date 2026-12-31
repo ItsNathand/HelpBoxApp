@@ -1,4 +1,4 @@
-import { urls } from '../../integrations/demo/config.ts'
+import { site } from '../../integrations/demo/config.ts'
 
 // Every account email Supabase sends, in the languages the SuperStaff portal offers.
 // Publish changes with `npm run emails:push`.
@@ -15,7 +15,7 @@ const ignore: Text = {
 // The sign-in page offers a password reset.
 const alert = {
   notification: true as const,
-  href: urls.staff + '/',
+  href: site.urls.staff + '/',
   button: { en: 'Open HelpBox', fr: 'Ouvrir HelpBox', de: 'HelpBox öffnen', es: 'Abrir HelpBox' },
   note: {
     en: 'If this wasn’t you, reset your password now.',
@@ -190,14 +190,14 @@ function html({ subject, body, button, href, code, note }: Email) {
 <title>HelpBox</title>
 <style>
 @media screen {
-@font-face { font-family: 'DM Sans'; src: url('${urls.client}/assets/dm-sans.ttf') format('truetype'); font-weight: 400 700; font-style: normal; }
+@font-face { font-family: 'DM Sans'; src: url('${site.urls.client}/assets/dm-sans.ttf') format('truetype'); font-weight: 400 700; font-style: normal; }
 }
 </style>
 </head>
 <body style="margin:0;padding:0;background:#ffffff">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff"><tr><td align="center" style="padding:40px 24px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:440px"><tr><td style="${font};color:#17263e">
-<img src="${urls.client}/assets/helpbox-logo.png" width="48" height="48" alt="HelpBox" style="display:block;border:0">
+<img src="${site.urls.client}/assets/helpbox-logo.png" width="48" height="48" alt="HelpBox" style="display:block;border:0">
 <h1 style="margin:24px 0 8px;font-size:22px;line-height:28px;font-weight:700">${pick(subject)}</h1>
 <p style="margin:0;font-size:16px;line-height:24px;color:#52617a">${pick(body)}</p>
 ${button ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:24px"><tr><td bgcolor="#2145e6"><a href="${href}" style="display:inline-block;padding:12px 22px;${font};font-size:16px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none">${pick(button)}</a></td></tr></table>

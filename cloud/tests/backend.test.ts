@@ -8,64 +8,52 @@ const credentials = { LIVEKIT_URL: 'wss://calls.example', LIVEKIT_API_KEY: 'test
 const id = 'a0f35bcd-1234-4a56-8b90-123456789abc'
 
 for (const prefix of ['helpbox-test-', 'helpbox-via-']) {
-  const app = createTokenApp(prefix)
-  const post = (body: unknown, env = credentials) => app.request('/token', {
+  const rooms = createRoomCodec(prefix)
+  const app = createTokenApp(rooms, 'https://staff.example')
+  const env = { ...credentials, SUPABASE_URL: 'https://storage.invalid', SUPABASE_SECRET_KEY: 'test' }
+  const post = (body: unknown, values = env) => app.request('/token', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-  }, env)
+  }, values)
 
-  test(`${prefix}: starting and joining share a room but receive distinct participant tokens`, async () => {
-    const first = await post({ participant_name: 'Client' })
+  test(`${prefix}: starting and joining share a room but receive distinct participant tokens`, async context => {
+    context.mock.method(RoomServiceClient.prototype, 'createRoom', async () => ({}))
+    context.mock.method(RoomServiceClient.prototype, 'listRooms', async ([name]: string[]) => [{ name, numParticipants: 1, creationTimeMs: BigInt(Date.now()) }])
+    context.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 204 }))
+    const first = await post({ participant_name: ' Client ' })
     assert.equal(first.status, 201)
     assert.equal(first.headers.get('Cache-Control'), 'no-store')
     const session = await first.json()
-    assert.ok(createRoomCodec(prefix).isRoom(session.room_name))
+    assert.ok(rooms.isRoom(session.room_name))
     assert.equal(session.server_url, credentials.LIVEKIT_URL)
-    const second = await post({ room_name: session.room_name, participant_name: 'Agent' })
+    const second = await post({ room_name: session.room_name })
     assert.equal(second.status, 201)
     const joined = await second.json()
     assert.equal(joined.room_name, session.room_name)
     const claims = (token: string) => JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString())
-    const client = claims(session.participant_token), agent = claims(joined.participant_token)
-    assert.notEqual(client.sub, agent.sub)
+    const client = claims(session.participant_token)
+    assert.notEqual(client.sub, claims(joined.participant_token).sub)
+    assert.equal(client.name, 'Client')
     assert.equal(client.video.room, session.room_name)
     assert.equal(client.video.roomJoin, true)
-    assert.equal(client.video.canPublishData, false)
     assert.equal(client.exp - client.nbf, 600)
   })
 
-  test(`${prefix}: invalid requests cannot mint tokens or cross integration boundaries`, async () => {
-    for (const body of [null, [], 'text', { room_name: 'helpbox-other-' + id }, { room_name: prefix + id.toUpperCase() }, { room_name: 'invalid' }, { participant_name: '' }, { participant_name: 'x'.repeat(81) }]) {
+  test(`${prefix}: invalid requests cannot mint tokens or cross integration boundaries`, async context => {
+    const create = context.mock.method(RoomServiceClient.prototype, 'createRoom', async () => ({}))
+    for (const body of [null, [], 'text', { role: 'admin' }, { room_name: 'helpbox-other-' + id }, { room_name: prefix + id.toUpperCase() }, { room_name: 'invalid' }, { participant_name: '' }, { participant_name: 'x'.repeat(81) }]) {
       assert.equal((await post(body)).status, 400)
     }
     assert.equal((await post({ participant_name: 'x'.repeat(5000) })).status, 413)
-    assert.equal((await app.request('/token', { method: 'POST', body: 'invalid', headers: { 'Content-Type': 'application/json' } }, credentials)).status, 400)
-    assert.equal((await app.request('/token', { method: 'POST', body: '{}' }, credentials)).status, 415)
-    assert.equal((await post({}, { ...credentials, LIVEKIT_API_SECRET: '' })).status, 503)
+    assert.equal((await app.request('/token', { method: 'POST', body: 'invalid', headers: { 'Content-Type': 'application/json' } }, env)).status, 400)
+    assert.equal((await app.request('/token', { method: 'POST', body: '{}' }, env)).status, 415)
+    assert.equal((await post({}, { ...env, LIVEKIT_API_SECRET: '' })).status, 503)
+    assert.equal(create.mock.callCount(), 0)
   })
 }
 
-test('one backend app creates rooms for each configured integration prefix', async () => {
-  const app = createTokenApp(['helpbox-test-', 'helpbox-via-', 'helpbox-demo-'])
-  for (const prefix of ['helpbox-test-', 'helpbox-via-', 'helpbox-demo-']) {
-    const response = await app.request('/token', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ room_prefix: prefix }),
-    }, credentials)
-    assert.equal(response.status, 201)
-    assert.ok(createRoomCodec(prefix).isRoom((await response.json()).room_name))
-  }
-  const invalid = await app.request('/token', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ room_prefix: 'helpbox-other-' }),
-  }, credentials)
-  assert.equal(invalid.status, 400)
-})
-
 test('demo checks staff approval for queue access and agent tokens', async context => {
   const origin = 'https://staff.demo.helpbox.live'
-  const app = createTokenApp('helpbox-demo-', { origin })
+  const app = createTokenApp(createRoomCodec('helpbox-demo-'), origin)
   const env = { ...credentials, SUPABASE_URL: 'https://auth.example', SUPABASE_SECRET_KEY: 'test' }
   const headers = { Origin: origin, Cookie: '__Host-helpbox-staff=session', 'Content-Type': 'application/json' }
   const agent = (answer = true) => app.request(origin + '/token', { method: 'POST', headers, body: JSON.stringify(
@@ -100,7 +88,7 @@ test('demo checks staff approval for queue access and agent tokens', async conte
 
 test('demo clients receive a client role and permission to send files', async context => {
   const reserve = context.mock.method(RoomServiceClient.prototype, 'createRoom', async () => ({}))
-  const app = createTokenApp('helpbox-demo-', { origin: 'https://staff.demo.helpbox.live' })
+  const app = createTokenApp(createRoomCodec('helpbox-demo-'), 'https://staff.demo.helpbox.live')
   const writes = context.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 204 }))
   const response = await app.request('/token', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
@@ -130,7 +118,9 @@ test('a refreshed caller keeps the original queue time ahead of newer callers', 
   context.mock.method(RoomServiceClient.prototype, 'listParticipants', async (name: string) => name === 'reserved'
     ? []
     : [{ joinedAt: name === 'refreshed' ? 30n : 20n, attributes: { role: 'client' } }])
-  const waiting = await waitingCalls(credentials, () => true, 'helpbox-demo-')
+  context.mock.method(globalThis, 'fetch', async () => Response.json(rooms.map(room => ({ room_name: room.name }))))
+  const env = { ...credentials, SUPABASE_URL: 'https://storage.invalid', SUPABASE_SECRET_KEY: 'test' } as Env
+  const waiting = await waitingCalls(env, { ...createRoomCodec('helpbox-demo-'), isRoom: (_: unknown): _ is string => true })
   assert.deepEqual(waiting.map(call => call.room), ['refreshed', 'newer', 'reserved'])
   assert.equal(waiting[0].joinedAt, 10000)
   assert.equal(waiting[1].joinedAt, 20000)
@@ -138,7 +128,7 @@ test('a refreshed caller keeps the original queue time ahead of newer callers', 
 
 test('staff session exchange, origin checks, revocation and logout', async t => {
   const origin = 'https://staff.demo.helpbox.live'
-  const app = createTokenApp('helpbox-demo-', { origin })
+  const app = createTokenApp(createRoomCodec('helpbox-demo-'), origin)
   const env = { ...credentials, SUPABASE_URL: 'https://auth.example', SUPABASE_SECRET_KEY: 'test' }
   const auth = { Authorization: 'Bearer verified.session.token', Origin: origin }
   const session = (method: string, headers: Record<string, string>) =>
@@ -212,7 +202,7 @@ test('staff session exchange, origin checks, revocation and logout', async t => 
 
 test('signing in saves the browser language only when the account has none', async t => {
   const origin = 'https://staff.demo.helpbox.live'
-  const app = createTokenApp('helpbox-demo-', { origin })
+  const app = createTokenApp(createRoomCodec('helpbox-demo-'), origin)
   const env = { ...credentials, SUPABASE_URL: 'https://auth.example', SUPABASE_SECRET_KEY: 'test' }
   const user = { id: 'agent', email_confirmed_at: '2026-01-01', app_metadata: { staff: true }, user_metadata: {} as { language?: string } }
   const saved: unknown[] = []

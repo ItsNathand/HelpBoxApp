@@ -2,18 +2,11 @@
   "name": "backend",
   "type": "module",
   "scripts": {
-    "dev": "cf dev",
-    "build": "cf build",
-    "deploy": "cf deploy",
-    "typecheck": "cf workers types && tsc",
-    "check": "npm run typecheck && npm run build"
+    "check": "wrangler types .cloudflare/types/index.d.ts --config ../integrations/demo/wrangler.jsonc && tsc"
   },
   "dependencies": {
     "hono": "^5.0.0",
     "livekit-server-sdk": "^2.20.2"
   },
-  "devDependencies": {
-    "@cloudflare/vite-plugin": "^2.0.0-rc.10",
-    "vite": "^8.4.3"
-  }
+  "private": true
 }

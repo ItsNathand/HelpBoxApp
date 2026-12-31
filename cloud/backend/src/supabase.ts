@@ -1,21 +1,27 @@
 type SupabaseCredentials = Pick<Env, 'SUPABASE_URL' | 'SUPABASE_SECRET_KEY'>
 
+// Every server request to Supabase. A user's token replaces the secret key's access.
+export async function supabase(env: SupabaseCredentials, path: string, { token, timeout = 6000, json, ...init }: RequestInit & {
+  token?: string; timeout?: number; json?: unknown
+} = {}) {
+  const key = env.SUPABASE_SECRET_KEY
+  const url = new URL(path, env.SUPABASE_URL)
+  if (url.protocol !== 'https:') throw new Error('Supabase needs HTTPS')
+  const headers = new Headers(init.headers)
+  headers.set('apikey', key)
+  // Only legacy JWT keys belong in Authorization.
+  if (token || key.startsWith('eyJ')) headers.set('Authorization', 'Bearer ' + (token ?? key))
+  if (json !== undefined) headers.set('Content-Type', 'application/json')
+  return fetch(url, {
+    redirect: 'manual', signal: AbortSignal.timeout(timeout), ...init, headers,
+    ...(json !== undefined ? { body: JSON.stringify(json) } : {}),
+  })
+}
+
 export async function checkSupabaseConnection(env: SupabaseCredentials): Promise<boolean> {
   if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return false
-
   try {
-    const projectUrl = new URL(env.SUPABASE_URL)
-    if (projectUrl.protocol !== 'https:' && projectUrl.hostname !== 'localhost') return false
-    const key = env.SUPABASE_SECRET_KEY
-    projectUrl.pathname = `${projectUrl.pathname.replace(/\/$/, '')}/rest/v1/`
-    projectUrl.search = ''
-    projectUrl.hash = ''
-
-    const response = await fetch(projectUrl, {
-      redirect: 'manual', signal: AbortSignal.timeout(5000),
-      // Only legacy JWT keys belong in Authorization.
-      headers: { apikey: key, ...(key.startsWith('eyJ') ? { Authorization: 'Bearer ' + key } : {}) },
-    })
+    const response = await supabase(env, '/rest/v1/', { timeout: 5000 })
     await response.body?.cancel()
     return response.ok
   } catch {
@@ -49,16 +55,7 @@ export async function verifySupabaseAccessToken(env: SupabaseCredentials, access
   if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY || !accessToken) return null
 
   try {
-    const url = new URL('/auth/v1/user', env.SUPABASE_URL)
-    if (url.protocol !== 'https:') return null
-    const response = await fetch(url, {
-      redirect: 'manual', signal: AbortSignal.timeout(6000),
-      headers: {
-        apikey: env.SUPABASE_SECRET_KEY,
-        Authorization: `Bearer ${accessToken}`,
-      },
-      cache: 'no-store',
-    })
+    const response = await supabase(env, '/auth/v1/user', { token: accessToken, cache: 'no-store' })
     if (response.status === 429 || response.status >= 500) return undefined
     if (!response.ok) return null
     const user = await response.json<{ id: string; email?: string; email_confirmed_at?: string; is_anonymous?: boolean; banned_until?: string; user_metadata?: { language?: string }; app_metadata?: { staff?: boolean; superstaff?: boolean; staff_name?: string; staff_away?: boolean; staff_devices?: Devices } }>()
@@ -91,14 +88,7 @@ export function saveLanguage(env: SupabaseCredentials, id: string, language: str
 }
 
 async function updateUser(env: SupabaseCredentials, id: string, values: object) {
-  const url = new URL('/auth/v1/admin/users/' + encodeURIComponent(id), env.SUPABASE_URL)
-  if (url.protocol !== 'https:') return false
-  const key = env.SUPABASE_SECRET_KEY
-  const response = await fetch(url, {
-    method: 'PUT', redirect: 'manual', signal: AbortSignal.timeout(6000),
-    headers: { apikey: key, ...(key.startsWith('eyJ') ? { Authorization: 'Bearer ' + key } : {}), 'Content-Type': 'application/json' },
-    body: JSON.stringify(values),
-  })
+  const response = await supabase(env, '/auth/v1/admin/users/' + encodeURIComponent(id), { method: 'PUT', json: values })
   await response.body?.cancel()
   return response.ok
 }
@@ -106,21 +96,13 @@ async function updateUser(env: SupabaseCredentials, id: string, values: object) 
 // Only a project administrator can invite, so accepting an invitation sent from the
 // Supabase dashboard grants staff access. Someone who was removed stays removed.
 export async function acceptInvitation(env: SupabaseCredentials, token: string) {
-  const response = await fetch(new URL('/auth/v1/user', env.SUPABASE_URL), {
-    redirect: 'manual', signal: AbortSignal.timeout(6000), cache: 'no-store',
-    headers: { apikey: env.SUPABASE_SECRET_KEY, Authorization: 'Bearer ' + token },
-  })
+  const response = await supabase(env, '/auth/v1/user', { token, cache: 'no-store' })
   if (!response.ok) return
   const user = await response.json<{ id: string; invited_at?: string; email_confirmed_at?: string; app_metadata?: { staff?: boolean } }>()
   if (!user.id || !user.invited_at || !user.email_confirmed_at || user.app_metadata?.staff !== undefined) return
   await updateStaff(env, user.id, { staff: true })
 }
 
-export async function revokeStaffSession(env: SupabaseCredentials, token: string) {
-  const url = new URL('/auth/v1/logout?scope=local', env.SUPABASE_URL)
-  if (url.protocol !== 'https:') return
-  await fetch(url, {
-    method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(5000),
-    headers: { apikey: env.SUPABASE_SECRET_KEY, Authorization: 'Bearer ' + token },
-  })
+export function revokeStaffSession(env: SupabaseCredentials, token: string) {
+  return supabase(env, '/auth/v1/logout?scope=local', { method: 'POST', token, timeout: 5000 })
 }

@@ -1,5 +1,4 @@
 import { RoomEvent } from 'livekit-client'
-import { config } from '../config.ts'
 import { useCallback, useEffect, useRef } from 'react'
 import type { ComponentType } from 'react'
 import { LiveKitRoom, RoomAudioRenderer, useRoomContext } from '@livekit/components-react'
@@ -11,8 +10,8 @@ export interface CallProps {
   role: CallRole
   autoStartMedia?: boolean
   onAgentConnected?: () => void
-  onTokenRefresh?: (token: string) => void
-  onRequestEnd?: () => void
+  onTokenRefresh: (token: string) => void
+  onRequestEnd: () => void
   onFinish: (result: CallResult, peerLeft?: boolean) => void
 }
 
@@ -20,17 +19,16 @@ export interface CallScreenProps {
   participantToken: string
   elapsedMs?: number
   room: string
-  role: CallRole
   autoStartMedia?: boolean
   onAgentConnected?: () => void
   leave: () => void
 }
 
-function DemoRoomEvents({ leave, onTokenRefresh }: Pick<CallProps, 'onTokenRefresh'> & { leave: () => void }) {
+function RoomEvents({ role, leave, onTokenRefresh }: Pick<CallProps, 'role' | 'onTokenRefresh'> & { leave: () => void }) {
   const room = useRoomContext()
   useEffect(() => {
     const engine = room.engine
-    if (onTokenRefresh) engine.on('tokenRefreshed', onTokenRefresh)
+    engine.on('tokenRefreshed', onTokenRefresh)
     function resumeAudio() {
       if (!room.canPlaybackAudio) void room.startAudio().catch(() => {
         // The browser may require another interaction after a remote track arrives.
@@ -49,7 +47,7 @@ function DemoRoomEvents({ leave, onTokenRefresh }: Pick<CallProps, 'onTokenRefre
     }
     function onConnected() {
       if (room.metadata?.startsWith('ended:')) leave()
-      else if (config.demoStaff && room.remoteParticipants.size === 0) waitForRejoin()
+      else if (role === 'agent' && room.remoteParticipants.size === 0) waitForRejoin()
     }
     room.on(RoomEvent.Connected, onConnected)
     room.on(RoomEvent.RoomMetadataChanged, onMetadata)
@@ -59,7 +57,7 @@ function DemoRoomEvents({ leave, onTokenRefresh }: Pick<CallProps, 'onTokenRefre
     document.addEventListener('keydown', resumeAudio, true)
     return () => {
       clearDeadline()
-      if (onTokenRefresh) engine.off('tokenRefreshed', onTokenRefresh)
+      engine.off('tokenRefreshed', onTokenRefresh)
       room.off(RoomEvent.Connected, onConnected)
       room.off(RoomEvent.RoomMetadataChanged, onMetadata)
       room.off(RoomEvent.ParticipantConnected, clearDeadline)
@@ -67,7 +65,7 @@ function DemoRoomEvents({ leave, onTokenRefresh }: Pick<CallProps, 'onTokenRefre
       document.removeEventListener('click', resumeAudio, true)
       document.removeEventListener('keydown', resumeAudio, true)
     }
-  }, [room, leave, onTokenRefresh])
+  }, [room, role, leave, onTokenRefresh])
   return null
 }
 
@@ -81,8 +79,8 @@ export default function CallRoom({ session, role, autoStartMedia, onFinish, onRe
   const peerLeft = useCallback(() => finish('ended', true), [finish])
   return <LiveKitRoom serverUrl={session.server_url} token={session.participant_token}
     onError={() => finish('failed')} onDisconnected={() => finish('failed')}>
-    <Screen onAgentConnected={onAgentConnected} autoStartMedia={autoStartMedia} participantToken={session.participant_token} elapsedMs={session.elapsedMs} room={session.room_name} role={role} leave={onRequestEnd ?? (() => finish('ended'))} />
-    {(config.demoClient || config.demoStaff) && <DemoRoomEvents onTokenRefresh={onTokenRefresh} leave={peerLeft} />}
+    <Screen onAgentConnected={onAgentConnected} autoStartMedia={autoStartMedia} participantToken={session.participant_token} elapsedMs={session.elapsedMs} room={session.room_name} leave={onRequestEnd} />
+    <RoomEvents role={role} onTokenRefresh={onTokenRefresh} leave={peerLeft} />
     <RoomAudioRenderer />
   </LiveKitRoom>
 }

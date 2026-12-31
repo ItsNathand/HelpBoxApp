@@ -1,14 +1,13 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { config } from '../../shared/src/config.ts'
 import { t } from '../../shared/src/labels.ts'
 import StaffLogin from './StaffLogin.tsx'
-import { signInWithPassword, demoSession, endStaffSession, isValidSession } from '../../shared/src/supabase-auth.ts'
+import { signInWithPassword, staffSession, endStaffSession } from '../../shared/src/supabase-auth.ts'
 import ForgotPassword from './ForgotPassword.tsx'
 import { armPendingRing } from './pending-ring.ts'
 import { resetText } from './reset-text.ts'
 
-export default function StaffAuth({ onSuccess, onBack }: { onSuccess: (accessToken?: string) => void, onBack: () => void }) {
+export default function StaffAuth({ onSuccess, onBack }: { onSuccess: () => void, onBack: () => void }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -17,20 +16,17 @@ export default function StaffAuth({ onSuccess, onBack }: { onSuccess: (accessTok
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (config.demoStaff) armPendingRing()
+    armPendingRing()
     setBusy(true)
     setError('')
     try {
       const token = await signInWithPassword(email.trim(), password)
-      const approved = config.demoStaff
-        ? await demoSession('POST', token).catch(() => false)
-        : await isValidSession(token)
-      if (!approved) {
+      if (!await staffSession('POST', token).catch(() => false)) {
         endStaffSession(token)
         setError(t.staffAuthUnverified)
         return
       }
-      onSuccess(config.demoStaff ? undefined : token)
+      onSuccess()
     } catch {
       setError(t.staffAuthInvalid)
     } finally {
@@ -59,8 +55,8 @@ export default function StaffAuth({ onSuccess, onBack }: { onSuccess: (accessTok
     <button className="staff-auth-submit" type="submit" disabled={busy}>
       {busy ? t.staffSigningIn : t.staffSignIn}
     </button>
-    {config.demoStaff && <button className="staff-auth-forgot" type="button"
-      onClick={() => { setError(''); setResetting(true) }}>{resetText.link}</button>}
+    <button className="staff-auth-forgot" type="button"
+      onClick={() => { setError(''); setResetting(true) }}>{resetText.link}</button>
   </form>
 
   return <StaffLogin onBack={onBack}>{form}</StaffLogin>

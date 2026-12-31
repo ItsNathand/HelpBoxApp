@@ -3,7 +3,7 @@ import type { TestContext } from 'node:test'
 import assert from 'node:assert/strict'
 import { adsFolder, urls, worker } from './site.ts'
 
-const env = { AGENT_URL: urls.staff, SUPABASE_URL: 'https://auth.invalid', SUPABASE_SECRET_KEY: 'sb_secret_test' } as Env
+const env = { SUPABASE_URL: 'https://auth.invalid', SUPABASE_SECRET_KEY: 'sb_secret_test' } as Env
 const root = { id: 'root', email: 'root@example.test', email_confirmed_at: '2026-01-01', app_metadata: { staff: true, superstaff: true } }
 const agent = { id: 'agent', email: 'agent@example.com', email_confirmed_at: '2026-01-01', app_metadata: { staff: true } }
 const former = { id: 'former', email: 'former@example.com', email_confirmed_at: '2026-01-01', app_metadata: { staff: false } }

@@ -8,7 +8,7 @@ const ctx = {} as ExecutionContext
 
 const foreign = (prefix === 'helpbox-demo-' ? 'helpbox-via-' : 'helpbox-demo-') + crypto.randomUUID()
 const env = {
-  AGENT_URL: urls.staff, SUPABASE_URL: 'https://supabase.invalid', SUPABASE_SECRET_KEY: 'sb_secret_test',
+  SUPABASE_URL: 'https://supabase.invalid', SUPABASE_SECRET_KEY: 'sb_secret_test',
   LIVEKIT_URL: 'wss://calls.invalid', LIVEKIT_API_KEY: 'test', LIVEKIT_API_SECRET: 'test-secret-at-least-32-characters-long',
   ASSETS: { fetch: async (request: Request) => new Response(new URL(request.url).pathname) },
 } as never
@@ -70,7 +70,7 @@ test("ads are separate, start with the site's own and survive an outage", async 
       ...staff, 'Content-Type': encoded.headers.get('Content-Type')!, 'Content-Length': String(body.byteLength),
     } }), env, ctx)
   }
-  assert.deepEqual(await (await get(urls.client + '/waiting-ads')).json(), site.client.waitingAds ?? [])
+  assert.deepEqual(await (await get(urls.client + '/waiting-ads')).json(), site.waitingAds ?? [])
   assert.equal((await add()).status, 204)
   assert.match(writes[0], new RegExp(`^POST ${adsFolder}[a-f0-9-]{36}\\.png$`))
   assert.deepEqual(writes.slice(1), [`POST ${adsFolder}list.json`])
@@ -90,8 +90,8 @@ test('pages follow the language and carry the brand', async t => {
   assert.equal(missing.status, 404)
   const html = await missing.text()
   assert.ok(html.includes(`<title>${title}</title>`))
-  if (site.client.logo) {
-    assert.ok(html.includes(site.client.logo.src))
+  if (site.logo) {
+    assert.ok(html.includes(site.logo.src))
     assert.doesNotMatch(html, /Demo/)
   }
 })

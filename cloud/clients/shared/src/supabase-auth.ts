@@ -23,21 +23,6 @@ export async function signInWithPassword(email: string, password: string): Promi
   return session.access_token
 }
 
-export async function isValidSession(accessToken: string): Promise<boolean> {
-  try {
-    const response = await fetch(`${baseUrl}/auth/v1/user`, {
-      headers: { ...headers, Authorization: `Bearer ${accessToken}` },
-      cache: 'no-store',
-      signal: timeoutSignal(10000),
-    })
-    if (!response.ok) return false
-    const user = await response.json()
-    return Boolean(user.id && user.email_confirmed_at && !user.is_anonymous && user.app_metadata?.staff === true)
-  } catch {
-    return false
-  }
-}
-
 export type EmailLink = { token: string } | { expired: true }
 
 // Supabase adds the result of an emailed link to the address after #.
@@ -79,7 +64,7 @@ export function endStaffSession(token: string) {
 }
 
 // Supabase handles the password directly. Only the initial exchange uses a bearer token.
-export async function demoSession(method: 'GET' | 'POST' | 'DELETE', token?: string, invited = false) {
+export async function staffSession(method: 'GET' | 'POST' | 'DELETE', token?: string, invited = false) {
   const response = await fetch(invited ? '/staff-session?invited=1' : '/staff-session', {
     method, cache: 'no-store', credentials: 'same-origin', redirect: 'error',
     headers: token ? { Authorization: 'Bearer ' + token } : {},

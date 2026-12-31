@@ -32,7 +32,6 @@ dialog::backdrop { background: #10172599; }
 dialog img { width: 100%; max-height: 65dvh; object-fit: contain; }
 .brand-lockup { gap: 13px; }
 .brand { width: 50px; font-weight: 600; letter-spacing: 0; color: var(--navy); }
-.brand-action { border: 0; padding: 0; background: transparent; text-align: left; }
 .brand-divider { background: #151b3440; }
 .welcome-home .eyebrow { display: none; }
 .welcome-home .welcome-heading { margin: auto 0; padding: 24px 0 61px; }
@@ -139,18 +138,6 @@ dialog img { width: 100%; max-height: 65dvh; object-fit: contain; }
 .call-badge::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 summary.call-badge { cursor: pointer; }
 summary::-webkit-details-marker { display: none; }
-.invite-actions {
-  position: absolute;
-  top: 80%;
-  right: 12px;
-  z-index: 4;
-  display: grid;
-  gap: 6px;
-  padding: 8px;
-  background: white;
-  border-radius: 16px;
-  box-shadow: 0 6px 24px #161b4826;
-}
 .camera-panel {
   display: grid;
   grid-template-columns: minmax(0, 158fr) minmax(0, 167fr);
@@ -175,7 +162,7 @@ summary::-webkit-details-marker { display: none; }
   text-align: left;
   cursor: pointer;
 }
-.call-actions svg, .standalone-leave svg, .camera-toggle svg {
+.call-actions svg, .standalone-leave svg {
   width: 20px;
   height: 20px;
   flex-shrink: 0;
@@ -196,18 +183,6 @@ summary::-webkit-details-marker { display: none; }
 }
 .camera-preview .self-video { inset: 0; width: 100%; height: 100%; border: 0; border-radius: 0; }
 .camera-preview button { position: absolute; display: grid; place-items: center; border: 0; color: white; padding: 0; }
-.camera-preview .camera-toggle { inset: 0; background: transparent; width: 100%; height: 100%; }
-.camera-toggle svg { width: 49px; height: 49px; }
-.camera-preview .mic-toggle, .camera-preview .camera-toggle[data-lk-enabled='true'] {
-  inset: auto auto 7px 7px;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: #10172566;
-}
-.camera-preview .camera-toggle[data-lk-enabled='true'] { left: auto; right: 7px; }
-.mic-toggle svg, .camera-toggle[data-lk-enabled='true'] svg { display: block; width: 21px; height: 21px; }
-.camera-preview .mic-toggle:active:not(:disabled) { transform: none; background: #10172599; }
 /* Keep call notices available to screen readers without shifting the controls. */
 .call-announcement {
   position: absolute;
@@ -242,8 +217,6 @@ summary::-webkit-details-marker { display: none; }
 @media (max-height: 690px) {
   .app { --top: max(12px, env(safe-area-inset-top)); padding-bottom: max(12px, env(safe-area-inset-bottom)); }
 }
-.waiting-dots { display: flex; gap: 6px; margin-bottom: 14px; }
-.waiting-dots i { width: 7px; height: 7px; background: white; border-radius: 50%; }
 @media (prefers-reduced-motion: no-preference) {
   .app-header { view-transition-name: brand; }
   .app-screen { view-transition-name: screen; }
@@ -251,9 +224,6 @@ summary::-webkit-details-marker { display: none; }
   ::view-transition-new(screen) { animation: arrive 360ms 60ms cubic-bezier(.2,.8,.2,1) both; }
   .call-media, .status-copy, .remote-video { animation: arrive 380ms cubic-bezier(.2,.8,.2,1) both; }
   .camera-panel { animation: arrive 400ms 90ms ease-out both; }
-  .waiting-dots i, summary.call-badge::before { animation: pulse 1.6s ease-in-out infinite; }
-  .waiting-dots i:nth-child(2) { animation-delay: .18s; }
-  .waiting-dots i:nth-child(3) { animation-delay: .36s; }
 }
 @keyframes arrive {
   from { opacity: 0; transform: translateY(12px) scale(.985); }
@@ -261,8 +231,6 @@ summary::-webkit-details-marker { display: none; }
 }
 @keyframes depart { to { opacity: 0; transform: translateY(-8px) scale(.985); } }
 @keyframes pulse { 50% { opacity: .45; transform: scale(.85); } }
-@media (prefers-reduced-motion: reduce) { .phone-shine > span { animation: none; } }
 .received-files { position:fixed; z-index:8; top:12px; right:12px; padding:12px; background:white; border-radius:14px; box-shadow:0 3px 14px #151b3422; max-width:80vw; }
 .received-files button { display:block; padding:10px; overflow-wrap:anywhere; }
 .received-files summary { cursor:pointer; color:#2145e6; }
-dialog .send-file { background:#2145e6; color:white; }

@@ -42,7 +42,7 @@ function EndCallDialog({ controller }: { controller: SessionController }) {
   </StaffDialog>
 }
 
-export function StaffDesk({ expired, signOut }: { expired: () => void; signOut: () => Promise<boolean> }) {
+export default function StaffDesk({ expired, signOut }: { expired: () => void; signOut: () => Promise<boolean> }) {
   const [tab, showTab] = useState(savedTab)
   // The address keeps the page, so refreshing stays on it.
   function setTab(next: Tab) {
@@ -87,7 +87,7 @@ export function StaffDesk({ expired, signOut }: { expired: () => void; signOut: 
       window.clearTimeout(timer)
     }
   }, [])
-  const controller = useSession('agent', undefined, expired)
+  const controller = useSession('agent', expired)
   const { session, finish } = controller
   const { name, devices, available, saving, setAvailable, refresh } = useStaffStatus(Boolean(session), expired)
   const grace = useLoginGrace()

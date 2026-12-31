@@ -1,64 +1,35 @@
 import { RoomServiceClient } from 'livekit-server-sdk'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createIntegrationWorker } from '../backend/src/sites/worker.ts'
 import { roomPrefix, site, urls, worker } from './site.ts'
 
-test('one integration worker serves client and staff apps on their configured hosts', async () => {
-  const assetPaths: string[] = []
-  const viaWorker = createIntegrationWorker('helpbox-via-')
-  const env = {
-    AGENT_URL: 'https://staff-via.helpbox.live',
-    ASSETS: {
-      async fetch(request: Request) {
-        const path = new URL(request.url).pathname
-        assetPaths.push(path)
-        if (path.endsWith('/index.html')) return new Response(path)
-        if (path.endsWith('/assets/logo.svg')) return new Response('logo')
-        return new Response('Not found', { status: 404 })
-      },
-    },
-  }
-  const ctx = {} as ExecutionContext
-
-  const client = await viaWorker.fetch(new Request('https://via.helpbox.live/call/room'), env, ctx)
-  assert.equal(await client.text(), '/client/index.html')
-  const clientAlias = await viaWorker.fetch(new Request('https://via.helpbox.live/client/?source=test'), env, ctx)
-  assert.equal(clientAlias.status, 307)
-  assert.equal(clientAlias.headers.get('Location'), 'https://via.helpbox.live/?source=test')
-  const callAlias = await viaWorker.fetch(new Request('https://via.helpbox.live/client/call/room'), env, ctx)
-  assert.equal(callAlias.status, 307)
-  assert.equal(callAlias.headers.get('Location'), 'https://via.helpbox.live/call/room')
-  const staff = await viaWorker.fetch(new Request('https://staff-via.helpbox.live/'), env, ctx)
-  assert.equal(await staff.text(), '/staff/index.html')
-  const invalidStaffPath = await viaWorker.fetch(new Request('https://staff-via.helpbox.live/queue', {
-    headers: { 'Sec-Fetch-Mode': 'navigate' },
-  }), env, ctx)
-  assert.equal(invalidStaffPath.status, 302)
-  assert.equal(invalidStaffPath.headers.get('Location'), 'https://staff-via.helpbox.live/')
-  const validStaffCall = await viaWorker.fetch(new Request('https://staff-via.helpbox.live/call/0b285d20-38ca-42aa-9846-9b03c32f3456', {
-    headers: { 'Sec-Fetch-Mode': 'navigate' },
-  }), env, ctx)
-  assert.equal(await validStaffCall.text(), '/staff/index.html')
-  const asset = await viaWorker.fetch(new Request('https://via.helpbox.live/assets/logo.svg'), env, ctx)
-  assert.equal(await asset.text(), 'logo')
-  assert.deepEqual(assetPaths, [
-    '/client/call/room',
-    '/client/index.html',
-    '/staff/',
-    '/staff/index.html',
-    '/staff/queue',
-    '/staff/call/0b285d20-38ca-42aa-9846-9b03c32f3456',
-    '/staff/index.html',
-    '/client/assets/logo.svg',
-  ])
+test('one worker serves the passenger and staff apps, each on its own host', async () => {
+  const assets: string[] = []
+  const env = { ASSETS: { async fetch(request: Request) {
+    const path = new URL(request.url).pathname
+    assets.push(path)
+    assert.equal(request.headers.get('Cookie'), null)
+    return path.endsWith('/') || path.endsWith('.svg')
+      ? new Response(path, { headers: { 'Content-Type': path.endsWith('/') ? 'text/html' : 'image/svg+xml' } })
+      : new Response(null, { status: 404 })
+  } } } as unknown as Env
+  const get = (url: string, headers = {}) => worker.fetch(new Request(url, { headers }), env, {} as ExecutionContext)
+  assert.equal(await (await get(urls.client + '/')).text(), '/client/')
+  assert.equal(await (await get(urls.client + '/assets/logo.svg')).text(), '/client/assets/logo.svg')
+  const staff = await get(urls.staff + '/', { Cookie: '__Host-helpbox-staff=secret' })
+  assert.equal(await staff.text(), '/staff/')
+  assert.equal(staff.headers.get('X-Frame-Options'), 'DENY')
+  assert.equal(await (await get(urls.staff + '/assets/logo.svg')).text(), '/staff/assets/logo.svg')
+  assert.equal((await get(urls.staff + '/assets/missing.js')).status, 404)
+  assert.equal((await get(urls.staff + '/queue')).headers.get('Location'), urls.staff + '/')
+  assert.deepEqual(assets, ['/client/', '/client/assets/logo.svg', '/staff/', '/staff/assets/logo.svg', '/staff/assets/missing.js', '/staff/queue'])
+  assert.equal((await get('https://other.example/')).status, 404)
 })
 
 test('passengers can open the homepage, information pages and valid call invitations as pages', async context => {
   const home = urls.client + '/'
   const saves = context.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 204 }))
   const env = {
-    AGENT_URL: urls.staff,
     SUPABASE_URL: 'https://storage.invalid', SUPABASE_SECRET_KEY: 'test',
     ASSETS: { async fetch(request: Request) {
       const path = new URL(request.url).pathname
@@ -95,7 +66,7 @@ test('passengers can open the homepage, information pages and valid call invitat
   assert.equal((await get('about')).status, 302)
   assert.equal(await (await get('terms')).text(), '/client/')
   // Only the sample help center is part of the site. Other brands link to their own.
-  const sample = site.client.assistanceUrl.en === '/help'
+  const sample = site.assistanceUrl.en === '/help'
   assert.equal((await get('help')).status, sample ? 200 : 302)
   assert.equal((await get('accessibility')).status, 200)
   assert.equal(await (await get('fr')).text(), '/client/')
@@ -157,8 +128,8 @@ test('passengers can open the homepage, information pages and valid call invitat
     const html = await ended.text()
     assert.match(html, /<h1>Call not found<br>or expired<\/h1>/)
     assert.match(html, /class="missing-start" href="\/">Start new call/)
-    assert.match(html, new RegExp(`class="missing-help" href="${site.client.assistanceUrl.en}"`))
-    assert.ok(html.includes(site.client.labels!.en!.generalAssistanceNote!))
+    assert.match(html, new RegExp(`class="missing-help" href="${site.assistanceUrl.en}"`))
+    assert.ok(html.includes(site.labels!.en!.generalAssistanceNote!))
     assert.match(html, /Help center/)
     assert.equal(ended.headers.get('Cache-Control'), 'private, no-store')
     assert.equal((await join()).status, 410)
@@ -166,33 +137,32 @@ test('passengers can open the homepage, information pages and valid call invitat
   assert.equal(await (await get('assets/app.css', 'GET', 'no-cors')).text(), '/client/assets/app.css')
   assert.equal((await get('assets/app.css', 'GET', 'no-cors')).headers.get('Access-Control-Allow-Origin'), null)
   assert.equal((await get('assets/dm-sans.ttf', 'GET', 'cors')).headers.get('Access-Control-Allow-Origin'), '*')
-  const staff = await worker.fetch(new Request(env.AGENT_URL + '/queue', {
+  const staff = await worker.fetch(new Request(urls.staff + '/queue', {
     headers: { 'Sec-Fetch-Mode': 'navigate' },
   }), env, {} as ExecutionContext)
   assert.equal(staff.status, 302)
-  assert.equal(staff.headers.get('Location'), env.AGENT_URL + '/')
-  const malformedStaffCall = await worker.fetch(new Request(env.AGENT_URL + '/call/123'), env, {} as ExecutionContext)
+  assert.equal(staff.headers.get('Location'), urls.staff + '/')
+  const malformedStaffCall = await worker.fetch(new Request(urls.staff + '/call/123'), env, {} as ExecutionContext)
   assert.equal(malformedStaffCall.status, 404)
   assert.match(malformedStaffCall.headers.get('Content-Type')!, /^text\/html/)
   assert.equal(malformedStaffCall.headers.get('Cache-Control'), 'private, no-store')
   const html = await malformedStaffCall.text()
   assert.match(html, /<h1>Call not found<\/h1>/)
   assert.match(html, /<a href="\/">.*Back to call queue/)
-  const expiredStaffCall = await worker.fetch(new Request(env.AGENT_URL + '/call/' + id), env, {} as ExecutionContext)
+  const expiredStaffCall = await worker.fetch(new Request(urls.staff + '/call/' + id), env, {} as ExecutionContext)
   assert.equal(expiredStaffCall.status, 404)
   assert.equal(await expiredStaffCall.text(), html)
-  const fr = await worker.fetch(new Request(env.AGENT_URL + '/call/123', {
+  const fr = await worker.fetch(new Request(urls.staff + '/call/123', {
     headers: { 'Accept-Language': 'fr-FR,fr;q=0.9' },
   }), env, {} as ExecutionContext)
   assert.match(await fr.text(), /Appel introuvable/)
-  const head = await worker.fetch(new Request(env.AGENT_URL + '/call/123', { method: 'HEAD' }), env, {} as ExecutionContext)
+  const head = await worker.fetch(new Request(urls.staff + '/call/123', { method: 'HEAD' }), env, {} as ExecutionContext)
   assert.equal(head.status, 404)
   assert.equal(head.body, null)
 })
 
 test('box API browser visits redirect to the homepage', { skip: !site.boxHost }, async () => {
   const response = await worker.fetch(new Request(`https://${site.boxHost}/`), {
-    AGENT_URL: urls.staff,
     ASSETS: { fetch: async () => { throw Error('unexpected asset') } },
   }, {} as ExecutionContext)
   assert.equal(response.status, 302)

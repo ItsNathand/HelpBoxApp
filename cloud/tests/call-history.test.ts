@@ -7,8 +7,8 @@ import { roomPrefix, urls, worker } from './site.ts'
 const room = roomPrefix + crypto.randomUUID()
 const env = {
   LIVEKIT_URL: 'wss://calls.invalid', LIVEKIT_API_KEY: 'test', LIVEKIT_API_SECRET: 'test-secret-at-least-32-characters-long',
-  SUPABASE_URL: 'https://storage.invalid', SUPABASE_SECRET_KEY: 'server-key', AGENT_URL: urls.staff,
-} as Env & { AGENT_URL: string, ASSETS: { fetch(request: Request): Promise<Response> } }
+  SUPABASE_URL: 'https://storage.invalid', SUPABASE_SECRET_KEY: 'server-key', 
+} as unknown as Env
 
 test('a demo call is saved before issuing a token, with the same room on retries', async t => {
   t.mock.method(RoomServiceClient.prototype, 'createRoom', async () => ({ creationTimeMs: 1234000n }))

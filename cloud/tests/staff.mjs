@@ -19,7 +19,6 @@ for (const mobile of [false, true]) {
       const page = await browser.newPage({ locale: 'en-US', viewport: mobile ? { width: 390, height: 844 } : { width: 1280, height: 840 } })
       page.setDefaultTimeout(15000)
       await page.addInitScript(deny => {
-        sessionStorage.setItem('helpbox.staff.access-token', 'test')
         window.mediaChecks = []
         window.stopped = 0
         window.ringPlaying = () => [...document.querySelectorAll('audio')].some(audio => !audio.paused && audio.src.includes('pending-ring'))
@@ -67,7 +66,6 @@ for (const mobile of [false, true]) {
       await page.waitForFunction(() => window.ringPlaying())
       assert.equal(await page.title(), 'Incoming call')
       assert.equal(await page.locator('.desk-name').textContent(), 'Zoé Test')
-      assert.equal(await page.evaluate(() => sessionStorage.getItem('helpbox.staff.access-token')), null)
       await page.waitForFunction(() => window.mediaChecks.length)
       assert.deepEqual(await page.evaluate(() => window.mediaChecks), [{ video: true, audio: true }])
       if (mobile) {
@@ -128,12 +126,13 @@ for (const mobile of [false, true]) {
       assert.ok(await share.getByText('Send file').isDisabled())
       await share.getByText('Cancel').click()
       await page.locator('#desk-notes').fill('keep notes')
-      await page.locator('#desk-recap').fill('Go to hall D')
+      assert.equal(await page.locator('#desk-recap').count(), site.recap ? 1 : 0)
+      if (site.recap) await page.locator('#desk-recap').fill('Go to hall D')
       await page.locator('.desk-end').click()
       const dialog = page.getByRole('dialog')
       await dialog.getByText('Stay on call').click()
       assert.equal(await page.locator('#desk-notes').inputValue(), 'keep notes')
-      assert.equal(await page.locator('#desk-recap').inputValue(), 'Go to hall D')
+      if (site.recap) assert.equal(await page.locator('#desk-recap').inputValue(), 'Go to hall D')
       assert.equal(ends, 0)
       await page.evaluate(() => history.back())
       await dialog.waitFor()
@@ -314,7 +313,7 @@ test('management shows a message while more than two devices are connected', asy
 })
 
 test('staff login exchanges Supabase credentials for an HTTP-only session', async t => {
-  const env = { AGENT_URL: origin, SUPABASE_URL: 'https://auth.invalid', SUPABASE_SECRET_KEY: 'test' }
+  const env = { SUPABASE_URL: 'https://auth.invalid', SUPABASE_SECRET_KEY: 'test' }
   const browser = await chromium.launch()
   let approved = false
   let revoked = false
@@ -712,8 +711,8 @@ test('every desk page carries the brand of its site', async () => {
     const shot = async name => { if (process.env.SHOTS) { await page.waitForTimeout(700); await page.screenshot({ path: `${process.env.SHOTS}/${site.id}-${name}.png` }) } }
     await page.goto(origin)
     await page.locator('.waiting-calls button').waitFor()
-    if (site.client.logo) {
-      await page.locator('.desk-logo').getByAltText(site.client.logo.alt, { exact: true }).waitFor()
+    if (site.logo) {
+      await page.locator('.desk-logo').getByAltText(site.logo.alt, { exact: true }).waitFor()
       assert.doesNotMatch(await page.locator('body').innerText(), /Demo/)
     }
     await shot('queue')

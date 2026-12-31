@@ -1,5 +1,6 @@
-import { reconnectWindowSeconds } from '../../clients/shared/src/rooms.ts'
+import { reconnectWindowSeconds, type RoomCodec } from '../../clients/shared/src/rooms.ts'
 import { RoomServiceClient } from 'livekit-server-sdk'
+import { supabase } from './supabase.ts'
 
 export function roomService(env: Env) {
   return new RoomServiceClient(env.LIVEKIT_URL.replace(/^ws/, 'http'),
@@ -8,13 +9,15 @@ export function roomService(env: Env) {
 
 // Keep empty rooms for the reconnect window and the subsequent completion screen.
 const graceMs = reconnectWindowSeconds * 1000
-export const demoRoomOptions = {
+export const roomOptions = {
   maxParticipants: 2, emptyTimeout: reconnectWindowSeconds * 2, departureTimeout: reconnectWindowSeconds * 2,
 }
 
 function createdAt(room: { creationTimeMs: bigint; creationTime: bigint }) {
   return Number(room.creationTimeMs) || Number(room.creationTime) * 1000
 }
+
+const roomMarker = (metadata = '') => /^(departed|ended):(\d+)$/.exec(metadata)
 
 export async function callStatus(env: Env, room: string, retryDeparture = false): Promise<{
   active: boolean; started: number; remaining: number
@@ -23,7 +26,7 @@ export async function callStatus(env: Env, room: string, retryDeparture = false)
   const candidate = rooms.find(item => item.name === room)
   if (!candidate) return { active: false, started: 0, remaining: 0 }
   const started = createdAt(candidate)
-  const marker = /^(departed|ended):(\d+)$/.exec(candidate.metadata || '')
+  const marker = roomMarker(candidate.metadata)
   const ended = marker?.[1] === 'ended'
   const expires = (marker ? Number(marker[2]) : started) + (ended ? 0 : graceMs)
   const now = Date.now()
@@ -38,16 +41,10 @@ export async function callStatus(env: Env, room: string, retryDeparture = false)
   return { active: false, started, remaining: Math.max(0, expires + graceMs - now) }
 }
 
-function roomMarker(metadata?: string) {
-  return /^(departed|ended):(\d+)$/.exec(metadata || '')
-}
-
 // A reserved room is waiting before the caller joins, including while the
 // browser permission prompt is still open. A departure hides it again.
 export function roomStillWaiting(room: { numParticipants: number; metadata?: string; creationTimeMs: bigint; creationTime: bigint }) {
-  const marker = roomMarker(room.metadata)
-  if (marker) return false
-  if (room.numParticipants > 1) return false
+  if (roomMarker(room.metadata) || room.numParticipants > 1) return false
   if (room.numParticipants === 1) return true
   return Date.now() < createdAt(room) + graceMs
 }
@@ -72,25 +69,21 @@ export async function agentLeft(service: RoomServiceClient, room: string) {
 // LiveKit's full room list can lag several seconds behind create and delete.
 // Open calls are already stored, and a lookup by those names is current.
 async function openCallRooms(env: Env, roomPrefix: string) {
-  if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return null
-  const url = new URL('/rest/v1/Call', env.SUPABASE_URL)
-  url.searchParams.set('select', 'room_name')
-  url.searchParams.set('ended_at', 'is.null')
-  url.searchParams.set('room_name', 'like.' + roomPrefix + '*')
-  url.searchParams.set('started_at', 'gte.' + new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString())
-  const key = env.SUPABASE_SECRET_KEY
-  const headers = new Headers({ apikey: key })
-  if (key.startsWith('eyJ')) headers.set('Authorization', 'Bearer ' + key)
-  const response = await fetch(url, { headers, signal: AbortSignal.timeout(4000), cache: 'no-store' })
+  const query = new URLSearchParams({
+    select: 'room_name', ended_at: 'is.null', room_name: 'like.' + roomPrefix + '*',
+    started_at: 'gte.' + new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+  })
+  const response = await supabase(env, '/rest/v1/Call?' + query, { timeout: 4000, cache: 'no-store' })
   if (!response.ok) throw new Error('Open calls unavailable')
   const rows = await response.json() as { room_name?: string }[]
   return rows.map(row => row.room_name).filter((name): name is string => Boolean(name))
 }
 
-export async function waitingCalls(env: Env, isRoom: (name: string) => boolean, roomPrefix: string) {
+export async function waitingCalls(env: Env, { prefix, isRoom }: RoomCodec) {
   const service = roomService(env)
-  const names = await openCallRooms(env, roomPrefix)
-  const listed = names ? (names.length ? await service.listRooms(names) : []) : await service.listRooms()
+  const names = await openCallRooms(env, prefix)
+  // An empty list would ask LiveKit for every room.
+  const listed = names.length ? await service.listRooms(names) : []
   const rooms = listed.filter(room => isRoom(room.name) && roomStillWaiting(room))
   const calls = []
   for (let i = 0; i < rooms.length; i += 5) {

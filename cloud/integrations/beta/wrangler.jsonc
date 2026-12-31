@@ -12,7 +12,6 @@
     { "name": "PUBLIC_WRITES", "namespace_id": "4104", "simple": { "limit": 30, "period": 60 } }
   ],
   "vars": {
-    "AGENT_URL": "https://staff.beta.helpbox.live",
     "SUPABASE_URL": "https://yhhvevnliwftpodmcdft.supabase.co"
   },
   "routes": [

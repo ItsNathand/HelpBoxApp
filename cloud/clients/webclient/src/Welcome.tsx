@@ -2,10 +2,9 @@ import Icon from '../../shared/src/Icon.tsx'
 import { useEffect, useRef } from 'react'
 import { config, localizedUrl } from '../../shared/src/config.ts'
 import WaitingAds from './call/WaitingAds.tsx'
-import Phone from '../../shared/src/Phone.tsx'
 import { locale, t } from '../../shared/src/labels.ts'
 import { recapSteps } from '../../shared/src/recap.ts'
-import { refined } from '../../shared/src/refined-copy.ts'
+import { refined } from './refined-copy.ts'
 import { withLanguagePrefix } from '../../shared/src/language.ts'
 import type { SessionController } from '../../shared/src/use-session.ts'
 
@@ -18,10 +17,9 @@ const missingLabels = {
 }
 
 export default function Welcome({ controller }: { controller: SessionController }) {
-  const { returnHome, completionMs, mode, code, busy, message, setCode, submit, toggleMode } = controller
+  const { returnHome, completionMs, mode, busy, message, submit } = controller
   const steps = recapSteps(controller.recap)
   const hasRecap = steps.length > 0
-  const generalAssistanceUrl = config.assistanceUrl ? localizedUrl(config.assistanceUrl) : undefined
   useEffect(() => {
     // A recap stays until the passenger has read it.
     if (message !== t.ended || hasRecap) return
@@ -30,7 +28,7 @@ export default function Welcome({ controller }: { controller: SessionController 
   }, [message, completionMs, hasRecap, returnHome])
   const form = useRef<HTMLFormElement>(null)
   useEffect(() => {
-    if (!config.demoClient || mode !== 'start') return
+    if (mode !== 'start') return
     // Only resume a recent, explicit click on the expired-call page.
     try {
       const until = Number(sessionStorage.getItem('helpbox:new-call'))
@@ -38,12 +36,12 @@ export default function Welcome({ controller }: { controller: SessionController 
       if (until > Date.now()) form.current?.requestSubmit()
     } catch { /* Storage is optional. The regular start button still works. */ }
   }, [mode])
-  const assistance = generalAssistanceUrl && <a className="assistance-action" href={generalAssistanceUrl} onClick={config.demoClient ? controller.navigate : undefined}>
+  const assistance = <a className="assistance-action" href={localizedUrl(config.assistanceUrl)} onClick={controller.navigate}>
     <span className="assistance-icon" aria-hidden="true"><Icon name="Help" /></span>
     <span className="assistance-copy"><span className="assistance-title">{t.generalAssistance}</span><span className="assistance-note">{t.generalAssistanceNote}</span></span>
     <span className="assistance-arrow" aria-hidden="true"><Icon name="External link" /></span>
   </a>
-  if (config.demoClient && mode === 'join') {
+  if (mode === 'join') {
     return <form className="invitation-retry" onSubmit={submit}>
       <p role="status">{message}</p>
       {message === t.callUnavailable
@@ -67,52 +65,38 @@ export default function Welcome({ controller }: { controller: SessionController 
       </div>
     </form>
   }
-  const manualJoin = mode === 'join'
   if (message === t.ended) return <form className="welcome call-ended" onSubmit={submit}>
     <div className="welcome-heading" role="status">
       <Icon name="Call complete" className="complete-icon" />
       <h1>{t.callEndedTitle}</h1>
       <p className="intro">{t.callEndedNote}</p>
     </div>
-    {config.demoClient && <>
-      {hasRecap && <section className="recap-card">
-        <h2>{refined.recap}</h2>
-        <ol>{steps.map((step, i) => <li key={i}><span>{step}</span></li>)}</ol>
-      </section>}
-      <WaitingAds delay={0} />
-      <div className="completion-actions">
-        {assistance}
-        <button className="call-action home-call-action" disabled={busy}>
-          <span className="home-handset" aria-hidden="true" />
-          <span className="call-action-title">{t.callAgent}</span>
-        </button>
-      </div>
-    </>}
-  </form>
-  return <form ref={form} className={manualJoin ? 'welcome' : 'welcome welcome-home'} onSubmit={submit}>
-      <section className="welcome-heading">
-        <p className="eyebrow">{mode === 'start' ? t.homeEyebrow : t.videoHelp}</p>
-        <h1>{mode === 'join' ? t.joinTitle : t.helpTitle}</h1>
-        <p className="intro">{mode === 'join' ? t.joinIntro : t.helpIntro}</p>
-      </section>
-      <div className="welcome-actions">
-        {manualJoin && <label className="field-label">{t.callInput}
-          <input autoCapitalize="none" spellCheck={false} autoComplete="off" required
-            autoFocus value={code} onChange={(event) => setCode(event.target.value)} />
-        </label>}
-        <p className="feedback" role="status">{message}</p>
-        {mode === 'start' && assistance}
-        {manualJoin && <button className="call-action" disabled={busy}>
-          <span className="call-action-art"><Phone /></span>
-          <span className="call-action-copy"><span className="call-action-title">{busy ? t.connecting : t.join}</span>
-            <span className="call-action-note">{t.mediaChoice}</span></span>
-          <span className="action-arrow" aria-hidden="true"><Icon name="External link" /></span>
-        </button>}
-      </div>
-      {!manualJoin && <button className="call-action home-call-action" disabled={busy}>
+    {hasRecap && <section className="recap-card">
+      <h2>{refined.recap}</h2>
+      <ol>{steps.map((step, i) => <li key={i}><span>{step}</span></li>)}</ol>
+    </section>}
+    <WaitingAds delay={0} />
+    <div className="completion-actions">
+      {assistance}
+      <button className="call-action home-call-action" disabled={busy}>
         <span className="home-handset" aria-hidden="true" />
-        <span className="call-action-title">{busy ? t.connecting : t.callAgent}</span>
-      </button>}
-      {(mode === 'join' || !config.assistanceUrl) && <button type="button" className="text-button" disabled={busy} onClick={toggleMode}>{mode === 'start' ? t.joinExisting : t.startInstead}</button>}
-    </form>
+        <span className="call-action-title">{t.callAgent}</span>
+      </button>
+    </div>
+  </form>
+  return <form ref={form} className="welcome welcome-home" onSubmit={submit}>
+    <section className="welcome-heading">
+      <p className="eyebrow">{t.homeEyebrow}</p>
+      <h1>{t.helpTitle}</h1>
+      <p className="intro">{t.helpIntro}</p>
+    </section>
+    <div className="welcome-actions">
+      <p className="feedback" role="status">{message}</p>
+      {assistance}
+    </div>
+    <button className="call-action home-call-action" disabled={busy}>
+      <span className="home-handset" aria-hidden="true" />
+      <span className="call-action-title">{busy ? t.connecting : t.callAgent}</span>
+    </button>
+  </form>
 }

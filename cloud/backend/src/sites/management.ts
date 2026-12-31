@@ -1,5 +1,5 @@
-import { languages, maxDevices, verifySupabaseAccessToken } from '../supabase.ts'
-import type { AppConfig } from '../../../clients/shared/src/schema.ts'
+import { languages, maxDevices, supabase, verifySupabaseAccessToken } from '../supabase.ts'
+import type { WaitingAd } from '../../../clients/shared/src/schema.ts'
 import type { Site } from './site.ts'
 import { matchesType } from './file-signature.ts'
 
@@ -24,22 +24,18 @@ export async function management(site: Site, request: Request, env: Env, url: UR
   const { urls } = site
   const folder = adsFolder(site)
   const manifest = folder + 'list.json'
-  const key = env.SUPABASE_SECRET_KEY
-  async function api(path: string, method = 'GET', body?: BodyInit, type = 'application/json') {
-    const response = await fetch(new URL(path, env.SUPABASE_URL), {
-      method, body, redirect: 'manual', signal: AbortSignal.timeout(12000),
-      headers: { apikey: key, ...(key.startsWith('eyJ') ? { Authorization: 'Bearer ' + key } : {}), 'Content-Type': type },
-    })
+  const timeout = 12000
+  async function api(path: string, options: Parameters<typeof supabase>[2] = {}) {
+    const response = await supabase(env, path, { timeout, ...options })
     if (!response.ok) throw new Error('Management API ' + response.status)
     return response
   }
+  const saveUser = (id: string | undefined, json: object) => api(users + '/' + id, { method: 'PUT', json })
   // Creates a confirmed account. The SuperStaff member hands over the password.
   async function createStaff(email: string, password: string, name: string) {
-    const response = await fetch(new URL(users, env.SUPABASE_URL), {
-      method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(12000),
-      headers: { apikey: key, ...(key.startsWith('eyJ') ? { Authorization: 'Bearer ' + key } : {}), 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password, email_confirm: true, app_metadata: { staff: true, superstaff: false, staff_name: name } }),
-    })
+    const response = await supabase(env, users, { method: 'POST', timeout, json: {
+      email, password, email_confirm: true, app_metadata: { staff: true, superstaff: false, staff_name: name },
+    } })
     if (response.ok) return error(201)
     const { error_code: code } = await response.json<{ error_code?: string }>().catch(() => ({ error_code: undefined }))
     if (code === 'email_exists' || code === 'user_already_exists') return refuse('account-exists')
@@ -49,12 +45,8 @@ export async function management(site: Site, request: Request, env: Env, url: UR
   }
   // Supabase sends the email. Its link opens the page where the person chooses a password.
   async function sendEmail(kind: 'invite' | 'recover', email: string, language?: string): Promise<{ id?: string; refused?: Response }> {
-    const target = new URL('/auth/v1/' + kind, env.SUPABASE_URL)
-    target.searchParams.set('redirect_to', urls.staff + '/')
-    const response = await fetch(target, {
-      method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(12000),
-      headers: { apikey: key, ...(key.startsWith('eyJ') ? { Authorization: 'Bearer ' + key } : {}), 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, ...(language ? { data: { language } } : {}) }),
+    const response = await supabase(env, `/auth/v1/${kind}?redirect_to=${encodeURIComponent(urls.staff + '/')}`, {
+      method: 'POST', timeout, json: { email, ...(language ? { data: { language } } : {}) },
     })
     const result = await response.json<{ id?: string; error_code?: string }>().catch(() => ({} as { id?: string; error_code?: string }))
     if (response.ok) return { id: result.id }
@@ -67,16 +59,13 @@ export async function management(site: Site, request: Request, env: Env, url: UR
   // Only a list that does not exist yet falls back to the site's own ads. Any other
   // failure must stop here, or the next change would overwrite the saved list.
   let saved = true
-  async function readAds(): Promise<NonNullable<AppConfig['waitingAds']>> {
-    const response = await fetch(new URL(storage + 'authenticated/' + manifest, env.SUPABASE_URL), {
-      redirect: 'manual', signal: AbortSignal.timeout(12000),
-      headers: { apikey: key, ...(key.startsWith('eyJ') ? { Authorization: 'Bearer ' + key } : {}) },
-    })
+  async function readAds(): Promise<WaitingAd[]> {
+    const response = await supabase(env, storage + 'authenticated/' + manifest, { timeout })
     if (response.ok) return response.json()
     const reason = await response.json<{ statusCode?: string; error?: string }>().catch(() => undefined)
     if (response.status !== 404 && reason?.statusCode !== '404') throw new Error('Management API ' + response.status)
     saved = false
-    return [...site.client.waitingAds ?? []]
+    return [...site.waitingAds ?? []]
   }
   if (request.method === 'GET' && url.pathname === '/waiting-ads') return json(await readAds())
   const image = url.pathname.match(/^\/waiting-ads\/([a-f0-9-]{36}\.(?:png|jpeg|webp))$/)
@@ -119,7 +108,7 @@ export async function management(site: Site, request: Request, env: Env, url: UR
         if (!password) {
           const { id: invited, refused } = await sendEmail('invite', email, language)
           if (refused) return refused
-          await api(users + '/' + invited, 'PUT', JSON.stringify({ app_metadata: { staff: true, superstaff: false, staff_name: name.trim() } }))
+          await saveUser(invited, { app_metadata: { staff: true, superstaff: false, staff_name: name.trim() } })
           return error(202)
         }
         // bcrypt, used by Supabase Auth, accepts at most 72 bytes.
@@ -131,11 +120,11 @@ export async function management(site: Site, request: Request, env: Env, url: UR
       if (member.app_metadata.staff === true && !waiting) return refuse('already-staff')
       if (waiting || (member.invited_at && !password)) {
         // Supabase only takes the language of a first invitation, so save it before sending.
-        if (language) await api(users + '/' + member.id, 'PUT', JSON.stringify({ user_metadata: { language } }))
+        if (language) await saveUser(member.id, { user_metadata: { language } })
         // An invited person may never have chosen a password, so email a link to set one.
         const { refused } = await sendEmail(waiting ? 'invite' : 'recover', email)
         if (refused) return refused
-        await api(users + '/' + member.id, 'PUT', JSON.stringify({ app_metadata: { ...member.app_metadata, staff: true, superstaff: false, staff_name: name.trim() } }))
+        await saveUser(member.id, { app_metadata: { ...member.app_metadata, staff: true, superstaff: false, staff_name: name.trim() } })
         return error(202)
       }
       // Whoever registered an unconfirmed address may not own it.
@@ -147,9 +136,9 @@ export async function management(site: Site, request: Request, env: Env, url: UR
     if (!member || !(member.email_confirmed_at || (id && member.invited_at)) || member.id === agent.id || member.app_metadata.superstaff) return error(409)
     if (Boolean(id) !== (member.app_metadata.staff === true) || (!id && remove)) return error(409)
     if (!remove && (!name?.trim() || name.length > 80)) return error(400)
-    await api(users + '/' + member.id, 'PUT', JSON.stringify({ ...(language && !remove ? { user_metadata: { language } } : {}), app_metadata: {
+    await saveUser(member.id, { ...(language && !remove ? { user_metadata: { language } } : {}), app_metadata: {
       ...member.app_metadata, staff: !remove, superstaff: false, staff_name: remove ? null : name?.trim(),
-    } }))
+    } })
     return error(204)
   }
   if (url.pathname !== '/manage/ads') return error(404)
@@ -174,16 +163,16 @@ export async function management(site: Site, request: Request, env: Env, url: UR
       const bytes = await file.arrayBuffer()
       if (!matchesType(bytes, file.type)) return error(415)
       const filename = crypto.randomUUID() + '.' + file.type.slice(6)
-      await api(storage + folder + filename, 'POST', bytes, file.type)
+      await api(storage + folder + filename, { method: 'POST', body: bytes, headers: { 'Content-Type': file.type } })
       src = '/waiting-ads/' + filename
     }
     if (!src) return error(400)
     ads[index < 0 ? ads.length : index] = { src, alt: { en: name, fr: name, es: name, de: name, pl: name } }
   }
-  await api(storage + manifest, saved ? 'PUT' : 'POST', JSON.stringify(ads))
+  await api(storage + manifest, { method: saved ? 'PUT' : 'POST', json: ads })
   // Delete the image only once the saved list no longer uses it.
   if (previous?.startsWith('/waiting-ads/') && !ads.some(ad => ad.src === previous)) {
-    await api(storage + folder + previous.slice('/waiting-ads/'.length), 'DELETE')
+    await api(storage + folder + previous.slice('/waiting-ads/'.length), { method: 'DELETE' })
       .catch(() => console.error('Unused ad image was not deleted'))
   }
   return error(204)

@@ -4,12 +4,10 @@ import { VideoTrack } from '@livekit/components-react'
 import { t } from '../labels.ts'
 import type { CallController } from './use-call.ts'
 
-export default function VideoStage({ call, children, participantLabel, showLocal = true, allowFullscreen = false }: {
+export default function VideoStage({ call, children, allowFullscreen }: {
   call: CallController
   children: ReactNode
-  participantLabel?: string
-  showLocal?: boolean
-  allowFullscreen?: boolean
+  allowFullscreen: boolean
 }) {
   const stage = useRef<HTMLDivElement>(null)
   const [fullscreen, setFullscreen] = useState(false)
@@ -33,8 +31,6 @@ export default function VideoStage({ call, children, participantLabel, showLocal
         ? call.remoteVideo.map(track => <VideoTrack className="remote-video" key={track.publication.trackSid} trackRef={track} playsInline />)
         : children}
     {call.remoteScreen && call.remoteVideo.map(track => <VideoTrack className="remote-camera-preview" key={track.publication.trackSid} trackRef={track} playsInline />)}
-    {showLocal && call.localVideo && <VideoTrack className="self-video" trackRef={call.localVideo} playsInline muted />}
-    {call.hasPeers && participantLabel && <span className="video-participant">{participantLabel}</span>}
     {call.remoteScreen && <span className="screen-share-label">{t.screenSharing}</span>}
     {allowFullscreen && canFullscreen && <button className="video-fullscreen" type="button"
       aria-label={fullscreen ? t.exitFullscreen : t.fullscreen} title={fullscreen ? t.exitFullscreen : t.fullscreen}

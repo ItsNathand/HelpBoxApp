@@ -247,7 +247,7 @@ test('the waiting screen never shows the phone while ads load, are empty or fail
       if (outcome === 'ads') {
         await page.getByRole('img', { name: 'Share a Coke' }).waitFor()
         assert.equal(await media.evaluate(el => el.offsetHeight), height)
-      } else await media.locator(site.client.waitingLink ? '.integration-waiting' : '.video-placeholder').waitFor()
+      } else await media.locator(site.waitingLink ? '.integration-waiting' : '.video-placeholder').waitFor()
       assert.equal(await phone.count(), 0)
       if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/wait-' + outcome + '.png' })
       await page.close()
@@ -417,7 +417,7 @@ test('a recently expired invitation shows only the remaining completion time', a
   }
 })
 
-test('the sample help center keeps the header, expands answers and can start a call', { skip: site.client.assistanceUrl.en !== '/help' }, async () => {
+test('the sample help center keeps the header, expands answers and can start a call', { skip: site.assistanceUrl.en !== '/help' }, async () => {
   const browser = await chromium.launch()
   try {
     const page = await browser.newPage({ locale: 'en-US', viewport: { width: 393, height: 852 } })
@@ -488,7 +488,7 @@ test('missing calls keep the header and only start a new room on request', async
   }
 })
 
-test('the call-ended screen shows the recap of that call until the passenger leaves', async () => {
+test('the call-ended screen shows the recap of that call until the passenger leaves', { skip: !site.recap }, async () => {
   const browser = await chromium.launch()
   try {
     for (const own of [true, false]) {

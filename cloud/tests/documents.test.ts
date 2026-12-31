@@ -25,7 +25,8 @@ test('private Demo documents are restricted to the signed room and the attending
   t.mock.method(RoomServiceClient.prototype, 'listParticipants', async () =>
     joined ? [{ identity: 'agent', attributes: { role: 'agent' } }] : [])
   const names: string[] = []
-  const storage = t.mock.method(globalThis, 'fetch', async (url, init) => {
+  const storage = t.mock.method(globalThis, 'fetch', async (input: URL, init: any) => {
+    const url = String(input)
     assert.equal(new Headers(init.headers).get('apikey'), 'secret')
     const root = env.SUPABASE_URL + '/storage/v1/object/'
     if (url === root + 'list/calls') {

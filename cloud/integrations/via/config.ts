@@ -1,31 +1,35 @@
-import type { AppConfig, AppUrls } from '../../clients/shared/src/schema.ts'
 import type { Site } from '../../backend/src/sites/site.ts'
-import labels from './labels.ts'
 
-export const roomPrefix = 'helpbox-via-'
-
-const branding = {
-  roomPrefix,
+export const site: Site = {
+  id: 'via',
+  roomPrefix: 'helpbox-via-',
+  urls: { client: 'https://via.helpbox.live', staff: 'https://staff-via.helpbox.live' },
   logo: { src: '/assets/via-logo.svg', alt: 'VIA Rail Canada' },
-} satisfies Pick<AppConfig, 'roomPrefix' | 'logo'>
-
-export const clientConfig = {
-  ...branding,
-  demoClient: true,
-  connectionChime: true,
   assistanceUrl: {
     en: 'https://www.viarail.ca/en/contact-us',
     fr: 'https://www.viarail.ca/fr/nous-joindre',
   },
   waitingLink: { en: 'https://www.viarail.ca/en', fr: 'https://www.viarail.ca/fr' },
-  labels,
-} satisfies Partial<AppConfig>
-
-export const staffConfig = { ...branding, demoStaff: true }
-
-export const urls: AppUrls = {
-  client: 'https://via.helpbox.live',
-  staff: 'https://staff-via.helpbox.live',
+  labels: {
+    en: {
+      waitingAd: 'Explore VIA Rail',
+      generalAssistanceNote: 'VIA Rail support',
+    },
+    fr: {
+      waitingAd: 'Découvrir VIA Rail',
+      generalAssistanceNote: 'Consultez l’aide et les réponses de VIA Rail.',
+    },
+    pl: {
+      waitingAd: 'Poznaj VIA Rail',
+      generalAssistanceNote: 'Znajdź odpowiedzi i wsparcie VIA Rail.',
+    },
+    es: {
+      waitingAd: 'Descubrir VIA Rail',
+      generalAssistanceNote: 'Encuentre respuestas y ayuda de VIA Rail.',
+    },
+    de: {
+      waitingAd: 'VIA Rail entdecken',
+      generalAssistanceNote: 'Antworten und Hilfe von VIA Rail.',
+    },
+  },
 }
-
-export const site: Site = { id: 'via', roomPrefix, urls, client: clientConfig }

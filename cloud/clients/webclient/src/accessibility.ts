@@ -1,5 +1,4 @@
-import { config } from './config.ts'
-import { locale } from './labels.ts'
+import { locale } from '../../shared/src/labels.ts'
 
 const key = 'helpbox:accessibility'
 const defaults = { textSize: 'medium' as 'small' | 'medium' | 'large', contrast: false, readAloud: false, lessMotion: false }
@@ -14,12 +13,10 @@ function apply() {
   root.toggleAttribute('data-less-motion', settings.lessMotion)
 }
 
-if (config.demoClient) {
-  try {
-    settings = { ...defaults, ...JSON.parse(localStorage.getItem(key) || '{}') }
-  } catch { /* Without storage the settings last until the page closes. */ }
-  apply()
-}
+try {
+  settings = { ...defaults, ...JSON.parse(localStorage.getItem(key) || '{}') }
+} catch { /* Without storage the settings last until the page closes. */ }
+apply()
 
 export const accessibility = () => settings
 

@@ -1,4 +1,4 @@
-import { locale } from './labels.ts'
+import { locale } from '../../shared/src/labels.ts'
 
 const copy = {
   en: {

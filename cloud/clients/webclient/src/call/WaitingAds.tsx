@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { config } from '../../../shared/src/config.ts'
+import type { WaitingAd } from '../../../shared/src/schema.ts'
 import { locale, t } from '../../../shared/src/labels.ts'
 import { scheduleWaitingAdRotation } from './waiting-ads.ts'
 
-export function AdRotation({ ads, delay = config.demoClient ? 3_000 : 5_000 }: { ads: NonNullable<typeof config.waitingAds>; delay?: number }) {
+export function AdRotation({ ads, delay = 3_000 }: { ads: WaitingAd[]; delay?: number }) {
   const [activeIndex, setActiveIndex] = useState(0)
   const [paused, setPaused] = useState(false)
   const [revealed, setRevealed] = useState(false)
@@ -39,9 +39,8 @@ export function AdRotation({ ads, delay = config.demoClient ? 3_000 : 5_000 }: {
 }
 
 export function useWaitingAds() {
-  const [ads, setAds] = useState(config.demoClient ? undefined : config.waitingAds)
+  const [ads, setAds] = useState<WaitingAd[]>()
   useEffect(() => {
-    if (!config.demoClient) return
     const controller = new AbortController()
     fetch('/waiting-ads', { signal: controller.signal }).then(async r => {
       setAds(r.ok ? await r.json() : [])

@@ -1,5 +1,5 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { urls } from '../../integrations/demo/config.ts'
+import { site } from '../../integrations/demo/config.ts'
 import { emailSettings } from './emails.ts'
 
 // Publishes the account emails to Supabase. Only email subjects, templates and
@@ -37,6 +37,6 @@ console.log(`Published. The previous emails are in ${backup.pathname}`)
 
 if (!after.smtp_host) console.warn('Custom SMTP is off, so only project members receive emails.')
 const allowed = String(after.uri_allow_list || '').split(',').map(url => url.trim())
-if (!allowed.some(url => url.startsWith(urls.staff)) && !String(after.site_url).startsWith(urls.staff)) {
-  console.warn(`Add ${urls.staff}/ to the redirect URLs (Authentication, URL Configuration).`)
+if (!allowed.some(url => url.startsWith(site.urls.staff)) && !String(after.site_url).startsWith(site.urls.staff)) {
+  console.warn(`Add ${site.urls.staff}/ to the redirect URLs (Authentication, URL Configuration).`)
 }

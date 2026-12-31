@@ -2,7 +2,6 @@ export const reconnectWindowSeconds = 30
 // Tells the waiting caller that an agent pressed Answer.
 export const answeredTopic = 'helpbox-answered'
 export type CallRole = 'client' | 'agent'
-export const defaultRoomPrefix = 'helpbox-test-'
 
 const uuidPattern = '[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}'
 const uuid = new RegExp(`^${uuidPattern}$`)
@@ -35,5 +34,7 @@ export function createRoomCodec(prefix: string) {
     return '/call/' + room.slice(prefix.length).toLowerCase()
   }
 
-  return { isRoom, fromUrl, fromInput, path, create: () => prefix + crypto.randomUUID() }
+  return { prefix, isRoom, fromUrl, fromInput, path, create: () => prefix + crypto.randomUUID() }
 }
+
+export type RoomCodec = ReturnType<typeof createRoomCodec>

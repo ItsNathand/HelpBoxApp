@@ -11,9 +11,10 @@
   "ratelimits": [
     { "name": "PUBLIC_WRITES", "namespace_id": "4101", "simple": { "limit": 30, "period": 60 } }
   ],
+  // The check command generates the types of the shared server code from this file.
+  "secrets": { "required": ["LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET", "SUPABASE_SECRET_KEY"] },
   "triggers": { "crons": ["*/2 * * * *"] },
   "vars": {
-    "AGENT_URL": "https://staff.demo.helpbox.live",
     "SUPABASE_URL": "https://yhhvevnliwftpodmcdft.supabase.co"
   },
   "routes": [

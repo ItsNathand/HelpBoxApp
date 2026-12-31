@@ -1,13 +1,4 @@
-import { fileURLToPath } from 'node:url'
-import { integrationViteConfig } from '../../clients/shared/vite.ts'
-import { clientConfig, staffConfig, urls } from './config.ts'
+import { siteViteConfig } from '../../clients/shared/vite.ts'
+import { site } from './config.ts'
 
-const root = fileURLToPath(new URL('.', import.meta.url))
-
-export default integrationViteConfig({
-  root,
-  brand: 'via',
-  client: clientConfig,
-  staff: staffConfig,
-  urls,
-})
+export default siteViteConfig(site, import.meta.dirname)

@@ -11,7 +11,6 @@ test('box API redirects browsers and creates sessions in the demo worker', async
     LIVEKIT_URL: 'wss://calls.example',
     LIVEKIT_API_KEY: 'test',
     LIVEKIT_API_SECRET: 'test-secret-at-least-32-characters-long',
-    AGENT_URL: 'https://staff.demo.helpbox.live',
     ASSETS: { fetch: async (request: Request) => {
       if (new URL(request.url).pathname === '/client/') return new Response('web interface')
       throw Error('unexpected asset')

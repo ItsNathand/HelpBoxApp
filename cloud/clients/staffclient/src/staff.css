@@ -10,7 +10,6 @@
   --border: #dce3ed;
 }
 @media (max-width: 350px) { .call-action { padding: 22px; } }
-@media (prefers-reduced-motion: reduce) { .phone-shine > span { animation: none; } }
 .staff-auth-form { display: grid; gap: 18px; }
 .staff-auth-label { display: grid; gap: 8px; color: #243650; font-size: 13px; font-weight: 600; }
 .staff-auth-error { color: #bd3344; line-height: 1.45; }
@@ -56,12 +55,6 @@
 .desk-call textarea { resize:none; flex:1; border:none; border-radius:14px; padding:14px; background:var(--staff-surface); font:inherit; color:inherit; }
 .desk-call .desk-file { background:#e9efff; border-radius:12px; justify-content:space-between; padding:12px; font-size:15px; overflow-wrap:anywhere; }
 .desk-file small { white-space:nowrap; color:var(--staff-muted); }
-.desk-call .received-file svg { flex:none; color:var(--staff-accent); }
-.desk-call .received-file span { margin-right:auto; text-align:left; font-weight:600; }
-.desk-call .invite-link button { padding-inline:14px; color:var(--staff-accent); }
-.desk-call .invite-panel { margin-top:0; }
-.desk-call .invite-panel-heading button { padding-inline:12px; }
-.desk-call .invite-link input { min-width:0; }
 @media(max-width:800px) {
   .desk-grid,.desk-call { grid-template-columns:minmax(0,1fr); }
   .desk-stage { height:clamp(320px,50dvh,456px); }

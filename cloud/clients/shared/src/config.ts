@@ -1,16 +1,16 @@
-import type { AppConfig, LocalizedUrl } from './schema.ts'
+import type { AppConfig, AppUrls, LocalizedUrl } from './schema.ts'
 import { preferredLanguage, withLanguagePrefix } from './language.ts'
-import { defaultRoomPrefix } from './rooms.ts'
+import { createRoomCodec } from './rooms.ts'
 import { resolveLabels } from './translations.ts'
 
-declare const __HELPBOX_CONFIG__: Partial<AppConfig>
+declare const __HELPBOX_CONFIG__: AppConfig
+declare const __HELPBOX_URLS__: AppUrls
 
-export const config: AppConfig = {
-  brand: 'HelpBox', roomPrefix: defaultRoomPrefix,
-  ...__HELPBOX_CONFIG__,
-}
-export function localizedUrl(urls: LocalizedUrl) {
-  const locale = resolveLabels(preferredLanguage()).locale
-  const url = urls[locale] || urls.en
-  return config.demoClient && url.startsWith('/') ? withLanguagePrefix(url) : url
+export const config = __HELPBOX_CONFIG__
+export const urls = __HELPBOX_URLS__
+export const rooms = createRoomCodec(config.roomPrefix)
+
+export function localizedUrl(links: LocalizedUrl) {
+  const url = links[resolveLabels(preferredLanguage()).locale] || links.en
+  return url.startsWith('/') ? withLanguagePrefix(url) : url
 }

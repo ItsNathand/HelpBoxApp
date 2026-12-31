@@ -1,21 +1,7 @@
 {
+  "extends": "./tsconfig.frontend.json",
   "compilerOptions": {
-    "target": "es2023",
-    "lib": ["ES2023"],
-    "types": ["node", "vite/client"],
-    "skipLibCheck": true,
-
-    /* Bundler mode */
-    "module": "nodenext",
-    "allowImportingTsExtensions": true,
-    "verbatimModuleSyntax": true,
-    "moduleDetection": "force",
-    "noEmit": true,
-
-    /* Linting */
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
-    "erasableSyntaxOnly": true,
-    "noFallthroughCasesInSwitch": true
-  }
+    "types": ["node"]
+  },
+  "include": ["integrations/*/*.ts", "clients/shared/vite.ts", "backend/supabase/*.ts", "backend/.cloudflare/types"]
 }

@@ -13,7 +13,6 @@
   ],
   "triggers": { "crons": ["*/2 * * * *"] },
   "vars": {
-    "AGENT_URL": "https://staff-via.helpbox.live",
     "SUPABASE_URL": "https://yhhvevnliwftpodmcdft.supabase.co"
   },
   "routes": [
