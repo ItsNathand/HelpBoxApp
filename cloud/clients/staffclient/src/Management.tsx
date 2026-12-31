@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { locale } from '../../webclient/src/labels.ts'
+import { config } from '../../webclient/src/config.ts'
+import PredictiveStaffing from './PredictiveStaffing.tsx'
 import { tr } from './staff-text.ts'
 
 const paths = {
@@ -200,8 +202,10 @@ function ManagementList({ tab, expired }: Props) {
     } catch { return failure }
   }
   const add = staff ? tr('Add staff member') : tr('Upload ad')
-  return <section className="management">
-    <div className="manage-title"><h1>{tabs[tab]}</h1>
+  const forecast = staff && config.predictiveStaffing
+  return <section className={forecast ? 'management with-coverage' : 'management'}>
+    {forecast && <PredictiveStaffing />}
+    <div className="manage-title">{forecast ? <h2>{tr('Staff members')}</h2> : <h1>{tabs[tab]}</h1>}
       <button className="primary" onClick={() => edit({ item: { id: '', name: '' } })}>
         <Glyph name={staff ? 'Add staff' : 'Upload'} />{add}</button></div>
     {failed ? <div role="alert">{tr('Could not load this list.')}

@@ -1,6 +1,6 @@
 export const en = {
   about: 'About', terms: 'Terms and conditions', fileAdded: 'File added',
-  addFileOrPhoto: 'Add file or photo',
+  addFileOrPhoto: 'Add details',
   addDocument: 'Add document',
   takePhoto: 'Take photo',
   addPhoto: 'Add photo', videoIn: 'Video screen in', service: 'Customer service',
@@ -76,7 +76,7 @@ export const en = {
 }
 const fr: typeof en = {
   about: 'À propos', terms: 'Conditions générales', fileAdded: 'Fichier ajouté',
-  addFileOrPhoto: 'Ajouter un fichier ou une photo',
+  addFileOrPhoto: 'Ajouter des détails',
   addDocument: 'Ajouter un document',
   takePhoto: 'Prendre une photo',
   addPhoto: 'Ajouter une photo', videoIn: 'Écran vidéo dans', service: 'Service client',
@@ -152,7 +152,7 @@ const fr: typeof en = {
 }
 const pl: typeof en = {
   about: 'O nas', terms: 'Regulamin', fileAdded: 'Dodano plik',
-  addFileOrPhoto: 'Dodaj plik lub zdjęcie',
+  addFileOrPhoto: 'Dodaj szczegóły',
   addDocument: 'Dodaj dokument',
   takePhoto: 'Zrób zdjęcie',
   addPhoto: 'Dodaj zdjęcie', videoIn: 'Ekran wideo za', service: 'Obsługa klienta',
@@ -228,7 +228,7 @@ const pl: typeof en = {
 }
 const es: typeof en = {
   about: 'Acerca de', terms: 'Términos y condiciones', fileAdded: 'Archivo añadido',
-  addFileOrPhoto: 'Añadir archivo o foto',
+  addFileOrPhoto: 'Añadir detalles',
   addDocument: 'Añadir documento',
   takePhoto: 'Hacer foto',
   addPhoto: 'Añadir foto', videoIn: 'Pantalla de vídeo en', service: 'Atención al cliente',
@@ -304,7 +304,7 @@ const es: typeof en = {
 }
 const de: typeof en = {
   about: 'Über uns', terms: 'Nutzungsbedingungen', fileAdded: 'Datei hinzugefügt',
-  addFileOrPhoto: 'Datei oder Foto hinzufügen',
+  addFileOrPhoto: 'Details hinzufügen',
   addDocument: 'Dokument hinzufügen',
   takePhoto: 'Foto aufnehmen',
   addPhoto: 'Foto hinzufügen', videoIn: 'Videobildschirm in', service: 'Kundenservice',

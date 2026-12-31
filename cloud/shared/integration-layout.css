@@ -1465,6 +1465,40 @@
 .manager-dialog img { width: 100%; aspect-ratio: 328/185; object-fit: contain; border-radius: 12px; }
 .management small { display: block; font-weight: 400; }
 .manager-dialog .manage-actions button { flex: 1; }
+/* Predictive Staffing: a sample chart above the staff list. */
+.with-coverage .manage-title { min-height: 40px; margin-bottom: 16px; }
+.with-coverage .manage-title :is(h1, h2) { margin: 0; font-size: 28px; line-height: 34px; }
+.with-coverage h1 small { display: inline-block; margin-left: 8px; font-size: 14px; letter-spacing: 0; }
+.with-coverage .staff { border-radius: 18px; }
+.coverage-legend { display: flex; align-items: center; gap: 12px; color: var(--staff-muted); font-size: 14px; font-weight: 500; }
+.coverage-legend span { display: flex; gap: 4px; }
+.coverage-legend i { width: 16px; height: 16px; border-radius: 4px; }
+.coverage { margin-bottom: 32px; padding: 0 23px 15px; border: 1px solid var(--staff-line); border-radius: 18px; background: white; }
+.coverage table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 14px; }
+.coverage th { padding: 0; font-weight: 600; }
+.coverage thead th { height: 46px; padding-left: 9px; border-bottom: 1px solid var(--staff-line); }
+.coverage th:first-child { width: 119px; padding-left: 0; text-align: left; }
+.coverage abbr { display: none; }
+.coverage tbody th { color: var(--staff-muted); }
+.coverage tbody :is(th, td) { height: 31px; }
+.coverage tbody tr:first-child > * { height: 39px; padding-top: 8px; }
+.coverage td { padding: 0 0 0 9px; }
+.coverage td i { display: block; height: 22px; border-radius: 6px; }
+[data-coverage="0"] { background: #e54850; }
+[data-coverage="1"] { background: #ff9997; }
+[data-coverage="2"] { background: #e1e7ee; }
+[data-coverage="3"] { background: #52cf98; }
+[data-coverage="4"] { background: #098352; }
+@media (max-width: 800px) {
+  .coverage { padding-inline: 15px; }
+  .coverage th:first-child { width: 88px; }
+  .coverage thead span { display: none; }
+  .coverage abbr { display: inline; }
+  .coverage thead th { padding-left: 5px; }
+  .coverage td { padding-left: 5px; }
+  .coverage tbody :is(th, td) { height: 38px; line-height: 16px; }
+  .coverage tbody tr:first-child > * { height: 46px; }
+}
 @media (max-width: 620px) {
   .management { width: calc(100% - 32px); margin-block: 24px; }
   .management .staff { padding-inline: 15px; }
@@ -1622,190 +1656,37 @@
 .agent-join-button { background: var(--staff-action-bg); color: var(--staff-primary-text); }
 .controls button[data-lk-enabled='true']:hover:not(:disabled) { background: var(--staff-primary-hover); }
 
-/* Penpot "Client · Refined". Demo, SNCF and Via use it. MVP does not. */
-.app-refined { --card-shadow: var(--large-control-shadow); }
-.app-refined .demo-info { margin-top: -6px; }
-.app-refined .demo-info a { text-underline-offset: 2px; }
-.app-refined .accessibility-link {
-  order: 4;
-  display: grid;
-  place-items: center;
-  flex: 0 0 44px;
-  height: 44px;
-  margin: -6px calc(7px - var(--side)) 0 -13px;
-  color: var(--muted);
-}
-.accessibility-link svg { width: 24px; height: 24px; stroke-width: 1.5; }
-.accessibility-link:hover { color: var(--integration-control-icon); }
-.app-refined .welcome-heading .intro { font-size: 18px; font-weight: 500; letter-spacing: 0; }
+/* Penpot "Skeleton". Demo, SNCF and Via use it. MVP does not have these parts. */
 .app-refined .assistance-action { padding-inline: 32px 25px; }
 .app-refined .assistance-icon { order: 1; color: var(--integration-control-icon); }
 .app-refined .assistance-arrow { display: none; }
-.app-refined .assistance-note { font-weight: 500; }
-.app-refined .home-call-action { padding-inline-start: 24px; }
-.app-refined .welcome-home .home-call-action .call-action-title { font-size: 27px; }
-.app-refined :is(.demo-about, .demo-terms, .demo-help, .call-ended) h1 {
-  font-size: clamp(32px, 10.7vw, 42px);
-  letter-spacing: -.005em;
-}
-.app-refined .unavailable-icon { margin-left: -4px; color: var(--integration-unavailable, #0003ec); stroke-width: 2; }
-.app-refined .call-ended .intro { margin-top: 17px; font-size: 17px; color: var(--muted); }
-.app-refined :is(.demo-about, .demo-terms, .demo-help) { padding-top: 28px; }
-.app-refined :is(.demo-about, .demo-terms, .demo-help) > a { gap: 4px; }
-.app-refined :is(.demo-about, .demo-terms, .demo-help) h1 { margin: 12px 0 41px; white-space: pre-line; }
-.app-refined .accessibility-page h1 { margin-bottom: 49px; }
-.app-refined :is(.demo-about, .demo-terms) h2 { font-weight: 700; }
-.app-refined .demo-terms section:first-of-type { margin-bottom: 32px; }
-.app-refined .demo-terms section + section h2 { margin-top: 32px; }
-.app-refined .demo-terms p { font-size: 15px; line-height: 1.55; }
-
-/* Call */
-.app-refined .client-call-screen { padding-top: calc(12px + 24 * var(--space)); }
-@media (max-height: 500px) { .app-refined .client-call-screen { padding-top: 4px; } }
-.app-refined .call-media { height: calc(155px + 85 * var(--space)); }
-.app-refined :is(.waiting-ad-frame, .waiting-ad, .integration-waiting, .call-media .video-stage:not(:fullscreen)) { border-radius: 16px; }
-.app-refined .client-call-status { border-radius: 15px; }
-.app-refined .call-badge { border-radius: 15px; }
-.app-refined .call-badge.online { color: var(--integration-online, #087553); }
-.app-refined .call-badge.online::before { background: var(--integration-online-dot, #087553); }
-.app-refined .camera-panel {
-  margin: calc(14px + 36 * var(--space)) 0 12px;
-  background: var(--integration-file-bg);
-  box-shadow: none;
-}
-.app-refined .call-main:has(.upload-tiles) .camera-panel { margin-top: calc(14px + 10 * var(--space)); }
-.app-refined .camera-panel .switch-camera { padding-left: 19px; gap: 12px; box-shadow: var(--small-control-shadow); }
-@media (max-width: 375px) {
-  .app-refined .app-header { gap: 10px; }
-  .app-refined .accessibility-link { margin-left: -8px; }
-  .app-refined .camera-panel .switch-camera { padding-left: 9px; gap: 6px; }
-}
-.app-refined .camera-panel .combined-attachment { box-shadow: var(--large-control-shadow); }
-.app-refined .standalone-leave { border-radius: 15px; box-shadow: var(--small-leave-shadow); }
+.app-refined .call-live .client-call-status { border-radius: 18px; }
+.app-refined .call-live .camera-panel { border-radius: 28px; }
+.app-refined .call-ended .waiting-promo { width: 100%; margin-bottom: 26px; }
 .upload-tiles {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 13px;
-  margin: 12px 0 30px;
+  grid-template-columns: minmax(0, 158fr) minmax(0, 149fr);
+  gap: 8px 10px;
+  margin: 20px 10px 48px;
   padding: 0;
   list-style: none;
 }
 .upload-tiles li {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  height: 126px;
+  justify-content: end;
+  height: 152px;
   overflow: hidden;
-  border-radius: 14px;
+  border-radius: 15px;
   background: var(--integration-file-bg);
 }
-.upload-tiles img { width: 100%; height: 100%; object-fit: cover; }
-.upload-tiles svg { width: 66px; height: 66px; border-radius: 9px; background: white; }
-.upload-tiles b { max-width: 100%; padding-inline: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14px; line-height: 18px; }
-.app-refined .call-leave-dialog, .app-refined .upload-confirmation > div {
-  min-height: 176px;
-  padding: 37px 24px 24px;
-  border-radius: 20px;
-  text-align: center;
-}
-.app-refined .call-leave-dialog { gap: 19px; }
-.app-refined .upload-confirmation svg { margin: 0 auto 18px; }
-
-/* Call ended and recap */
-.recap { position: relative; padding: 34px 0 20px; }
-.recap-ended { min-height: 228px; padding: 41px 24px 24px; }
-.recap-ended[aria-hidden=true] { position: absolute; inset: 34px 0 auto; visibility: hidden; }
-.recap-ended .complete-icon { display: block; margin: 0 0 16px -3px; }
-.recap-ended h1 { font-size: clamp(28px, 8.65vw, 34px); line-height: 41px; letter-spacing: -.2px; }
-.recap-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border-radius: 24px;
-  padding: 24px 24px 0;
-  background: var(--integration-recap-bg, #eceffc);
-  box-shadow: var(--card-shadow);
-}
-.recap-card h1 { font-size: clamp(28px, 8.65vw, 34px); line-height: 41px; letter-spacing: -.2px; color: #000; }
-.recap-card h2 { margin: 24px 0 0; font-size: 22px; line-height: 28px; letter-spacing: -.5px; color: var(--integration-control-icon); }
-.recap-pending h2 { margin-top: 0; }
-.recap-pending div { display: grid; gap: 22px; width: min(277px, 100%); margin: 25px 0 34px; }
-.recap-pending i { height: 12px; border-radius: 6px; background: #d5ddf9; }
-.recap-pending i:first-child { background: #c7d2f9; }
-.recap-pending i:nth-child(2) { background: #ced8f9; }
-.recap-ready { min-height: 520px; }
-.recap-ready h2 { color: var(--integration-recap-subject, #0003ec); }
-.recap-ready ol { margin: 48px 0 32px; padding: 0; list-style: none; counter-reset: step; }
-.recap-ready li { position: relative; display: grid; grid-template-columns: 32px 1fr; gap: 16px; min-height: 82px; font-size: 18px; line-height: 25px; letter-spacing: -.25px; }
-.recap-ready li::before { counter-increment: step; content: counter(step) '.'; color: var(--integration-control-icon); font-size: 16px; font-weight: 700; text-align: center; }
-.recap-ready li:last-child { min-height: 25px; }
-.recap-ready li:not(:last-child)::after { content: ''; position: absolute; left: 15px; top: 37px; bottom: 11px; width: 2px; border-radius: 1px; background: #b9cbf3; }
-.recap-ready b { font-weight: 700; }
-.recap-chat {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 73px;
-  margin: auto -24px 0;
-  padding: 10px 45px 10px 42px;
-  border: 0;
-  border-top: 2px solid var(--integration-control-icon);
-  background: none;
-  color: inherit;
-  font-weight: 600;
-  text-align: left;
-}
-.recap-chat:disabled { opacity: 1; }
-.recap-chat svg { flex: none; width: 37px; height: 37px; }
-.app-refined .recap-call { min-height: 64px; margin-top: 27px; padding: 10px 17px 10px 36px; box-shadow: var(--small-primary-shadow); }
-.app-refined .recap-call .call-action-title { font-size: 18px; font-weight: 600; }
-.recap .waiting-promo { width: 100%; margin-top: 32px; }
-.recap .recap-pending ~ .waiting-promo { margin-top: 81px; }
-@media (prefers-reduced-motion: no-preference) {
-  .recap-card, .recap-ended { animation: recap-in var(--motion-page) var(--motion-ease) both; }
-  .recap-pending::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(105deg, #fff0 30%, #ffffffb3 50%, #fff0 70%);
-    animation: recap-glow 1.8s ease-in-out infinite;
-  }
-}
-/* The small card rises over "Call ended" and unfolds into the recap, one step at a time. */
-@media (prefers-reduced-motion: no-preference) {
-  .recap-unfolding { --unfold: cubic-bezier(.22, 1, .36, 1); }
-  .recap-unfolding .recap-card { animation: recap-open 1s cubic-bezier(.5, 0, .2, 1) both; }
-  .recap-unfolding .recap-ended { animation: recap-leave .4s ease-in both; }
-  .recap-unfolding .recap-card > *, .recap-unfolding .recap-ready li {
-    transform-origin: top;
-    animation: recap-unfold .65s var(--unfold) both;
-  }
-  .recap-unfolding .recap-card > h2 { animation-delay: .1s; }
-  .recap-unfolding .recap-card > ol { animation: none; }
-  .recap-unfolding .recap-ready li { animation-delay: .22s; }
-  .recap-unfolding .recap-ready li:nth-child(2) { animation-delay: .36s; }
-  .recap-unfolding .recap-ready li:nth-child(3) { animation-delay: .5s; }
-  .recap-unfolding .recap-ready li::after { transform-origin: top; animation: recap-line .45s .55s var(--unfold) both; }
-  .recap-unfolding .recap-ready li:nth-child(2)::after { animation-delay: .7s; }
-  .recap-unfolding .recap-card > .recap-chat { animation-delay: .66s; }
-  .recap-unfolding .recap-call { animation: recap-make-room 1s cubic-bezier(.5, 0, .2, 1) both, recap-appear .5s .7s var(--unfold) both; }
-}
-@keyframes recap-open {
-  from { margin-top: var(--drop); height: var(--folded); min-height: 0; }
-  to { height: var(--unfolded); min-height: 0; }
-}
-@keyframes recap-leave { from { opacity: 1; visibility: visible; } to { opacity: 0; transform: translateY(-16px); } }
-@keyframes recap-unfold { from { opacity: 0; transform: perspective(700px) rotateX(-85deg); } }
-@keyframes recap-line { from { transform: scaleY(0); } }
-@keyframes recap-make-room { from { margin-bottom: -42px; } }
-@keyframes recap-appear { from { opacity: 0; transform: translateY(-14px); } }
-@keyframes recap-in { from { opacity: 0; transform: translateY(8px); } }
-@keyframes recap-glow { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.upload-tiles li:has(img) { background: #eeeff3; }
+.upload-tiles img { flex: 1; width: 100%; min-height: 0; object-fit: cover; }
+.upload-tiles b { flex: none; padding: 9px 12px 10px 17px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14px; font-weight: 400; line-height: 19px; letter-spacing: -.4px; }
+.upload-tiles b::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-inline-end: 16px; border-radius: 50%; background: var(--integration-control-icon); vertical-align: 1px; }
 
 /* Accessibility settings */
+.app-refined .accessibility-page h1 { margin-bottom: 32px; }
 .accessibility-page section {
   position: relative;
   margin-top: 12px;
@@ -1863,7 +1744,7 @@
 }
 .accessibility-close:active { box-shadow: none; }
 
-/* Chosen on the accessibility page. The attributes only exist with the refined design. */
+/* Chosen on the accessibility page, which MVP does not have. */
 :root[data-text-size=small] :is(.app-screen, .call-leave-dialog) { zoom: .9; }
 :root[data-text-size=large] :is(.app-screen, .call-leave-dialog) { zoom: 1.15; }
 :root[data-high-contrast] {
@@ -1872,7 +1753,6 @@
   --accent: #000;
   --integration-intro: #000;
   --integration-control-icon: #000;
-  --integration-recap-subject: #000;
   --integration-control-label: #000;
   --integration-badge-color: #000;
   --integration-online: #004d33;
@@ -1880,7 +1760,7 @@
 }
 :root[data-high-contrast] .app-refined { color: #000; }
 :root[data-high-contrast] .app-refined :is(.assistance-action, .client-call-status, .camera-panel, .switch-camera, .combined-attachment,
-  .standalone-leave, .recap-card, .setting, .text-size, .upload-tiles li, article section:first-of-type, .call-leave-cancel, .help-topics) { outline: 2px solid #000; outline-offset: -2px; }
+  .standalone-leave, .setting, .text-size, .upload-tiles li, article section:first-of-type, .call-leave-cancel, .help-topics) { outline: 2px solid #000; outline-offset: -2px; }
 :root[data-high-contrast] .app-refined :is(.standalone-leave, .call-leave-cancel) { color: #8a0f26; }
 :root[data-high-contrast] .app-refined :focus-visible { outline: 4px solid #000; outline-offset: 3px; }
 :root[data-less-motion] :is(*, *::before, *::after) {
@@ -1889,4 +1769,3 @@
   animation-iteration-count: 1 !important;
   transition-duration: 0s !important;
 }
-:root[data-less-motion] .recap-pending::after { display: none; }

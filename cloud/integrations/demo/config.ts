@@ -16,16 +16,13 @@ export const clientConfig = {
   connectionChime: true,
   demoClient: true,
   refined: true,
-  sample: { waitMinutes: 2 },
   labels: {
     en: {
-      addFileOrPhoto: 'Add details',
       generalAssistanceNote: 'Demo Support Center',
       invalid: 'This invitation is invalid. Ask for a new link or start a new call.',
     },
     fr: {
       about: 'À propos', terms: 'Conditions générales', fileAdded: 'Fichier ajouté',
-      addFileOrPhoto: 'Ajouter des détails',
       addDocument: 'Ajouter un document',
       takePhoto: 'Prendre une photo',
       addPhoto: 'Ajouter une photo', videoIn: 'Écran vidéo dans', service: 'Service client',
@@ -78,13 +75,11 @@ export const clientConfig = {
       share: 'Partager le lien', copy: 'Copier', copied: 'Lien d’invitation copié.', copyError: 'Sélectionnez le lien d’invitation ci-dessus pour le copier.',
     },
     pl: {
-      addFileOrPhoto: 'Dodaj szczegóły',
       generalAssistance: 'Centrum pomocy',
       generalAssistanceNote: 'Centrum pomocy demo',
       invalid: 'Zaproszenie jest nieprawidłowe. Poproś o nowy link lub rozpocznij nową rozmowę.',
     },
     es: {
-      addFileOrPhoto: 'Añadir detalles',
       generalAssistance: 'Centro de ayuda',
       generalAssistanceNote: 'Centro de asistencia de la demo',
       callAgent: 'Llamar a un agente',
@@ -98,7 +93,6 @@ export const clientConfig = {
       terms: 'Términos y condiciones',
     },
     de: {
-      addFileOrPhoto: 'Details hinzufügen',
       generalAssistance: 'Hilfezentrum',
       generalAssistanceNote: 'Demo-Supportcenter',
       callAgent: 'Einen Berater anrufen',
@@ -114,7 +108,7 @@ export const clientConfig = {
   },
 } satisfies Partial<AppConfig>
 
-export const staffConfig = { ...branding, demoStaff: true }
+export const staffConfig = { ...branding, demoStaff: true, predictiveStaffing: true }
 
 export const urls: AppUrls = {
   client: 'https://demo.helpbox.live',

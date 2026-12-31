@@ -1,7 +1,6 @@
 import { Suspense, useEffect, useRef } from 'react'
 import type { ComponentType, LazyExoticComponent } from 'react'
 import { config } from './config.ts'
-import Icon from './Icon.tsx'
 import { readScreen, stopReading } from './accessibility.ts'
 import { refined } from './refined-copy.ts'
 import { t } from './labels.ts'
@@ -57,11 +56,11 @@ export default function App({ role, Welcome, Call, accessToken, onSignOut }: App
           <img className="helpbox-logo" src="/assets/helpbox-logo.png" alt="HelpBox" /></a>
       </div>
       {demoClient && <div className="demo-info">
-        <a href={withLanguagePrefix('/about')} onClick={controller.navigate} rel="noreferrer">{t.about}</a>
+        {config.refined
+          ? <a href={withLanguagePrefix('/accessibility')} onClick={controller.navigate} rel="noreferrer">{refined.accessibility}</a>
+          : <a href={withLanguagePrefix('/about')} onClick={controller.navigate} rel="noreferrer">{t.about}</a>}
         <a href={withLanguagePrefix('/terms')} onClick={controller.navigate} rel="noreferrer">{t.terms}</a>
       </div>}
-      {demoClient && config.refined && <a className="accessibility-link" href={withLanguagePrefix('/accessibility')}
-        aria-label={refined.accessibility} title={refined.accessibility} onClick={controller.navigate}><Icon name="Accessibility settings" /></a>}
       {role === 'agent' && onSignOut && !session && <button className="text-button" type="button" onClick={onSignOut}>
         {document.documentElement.lang === 'fr' ? 'Se déconnecter' : 'Sign out'}
       </button>}

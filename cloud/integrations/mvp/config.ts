@@ -1,11 +1,10 @@
 import type { AppUrls } from '../../clients/webclient/src/schema.ts'
 import type { Site } from '../site.ts'
-import { clientConfig as demoClient, site as demo, staffConfig } from '../demo/config.ts'
-
-export { staffConfig }
+import { clientConfig as demoClient, site as demo, staffConfig as demoStaff } from '../demo/config.ts'
 
 // MVP keeps the design it launched with. Demo's redesign does not apply here.
-export const clientConfig = { ...demoClient, refined: false, sample: undefined }
+export const clientConfig = { ...demoClient, refined: false }
+export const staffConfig = { ...demoStaff, predictiveStaffing: false }
 
 // The Demo apps on their own addresses. Both sites share one call queue.
 export const urls: AppUrls = {

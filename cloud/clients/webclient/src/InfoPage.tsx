@@ -2,7 +2,6 @@ import type { SessionController } from './use-session.ts'
 import { config } from './config.ts'
 import { locale, t } from './labels.ts'
 import Icon from './Icon.tsx'
-import { refined } from './refined-copy.ts'
 import BackLink from './BackLink.tsx'
 
 const terms = {
@@ -90,10 +89,10 @@ export default function InfoPage({ path, navigate, session }: InfoProps) {
   const [title, description, learnMore] = introduction[locale]
   return <article className={isAbout ? 'demo-about' : 'demo-terms'}>
     <BackLink controller={{ session, navigate }} />
-    <h1>{isAbout ? aboutTitle[locale] : config.refined && refined.terms || t.terms}</h1>
+    <h1>{isAbout ? aboutTitle[locale] : t.terms}</h1>
     {isAbout ? <section>
       <h2>{title}</h2>
-      <p>{config.refined ? refined.about : description}</p>
+      <p>{description}</p>
       <a className="learn-more" href="https://helpbox.live/" target="_blank" rel="noreferrer">{learnMore}<Icon name="External link" /></a>
     </section> : (config.logo ? serviceTerms : terms)[locale].map(([heading, body]) => <section key={heading}>
       <h2>{heading}</h2>

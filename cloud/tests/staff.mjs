@@ -6,6 +6,9 @@ import { dist as siteDist, roomPrefix, site, title, urls, worker } from './site.
 
 const dist = siteDist('staff/')
 const origin = urls.staff
+// MVP has no staffing chart, so its staff page keeps the tab's name as heading.
+const { refined } = site.client
+const headings = { 'Manage Staff': refined ? 'Staff members' : 'Manage Staff' }
 
 for (const mobile of [false, true]) {
   test('staff queue and dialogs on ' + (mobile ? 'mobile' : 'desktop'), async () => {
@@ -253,7 +256,7 @@ test('the staff logo returns to the queue and asks before ending a call', async 
       return Math.abs(a.x - b.x) < 1 && Math.abs(a.y - b.y) < 1 && Math.abs(a.width - b.width) < 1 && Math.abs(a.height - b.height) < 1
     })
     await page.setViewportSize({ width: 1280, height: 840 })
-    await page.getByRole('heading', { name: 'Manage Staff' }).waitFor()
+    await page.getByRole('heading', { name: headings['Manage Staff'] }).waitFor()
     await logo.click()
     await page.getByRole('heading', { name: 'Answer Calls' }).waitFor()
     if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/desk.png' })
@@ -444,7 +447,7 @@ test('refreshing keeps staff on the same page and in the same call', async () =>
     for (const name of ['Manage Ads', 'Manage Staff', 'Answer Calls']) {
       await page.getByRole('button', { name, exact: true }).click()
       await page.reload()
-      await page.getByRole('heading', { name, exact: true }).waitFor()
+      await page.getByRole('heading', { name: headings[name] ?? name, exact: true }).waitFor()
       assert.equal(await page.locator('.desk-nav [aria-current]').innerText(), name)
     }
     assert.equal(page.url(), origin + '/')
@@ -713,6 +716,7 @@ test('every desk page carries the brand of its site', async () => {
     for (const tab of ['Manage Ads', 'Manage Staff']) {
       await page.getByRole('button', { name: tab, exact: true }).click()
       await page.locator('.management li').waitFor()
+      assert.equal(await page.locator('.coverage td i').count(), refined && tab === 'Manage Staff' ? 35 : 0)
       // The title announces a waiting call on the queue only.
       assert.equal(await page.title(), title)
       await shot(tab.replace(' ', ''))
@@ -754,7 +758,7 @@ test('a waiting call rings on every desk page and in a hidden browser tab', asyn
     await page.goto(origin)
     for (const tab of ['Manage Ads', 'Manage Staff', 'Answer Calls']) {
       await page.getByRole('button', { name: tab, exact: true }).click()
-      await page.getByRole('heading', { name: tab, exact: true }).waitFor()
+      await page.getByRole('heading', { name: headings[tab] ?? tab, exact: true }).waitFor()
       for (const hidden of [false, true]) {
         await page.evaluate(value => window.hide(value), hidden)
         calls = [call]

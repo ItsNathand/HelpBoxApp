@@ -36,7 +36,7 @@ export const clientConfig = {
   },
 } satisfies Partial<AppConfig>
 
-export const staffConfig = { ...branding, demoStaff: true }
+export const staffConfig = { ...branding, demoStaff: true, predictiveStaffing: true }
 
 export const urls: AppUrls = {
   client: 'https://sncf.helpbox.live',

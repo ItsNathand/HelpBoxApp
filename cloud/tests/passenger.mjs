@@ -6,8 +6,9 @@ import { dist as siteDist, roomPrefix, site, title, urls } from './site.ts'
 
 const dist = siteDist('client/')
 const origin = urls.client
-// MVP keeps the earlier design. The others follow Penpot "Client · Refined".
-const { refined, sample } = site.client
+// MVP keeps the earlier design. The others follow Penpot "Skeleton".
+const { refined } = site.client
+const info = refined ? { link: 'Accessibility', heading: 'Accessibility', path: '/accessibility' } : { link: 'About', heading: 'About HelpBox', path: '/about' }
 const file = (page, name) => refined ? page.locator(`.upload-tiles li[title="${name}"]`) : page.getByText(name)
 
 async function leaveCall(page) {
@@ -62,8 +63,7 @@ test('invitations join directly and retry the same room after refresh', async ()
     page.once('dialog', dialog => dialog.accept())
     await page.reload()
     await leave.waitFor()
-    if (sample) await page.getByText('Estimated wait: 2 min').waitFor()
-    else assert.match(await page.getByRole('timer').innerText(), /2:0[5-9]/)
+    assert.match(await page.getByRole('timer').innerText(), /2:0[5-9]/)
     assert.deepEqual(rooms, Array(3).fill(roomPrefix + id))
     assert.equal(page.url(), origin + '/call/' + id)
   } finally {
@@ -112,14 +112,14 @@ test('leaving a call shows the completion screen until the caller returns home',
     const ad = page.locator('.waiting-promo')
     await ad.waitFor({ state: 'attached' })
     assert.equal(await ad.getAttribute('data-revealed'), 'false')
-    const panel = refined ? { demo: 'rgb(237, 241, 255)', sncf: 'rgb(230, 235, 255)', via: 'rgb(255, 242, 194)' }[site.id] : 'rgb(255, 255, 255)'
+    const panel = 'rgb(255, 255, 255)'
     assert.equal(await fill('.camera-panel'), panel)
     const surfaces = () => page.locator('.client-call-status, .camera-panel, .camera-preview, .switch-camera, .combined-attachment').evaluateAll(elements =>
       elements.map(el => [getComputedStyle(el).borderRadius, getComputedStyle(el).boxShadow]))
     const waitingSurfaces = await surfaces()
     assert.equal(waitingSurfaces.length, 5)
     assert.ok(waitingSurfaces.every(([radius]) => radius === '15px'))
-    if (!refined) assert.deepEqual(waitingSurfaces[3], waitingSurfaces[4])
+    assert.deepEqual(waitingSurfaces[3], waitingSurfaces[4])
     assert.equal(waitingSurfaces[2][1].match(/inset/g)?.length, 2)
     // Upload while signaling is still pending, before any agent can join.
     const uploads = []
@@ -152,7 +152,7 @@ test('leaving a call shows the completion screen until the caller returns home',
     await checkSize('.standalone-leave', 337, 54)
     assert.equal(await fill('.camera-panel'), panel)
     assert.deepEqual(await surfaces(), waitingSurfaces)
-    if (refined) await checkSize('.upload-tiles li', 162, 126)
+    if (refined) await checkSize('.upload-tiles li', 158, 152)
     else await checkSize('.camera-panel .upload-list > span', 158, 43)
     if (!refined) assert.equal(await fill('.upload-list > span'), 'rgb(237, 241, 255)')
     for (const selector of ['.combined-attachment', '.switch-camera', '.standalone-leave']) {
@@ -170,47 +170,38 @@ test('leaving a call shows the completion screen until the caller returns home',
     if (!refined) assert.ok(await page.locator('.standalone-leave').evaluate(el => el.getBoundingClientRect().bottom <= innerHeight))
     await pressControl(page, page.locator('.standalone-leave'))
     if (refined) await page.locator('.call-leave-cancel').dispatchEvent('click')
-    if (sample) {
-      // The sample recap follows after five seconds, and home after thirty.
-      await page.getByRole('heading', { name: 'Call ended', exact: true }).waitFor()
-      await page.clock.fastForward(4_000)
-      assert.equal(await page.locator('.recap-ready').count(), 0)
-      await page.clock.fastForward(1_000)
-      await page.getByRole('heading', { name: 'Here’s your recap' }).waitFor()
-      assert.equal(await page.locator('.recap-ready li').count(), 3)
-      // The card unfolds from its earlier height and settles at the full one.
-      assert.equal(await page.locator('.recap-card').evaluate(el => el.style.getPropertyValue('--folded')), '191px')
-      await page.waitForFunction(() => Math.abs(document.querySelector('.recap-card').getBoundingClientRect().height - 520) < 1)
-      await checkSize('.recap-call', 337, 64)
-      await page.clock.fastForward(25_000)
-      await page.getByRole('button', { name: 'Call an agent', exact: true }).waitFor()
-      return
-    }
     await page.getByRole('heading', { name: 'Call ended.', exact: true }).waitFor()
     assert.equal(page.url(), origin + '/')
     assert.equal(await page.locator('.complete-icon circle').evaluate(circle => getComputedStyle(circle).strokeDasharray), 'none')
     if (site.id === 'demo') assert.equal(await fill('.assistance-action'), 'rgb(244, 246, 251)')
     await checkSize('.assistance-action', 337, 94)
-    await checkSize('.return-home', 337, 111)
+    await checkSize(refined ? '.home-call-action' : '.return-home', 337, 111)
     assert.deepEqual(await actionDepth(), homeDepth)
-    const home = await page.locator('.return-home svg').boundingBox()
-    assert.deepEqual([home.width, home.height], [36, 36])
+    if (refined) {
+      assert.equal(await page.getByText(/recap/i).count(), 0)
+      await page.locator('.waiting-promo[data-revealed="true"]').waitFor()
+      await checkSize('.waiting-ad-frame', 337, 190)
+    } else {
+      const home = await page.locator('.return-home svg').boundingBox()
+      assert.deepEqual([home.width, home.height], [36, 36])
+    }
     const icon = await page.locator('.complete-icon').boundingBox()
     assert.deepEqual([icon.x, icon.y, icon.width, icon.height].map(Math.round), [28, 170, 48, 48])
     await page.clock.fastForward(29_000)
     await page.getByRole('heading', { name: 'Call ended.', exact: true }).waitFor()
     await page.clock.fastForward(1_000)
-    await page.getByRole('button', { name: 'Call an agent', exact: true }).waitFor()
+    await page.locator('.welcome-home .home-call-action').waitFor()
     if (site.id === 'demo') assert.equal(await fill('.assistance-action'), 'rgb(244, 246, 251)')
     assert.ok(await logo.evaluate(el => el.isConnected))
     const header = await page.locator('.app-header').elementHandle()
-    await page.getByRole('link', { name: 'About', exact: true }).click()
-    await page.getByRole('heading', { name: 'About HelpBox' }).waitFor()
-    assert.equal(page.url(), origin + '/about')
+    assert.equal(await page.locator('.app-header a').count(), 3)
+    await page.getByRole('link', { name: info.link, exact: true }).click()
+    await page.getByRole('heading', { name: info.heading }).waitFor()
+    assert.equal(page.url(), origin + info.path)
     await page.getByRole('link', { name: 'Terms and conditions' }).click()
     assert.equal(page.url(), origin + '/terms')
     assert.ok(await header.evaluate(el => el.isConnected))
-    await page.getByRole('heading', { name: refined ? 'Terms & conditions' : 'Terms and conditions' }).waitFor()
+    await page.getByRole('heading', { name: 'Terms and conditions' }).waitFor()
     await page.getByRole('link', { name: 'Return home' }).click()
     await page.getByRole('button', { name: 'Call an agent' }).waitFor()
     assert.equal(page.url(), origin + '/')
@@ -313,7 +304,7 @@ test('small screens keep every camera control in view and leave call reachable',
   }
 })
 
-test('in-call About and Terms keep the same room and uploads', async () => {
+test('in-call information pages keep the same room and uploads', async () => {
   const browser = await chromium.launch()
   try {
     const page = await browser.newPage({ locale: 'en-US', viewport: { width: 393, height: 852 } })
@@ -337,9 +328,9 @@ test('in-call About and Terms keep the same room and uploads', async () => {
     await file(page, pdf.name).waitFor()
     const roomUrl = page.url()
     const preview = await page.locator('.camera-preview').elementHandle()
-    await page.locator('.demo-info a[href="/about"]').click()
-    await page.getByRole('heading', { name: 'About HelpBox' }).waitFor()
-    assert.equal(await page.locator('.learn-more').getAttribute('href'), 'https://helpbox.live/')
+    await page.locator(`.demo-info a[href="${info.path}"]`).click()
+    await page.getByRole('heading', { name: info.heading }).waitFor()
+    if (!refined) assert.equal(await page.locator('.learn-more').getAttribute('href'), 'https://helpbox.live/')
     assert.equal(await page.locator('.camera-preview').isVisible(), false)
     await page.locator('.demo-info a[href="/terms"]').click()
     await page.locator('.demo-terms').waitFor()
@@ -357,7 +348,7 @@ test('in-call About and Terms keep the same room and uploads', async () => {
     // The logo asks before leaving the call, then goes straight home.
     const logo = page.getByRole('link', { name: 'Back to home' })
     const prompt = page.getByRole('dialog', { name: 'Leave the call?' })
-    await page.locator('.demo-info a[href="/about"]').click()
+    await page.locator(`.demo-info a[href="${info.path}"]`).click()
     await page.locator('.demo-about').waitFor()
     await logo.click()
     await prompt.getByRole('button', { name: 'Stay on call' }).click()
@@ -365,7 +356,7 @@ test('in-call About and Terms keep the same room and uploads', async () => {
     assert.equal(page.url(), roomUrl)
     await logo.click()
     await prompt.getByRole('button', { name: 'Leave call' }).click()
-    await page.getByRole('button', { name: 'Call an agent', exact: true }).waitFor()
+    await page.locator('.welcome-home .home-call-action').waitFor()
     assert.equal(await page.getByText('Call ended.').count(), 0)
     assert.equal(page.url(), origin + '/')
   } finally {
@@ -403,7 +394,7 @@ test('browser back prompts before cancelling an active call', async () => {
     await page.evaluate(() => history.back())
     await page.getByRole('heading', { name: 'Leave the call?', exact: true }).waitFor()
     await pressControl(page, cancel)
-    await page.getByRole('heading', { name: sample ? 'Call ended' : 'Call ended.', exact: true }).waitFor()
+    await page.getByRole('heading', { name: 'Call ended.', exact: true }).waitFor()
     assert.equal(page.url(), origin + '/')
   } finally {
     await browser.close()
@@ -422,14 +413,13 @@ test('a recently expired invitation shows only the remaining completion time', a
       return route.fulfill({ path: fileURLToPath(new URL(file, dist)) })
     })
     await page.goto(origin + '/call/' + crypto.randomUUID())
-    // The recap was ready long before this refresh.
-    const home = sample ? page.getByRole('button', { name: 'Call back' }) : page.getByRole('link', { name: 'Return home', exact: true })
+    const home = refined ? page.locator('.call-ended .home-call-action') : page.getByRole('link', { name: 'Return home', exact: true })
     await home.waitFor()
-    if (!sample) assert.equal(await home.getAttribute('href'), '/')
+    if (!refined) assert.equal(await home.getAttribute('href'), '/')
     await page.clock.fastForward(7000)
     assert.ok(await home.isVisible())
     await page.clock.fastForward(1000)
-    await page.getByRole('button', { name: 'Call an agent', exact: true }).waitFor()
+    await page.locator('.welcome-home .home-call-action').waitFor()
     assert.equal(page.url(), origin + '/')
   } finally {
     await browser.close()
@@ -469,10 +459,6 @@ test('the sample help center keeps the header, expands answers and can start a c
     assert.ok(await header.evaluate(el => el.isConnected))
     await page.getByRole('button', { name: 'Call an agent' }).click()
     await leaveCall(page)
-    if (sample) {
-      await page.getByRole('button', { name: 'Call back' }).waitFor({ timeout: 10_000 })
-      return
-    }
     await page.locator('.call-ended .assistance-action').click()
     await page.locator('.demo-help').waitFor()
     assert.equal(page.url(), origin + '/help')
@@ -531,8 +517,8 @@ test('accessibility settings apply, last and never leave the call', { skip: !ref
     })
     await page.goto(origin)
     const settings = page.getByRole('link', { name: 'Accessibility' })
-    await page.getByRole('link', { name: 'About', exact: true }).click()
-    await page.locator('.demo-about').waitFor()
+    await page.getByRole('link', { name: 'Terms and conditions' }).click()
+    await page.locator('.demo-terms').waitFor()
     await settings.click()
     assert.equal(page.url(), origin + '/accessibility')
     await page.getByRole('radio', { name: 'Large' }).click()
@@ -543,8 +529,8 @@ test('accessibility settings apply, last and never leave the call', { skip: !ref
     assert.match(await page.evaluate(() => window.spoken.at(-1)), /Accessibility/)
     // Close goes back to the page that opened the settings.
     await page.getByRole('button', { name: 'Close' }).click()
-    await page.getByRole('heading', { name: 'About HelpBox' }).waitFor()
-    await page.waitForFunction(() => /About HelpBox/.test(window.spoken.at(-1)))
+    await page.getByRole('heading', { name: 'Terms and conditions' }).waitFor()
+    await page.waitForFunction(() => /Terms and conditions/.test(window.spoken.at(-1)))
     await page.goto(origin)
     assert.deepEqual(await page.locator('html').evaluate(el => [el.dataset.textSize, el.hasAttribute('data-high-contrast'), el.hasAttribute('data-less-motion')]),
       ['large', true, true])

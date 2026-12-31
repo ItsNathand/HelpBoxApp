@@ -1,8 +1,7 @@
 import Icon from './Icon.tsx'
 import { useEffect, useRef } from 'react'
 import { config, localizedUrl } from './config.ts'
-import Recap from './Recap.tsx'
-import { refined } from './refined-copy.ts'
+import WaitingAds from './call/WaitingAds.tsx'
 import Phone from './Phone.tsx'
 import { locale, t } from './labels.ts'
 import { withLanguagePrefix } from './language.ts'
@@ -53,7 +52,6 @@ export default function Welcome({ controller }: { controller: SessionController 
       <div className="welcome-heading">
         <Icon name="Call unavailable" className="unavailable-icon" />
         <h1>{title}<br />{detail}</h1>
-        {config.refined && <p className="intro">{refined.newCall}</p>}
       </div>
       <div className="completion-actions">
         {assistance}
@@ -65,22 +63,25 @@ export default function Welcome({ controller }: { controller: SessionController 
     </form>
   }
   const manualJoin = mode === 'join'
-  if (message === t.ended && config.sample) return <Recap controller={controller} />
-  if (message === t.ended) return <section className="welcome call-ended">
+  if (message === t.ended) return <form className="welcome call-ended" onSubmit={submit}>
     <div className="welcome-heading" role="status">
       <Icon name="Call complete" className="complete-icon" />
       <h1>{t.callEndedTitle}</h1>
       <p className="intro">{t.callEndedNote}</p>
     </div>
+    {config.refined && <WaitingAds delay={0} />}
     {config.demoClient && <div className="completion-actions">
       {assistance}
-      <a className="return-home" href={withLanguagePrefix('/')} onClick={event => {
+      {config.refined ? <button className="call-action home-call-action" disabled={busy}>
+        <span className="home-handset" aria-hidden="true" />
+        <span className="call-action-title">{t.callAgent}</span>
+      </button> : <a className="return-home" href={withLanguagePrefix('/')} onClick={event => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
         event.preventDefault()
         returnHome()
-      }}>{t.returnHome}<Icon name="Home" /></a>
+      }}>{t.returnHome}<Icon name="Home" /></a>}
     </div>}
-  </section>
+  </form>
   return <form ref={form} className={manualJoin ? 'welcome' : 'welcome welcome-home'} onSubmit={submit}>
       <section className="welcome-heading">
         <p className="eyebrow">{mode === 'start' ? t.homeEyebrow : t.videoHelp}</p>

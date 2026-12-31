@@ -10,27 +10,27 @@ const copy = {
   en: {
     title: 'Call not found', detail: 'The call may have ended or the link may be incorrect.',
     back: 'Back to call queue', expired: 'or expired', help: 'Help center', start: 'Start new call',
-    about: 'About', terms: 'Terms and conditions', logout: 'Sign out', available: 'Available', unavailable: 'Unavailable',
+    about: 'About', accessibility: 'Accessibility', terms: 'Terms and conditions', logout: 'Sign out', available: 'Available', unavailable: 'Unavailable',
   },
   fr: {
     title: 'Appel introuvable', detail: 'L’appel est peut-être terminé ou le lien est peut-être incorrect.',
     back: 'Retour à la file d’attente', expired: 'ou expiré', help: 'Centre d’aide', start: 'Démarrer un nouvel appel',
-    about: 'À propos', terms: 'Conditions générales', logout: 'Déconnexion', available: 'Disponible', unavailable: 'Indisponible',
+    about: 'À propos', accessibility: 'Accessibilité', terms: 'Conditions générales', logout: 'Déconnexion', available: 'Disponible', unavailable: 'Indisponible',
   },
   es: {
     title: 'Llamada no encontrada', detail: 'La llamada puede haber terminado o el enlace puede ser incorrecto.',
     back: 'Volver a la cola de llamadas', expired: 'o caducada', help: 'Centro de ayuda', start: 'Iniciar una llamada nueva',
-    about: 'Acerca de', terms: 'Términos y condiciones', logout: 'Cerrar sesión', available: 'Disponible', unavailable: 'No disponible',
+    about: 'Acerca de', accessibility: 'Accesibilidad', terms: 'Términos y condiciones', logout: 'Cerrar sesión', available: 'Disponible', unavailable: 'No disponible',
   },
   de: {
     title: 'Anruf nicht gefunden', detail: 'Der Anruf ist vielleicht beendet oder der Link ist falsch.',
     back: 'Zurück zur Anrufwarteschlange', expired: 'oder abgelaufen', help: 'Hilfezentrum', start: 'Neuen Anruf starten',
-    about: 'Über uns', terms: 'Nutzungsbedingungen', logout: 'Abmelden', available: 'Verfügbar', unavailable: 'Abwesend',
+    about: 'Über uns', accessibility: 'Barrierefreiheit', terms: 'Nutzungsbedingungen', logout: 'Abmelden', available: 'Verfügbar', unavailable: 'Abwesend',
   },
   pl: {
     title: 'Nie znaleziono połączenia', detail: 'Połączenie mogło się zakończyć lub link jest nieprawidłowy.',
     back: 'Wróć do kolejki połączeń', expired: 'lub wygasło', help: 'Centrum pomocy', start: 'Rozpocznij nowe połączenie',
-    about: 'O nas', terms: 'Regulamin', logout: 'Wyloguj się', available: 'Dostępny', unavailable: 'Niedostępny',
+    about: 'O nas', accessibility: 'Dostępność', terms: 'Regulamin', logout: 'Wyloguj się', available: 'Dostępny', unavailable: 'Niedostępny',
   },
 } as const
 
@@ -44,7 +44,8 @@ export function callNotFound(site: Site, request: Request, audience: 'staff' | '
   const helpPath = client.assistanceUrl[lang as keyof typeof client.assistanceUrl] ?? client.assistanceUrl.en
   const helpUrl = pathLanguage && helpPath.startsWith('/') ? withLanguagePrefix(helpPath, pathLanguage) : helpPath
   const homeUrl = pathLanguage ? withLanguagePrefix('/', pathLanguage) : '/'
-  const aboutUrl = pathLanguage ? withLanguagePrefix('/about', pathLanguage) : '/about'
+  const infoPath = client.refined ? '/accessibility' : '/about'
+  const infoUrl = pathLanguage ? withLanguagePrefix(infoPath, pathLanguage) : infoPath
   const termsUrl = pathLanguage ? withLanguagePrefix('/terms', pathLanguage) : '/terms'
   const helpNote = client.labels?.[lang]?.generalAssistanceNote ?? client.labels?.en?.generalAssistanceNote ?? ''
 
@@ -64,7 +65,7 @@ export function callNotFound(site: Site, request: Request, audience: 'staff' | '
       <span class="desk-name" hidden></span>
       <button class="desk-switch" type="button" role="switch" aria-checked="true" hidden><span>${text.available}</span><i></i></button>
       <button class="desk-logout" type="button" title="${text.logout}" aria-label="${text.logout}">${icon('Log out', 24)}</button></div>` : `<div class="demo-info">
-      <a href="${aboutUrl}">${text.about}</a>
+      <a href="${infoUrl}">${client.refined ? text.accessibility : text.about}</a>
       <a href="${termsUrl}">${text.terms}</a>
     </div>`}
   </header>
