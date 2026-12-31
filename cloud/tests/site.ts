@@ -1,4 +1,4 @@
-import type { Site } from '../integrations/site.ts'
+import type { Site } from '../backend/src/sites/site.ts'
 
 // Every site shares these tests. SITE picks one: see every-site.mjs.
 export const sites = ['demo', 'sncf', 'via']
@@ -6,7 +6,7 @@ const id = process.env.SITE || 'demo'
 if (!sites.includes(id)) throw new Error('Unknown site ' + id)
 
 export const site: Site = (await import(`../integrations/${id}/config.ts`)).site
-export const worker: ReturnType<typeof import('../integrations/site-worker.ts').createSiteWorker>
+export const worker: ReturnType<typeof import('../backend/src/sites/site-worker.ts').createSiteWorker>
   = (await import(`../integrations/${id}/worker.ts`)).default
 export const { urls, roomPrefix } = site
 export const title = (site.client.logo?.alt ?? site.client.brand) + ' | HelpBox'

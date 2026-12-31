@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { config } from '../config.ts'
-import { locale, t } from '../labels.ts'
+import { config } from '../../../shared/src/config.ts'
+import { locale, t } from '../../../shared/src/labels.ts'
 import { scheduleWaitingAdRotation } from './waiting-ads.ts'
 
 export function AdRotation({ ads, delay = config.demoClient ? 3_000 : 5_000 }: { ads: NonNullable<typeof config.waitingAds>; delay?: number }) {

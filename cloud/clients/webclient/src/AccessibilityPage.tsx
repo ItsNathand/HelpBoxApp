@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import Icon from './Icon.tsx'
-import type { IconName } from './Icon.tsx'
-import { accessibility, readScreen, saveAccessibility, stopReading } from './accessibility.ts'
-import type { AccessibilitySettings } from './accessibility.ts'
-import { t } from './labels.ts'
-import { refined } from './refined-copy.ts'
+import Icon from '../../shared/src/Icon.tsx'
+import type { IconName } from '../../shared/src/Icon.tsx'
+import { accessibility, readScreen, saveAccessibility, stopReading } from '../../shared/src/accessibility.ts'
+import type { AccessibilitySettings } from '../../shared/src/accessibility.ts'
+import { t } from '../../shared/src/labels.ts'
+import { refined } from '../../shared/src/refined-copy.ts'
 import BackLink from './BackLink.tsx'
-import type { SessionController } from './use-session.ts'
+import type { SessionController } from '../../shared/src/use-session.ts'
 
 const sizes = ['small', 'medium', 'large'] as const
 

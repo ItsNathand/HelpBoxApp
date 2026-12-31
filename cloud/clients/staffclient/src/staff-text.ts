@@ -1,4 +1,4 @@
-import { locale } from '../../webclient/src/labels.ts'
+import { locale } from '../../shared/src/labels.ts'
 
 // The staff desk in every supported language: French, German, Spanish, Polish.
 // The English text is the key, so a missing translation does not compile.

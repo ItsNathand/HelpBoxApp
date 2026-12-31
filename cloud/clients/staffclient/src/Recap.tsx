@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRoomContext } from '@livekit/components-react'
 import { RoomEvent } from 'livekit-client'
-import { readRecap, recapLimit, recapTopic, saveRecap } from '../../webclient/src/recap.ts'
+import { readRecap, recapLimit, recapTopic, saveRecap } from '../../shared/src/recap.ts'
 import { tr } from './staff-text.ts'
 
 export default function Recap({ room, connected }: { room: string; connected: boolean }) {

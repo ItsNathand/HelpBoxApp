@@ -154,7 +154,7 @@ for (const mobile of [false, true]) {
 }
 
 test('two sessions of the same agent share status and sign-out', async () => {
-  const { callNotFound } = await import('../integrations/staff-not-found.ts')
+  const { callNotFound } = await import('../backend/src/sites/staff-not-found.ts')
   const room = roomPrefix + crypto.randomUUID()
   const browser = await chromium.launch()
   let away = '0'

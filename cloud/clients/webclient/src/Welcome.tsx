@@ -1,13 +1,13 @@
-import Icon from './Icon.tsx'
+import Icon from '../../shared/src/Icon.tsx'
 import { useEffect, useRef } from 'react'
-import { config, localizedUrl } from './config.ts'
+import { config, localizedUrl } from '../../shared/src/config.ts'
 import WaitingAds from './call/WaitingAds.tsx'
-import Phone from './Phone.tsx'
-import { locale, t } from './labels.ts'
-import { recapSteps } from './recap.ts'
-import { refined } from './refined-copy.ts'
-import { withLanguagePrefix } from './language.ts'
-import type { SessionController } from './use-session.ts'
+import Phone from '../../shared/src/Phone.tsx'
+import { locale, t } from '../../shared/src/labels.ts'
+import { recapSteps } from '../../shared/src/recap.ts'
+import { refined } from '../../shared/src/refined-copy.ts'
+import { withLanguagePrefix } from '../../shared/src/language.ts'
+import type { SessionController } from '../../shared/src/use-session.ts'
 
 const missingLabels = {
   en: ['Call not found', 'or expired', 'Start new call'],

@@ -1,6 +1,6 @@
-import type { SessionController } from './use-session.ts'
-import { config } from './config.ts'
-import { locale, t } from './labels.ts'
+import type { SessionController } from '../../shared/src/use-session.ts'
+import { config } from '../../shared/src/config.ts'
+import { locale, t } from '../../shared/src/labels.ts'
 import BackLink from './BackLink.tsx'
 
 const terms = {

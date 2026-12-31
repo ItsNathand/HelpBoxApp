@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { t } from '../../webclient/src/labels.ts'
-import { requestPasswordReset } from '../../webclient/src/supabase-auth.ts'
+import { t } from '../../shared/src/labels.ts'
+import { requestPasswordReset } from '../../shared/src/supabase-auth.ts'
 import { resetText } from './reset-text.ts'
 
 export default function ForgotPassword({ address = '', onBack }: { address?: string; onBack: () => void }) {

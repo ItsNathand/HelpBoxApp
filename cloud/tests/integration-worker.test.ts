@@ -1,7 +1,7 @@
 import { RoomServiceClient } from 'livekit-server-sdk'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createIntegrationWorker } from '../integrations/worker.ts'
+import { createIntegrationWorker } from '../backend/src/sites/worker.ts'
 import { roomPrefix, site, urls, worker } from './site.ts'
 
 test('one integration worker serves client and staff apps on their configured hosts', async () => {

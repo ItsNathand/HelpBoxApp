@@ -1,5 +1,5 @@
-import { iconPaths } from './shared/icon-paths.ts'
-import { languageFromPath, pickLanguage, withLanguagePrefix } from '../clients/webclient/src/language.ts'
+import { iconPaths } from '../../../clients/shared/src/icon-paths.ts'
+import { languageFromPath, pickLanguage, withLanguagePrefix } from '../../../clients/shared/src/language.ts'
 import type { Site } from './site.ts'
 
 function icon(name: keyof typeof iconPaths, size: number) {
@@ -46,7 +46,7 @@ export function callNotFound(site: Site, request: Request, audience: 'staff' | '
   const homeUrl = pathLanguage ? withLanguagePrefix('/', pathLanguage) : '/'
   const accessibilityUrl = pathLanguage ? withLanguagePrefix('/accessibility', pathLanguage) : '/accessibility'
   const termsUrl = pathLanguage ? withLanguagePrefix('/terms', pathLanguage) : '/terms'
-  const helpNote = client.labels?.[lang]?.generalAssistanceNote ?? client.labels?.en?.generalAssistanceNote ?? ''
+  const helpNote = client.labels?.[lang as keyof typeof copy]?.generalAssistanceNote ?? client.labels?.en?.generalAssistanceNote ?? ''
 
   return new Response(request.method === 'HEAD' ? null : `<!doctype html>
 <html lang="${lang}">

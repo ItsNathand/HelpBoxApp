@@ -1,8 +1,8 @@
-import Icon from '../Icon.tsx'
-import { acceptedFiles, download, type useCallFiles } from './use-call-files.ts'
+import Icon from '../../../shared/src/Icon.tsx'
+import { acceptedFiles, download, type useCallFiles } from '../../../shared/src/call/use-call-files.ts'
 import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
-import { t } from '../labels.ts'
+import { t } from '../../../shared/src/labels.ts'
 
 const documentIcon = <Icon name="Add document" />
 const photoIcon = <Icon name="Take photo" />

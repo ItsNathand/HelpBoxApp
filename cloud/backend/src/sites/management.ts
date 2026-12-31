@@ -1,5 +1,5 @@
-import { languages, maxDevices, verifySupabaseAccessToken } from '../backend/src/supabase.ts'
-import type { AppConfig } from '../clients/webclient/src/schema.ts'
+import { languages, maxDevices, verifySupabaseAccessToken } from '../supabase.ts'
+import type { AppConfig } from '../../../clients/shared/src/schema.ts'
 import type { Site } from './site.ts'
 import { matchesType } from './file-signature.ts'
 

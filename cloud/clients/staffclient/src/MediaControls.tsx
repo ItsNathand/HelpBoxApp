@@ -1,7 +1,7 @@
 import { StartAudio, TrackToggle } from '@livekit/components-react'
 import { Track } from 'livekit-client'
-import { t } from '../labels.ts'
-import type { CallController } from './use-call.ts'
+import { t } from '../../shared/src/labels.ts'
+import type { CallController } from '../../shared/src/call/use-call.ts'
 
 export default function MediaControls({ call, leave, camera = true, standaloneLeave = false, screenShare = false, canSwitchCamera = false }: {
   call: CallController

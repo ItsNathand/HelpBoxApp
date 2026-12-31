@@ -21,7 +21,7 @@
     "test:embedded": "cargo test --locked --manifest-path ../embedded/Cargo.toml",
     "test:all": "npm run test:cloud && npm run test:embedded",
     "emails:push": "node backend/supabase/push-emails.ts",
-    "lint": "oxlint clients/webclient clients/staffclient clients/boxclient backend/src backend/supabase integrations tests"
+    "lint": "oxlint clients/shared clients/webclient clients/staffclient clients/boxclient backend/src backend/supabase integrations tests"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

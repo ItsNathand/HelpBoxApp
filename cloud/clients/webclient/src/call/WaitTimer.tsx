@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { t } from '../labels.ts'
+import { t } from '../../../shared/src/labels.ts'
 
 export default function WaitTimer({ started, duration, live }: { started: number; duration: number; live: boolean }) {
   const [now, setNow] = useState(Date.now)

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { deleteExpiredDocuments } from '../integrations/documents.ts'
+import { deleteExpiredDocuments } from '../backend/src/sites/documents.ts'
 
 const env = { SUPABASE_URL: 'https://storage.invalid', SUPABASE_SECRET_KEY: 'test' } as Env
 

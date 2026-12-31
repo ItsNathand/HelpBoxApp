@@ -1,13 +1,13 @@
 import { management } from './management.ts'
-import { endCall, reconcileCalls } from '../backend/src/call-history.ts'
+import { endCall, reconcileCalls } from '../call-history.ts'
 import { TokenVerifier } from 'livekit-server-sdk'
 import { callNotFound } from './staff-not-found.ts'
-import { callStatus, roomService } from '../backend/src/queue.ts'
+import { callStatus, roomService } from '../queue.ts'
 import { deleteExpiredDocuments, documents } from './documents.ts'
 import { boxApi } from './box.ts'
 import { createIntegrationWorker } from './worker.ts'
-import { languageFromPath, pickLanguage, stripLanguagePrefix } from '../clients/webclient/src/language.ts'
-import { createRoomCodec } from '../clients/webclient/src/rooms.ts'
+import { languageFromPath, pickLanguage, stripLanguagePrefix } from '../../../clients/shared/src/language.ts'
+import { createRoomCodec } from '../../../clients/shared/src/rooms.ts'
 import type { Site } from './site.ts'
 
 // Demo, SNCF and Via run this same worker. Only their settings differ.

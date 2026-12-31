@@ -1,4 +1,4 @@
-import { locale } from '../../webclient/src/labels.ts'
+import { locale } from '../../shared/src/labels.ts'
 
 const en = {
   link: 'Forgot password?', title: 'Reset your password', send: 'Email me a link', sending: 'Sending…',

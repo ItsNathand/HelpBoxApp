@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { locale } from '../../webclient/src/labels.ts'
+import { locale } from '../../shared/src/labels.ts'
 import PredictiveStaffing from './PredictiveStaffing.tsx'
 import { tr } from './staff-text.ts'
 

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { matchesType } from '../integrations/file-signature.ts'
+import { matchesType } from '../backend/src/sites/file-signature.ts'
 import { checkSupabaseConnection, verifySupabaseAccessToken } from '../backend/src/supabase.ts'
 import { site, urls, worker } from './site.ts'
 

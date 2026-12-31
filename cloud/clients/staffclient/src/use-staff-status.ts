@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { timeoutSignal } from '../../webclient/src/abort-signal.ts'
+import { timeoutSignal } from '../../shared/src/abort-signal.ts'
 
 const visibleMs = 2000
 // A hidden tab can still be ringing, so it keeps following the shared status.

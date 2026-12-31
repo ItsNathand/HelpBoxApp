@@ -1,4 +1,4 @@
-import type { AppConfig, AppUrls } from '../clients/webclient/src/schema.ts'
+import type { AppConfig, AppUrls } from '../../../clients/shared/src/schema.ts'
 
 export interface Site {
   id: 'demo' | 'sncf' | 'via'

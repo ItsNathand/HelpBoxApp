@@ -1,8 +1,8 @@
-import Icon from './Icon.tsx'
+import Icon from '../../shared/src/Icon.tsx'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { config } from './config.ts'
-import { t } from './labels.ts'
+import { config } from '../../shared/src/config.ts'
+import { t } from '../../shared/src/labels.ts'
 
 export function Brand() {
   return <span className="brand-lockup staff-entry-brand">

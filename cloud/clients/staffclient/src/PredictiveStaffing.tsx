@@ -1,4 +1,4 @@
-import { locale } from '../../webclient/src/labels.ts'
+import { locale } from '../../shared/src/labels.ts'
 import { tr } from './staff-text.ts'
 
 // Placeholder from Penpot. These numbers are made up: agents planned out of four, Monday to Sunday.

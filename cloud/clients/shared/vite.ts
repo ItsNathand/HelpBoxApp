@@ -26,7 +26,7 @@ function integrationAssets(brand: Brand | undefined, role: 'client' | 'staff', t
       else if (!entry.name.endsWith('.css') || entry.name === 'integration-layout.css') files.set(url, file)
     }
   }
-  addAssets(resolve(repository, 'clients/shared'))
+  if (role === 'staff') addAssets(resolve(repository, 'clients/staffclient/assets'))
   addAssets(resolve(integrations, 'shared'))
   if (brand) addAssets(resolve(integrations, brand, 'assets'))
 

@@ -2,16 +2,17 @@
 
 Simple layout:
 
-- `cloud/clients/webclient/`: core customer app, reusable frontend logic, Vite helper, and Worker proxy.
-- `cloud/clients/staffclient/`: staff screens using the reusable client modules.
+- `cloud/clients/webclient/`: passenger screens and the core Worker proxy.
+- `cloud/clients/staffclient/`: staff screens, with the ringtone in `assets/`.
+- `cloud/clients/shared/`: code and base styles both apps use (calls, session, languages, icons), and the Vite helper.
 - `cloud/clients/boxclient/`: physical box API client.
-- `cloud/backend/`: token API implementation, deployment configuration, and Supabase migrations and emails.
+- `cloud/backend/`: token API implementation, the server code every site runs (`src/sites/`), deployment configuration, and Supabase migrations and emails.
 - `embedded/`: Rust kiosk client for creating a call through the box API.
 - `cloud/integrations/sncf/`, `cloud/integrations/via/`, and `cloud/integrations/demo/`: brand configuration for the shared apps, which have the same features on every site.
 - `cloud/integrations/beta/`: Demo at `beta.helpbox.live`, for trying out features. It shares Demo's calls and staff.
 - `cloud/tests/`: API, room, translation, proxy, and browser checks.
 
-Common frontend modules live in `cloud/clients/webclient/src/`; room and session utilities there are also reused by the backend. Shared images, fonts, styles, and icon paths live in `cloud/integrations/shared/`. Each brand keeps its themes and public files under `cloud/integrations/<brand>/assets/`. Files only the client apps use, such as the staff ringtone, live in `cloud/clients/shared/`. Vite serves common and selected brand assets at `/assets/`.
+Common frontend modules live in `cloud/clients/shared/src/`; the room and language utilities there are also used by the backend. A module only one app uses belongs in that app's folder. Shared images, fonts, and the design every site uses live in `cloud/integrations/shared/`. Each brand keeps its themes and public files under `cloud/integrations/<brand>/assets/`. Vite serves common and selected brand assets at `/assets/`.
 
 The GTK stylesheet lives in `embedded/shared/kiosk.css`. The kiosk embeds its waiting ads from `embedded/shared/ads/`.
 
@@ -40,4 +41,4 @@ Run the fullscreen native Rust kiosk with `cargo run --release --locked --manife
 
 Run the command-line client with `cargo run --release --manifest-path embedded/Cargo.toml`. It prints the call response as JSON; the short-lived token is on stdout, so keep it in memory and out of logs.
 
-Deploy an integration from the repository root with `npm --prefix cloud run deploy --workspace <integration>-integration`. Set `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` as Worker secrets for each integration Worker. Frontend source remains shared in `cloud/clients/webclient/` and `cloud/clients/staffclient/`; integration build outputs live under `cloud/integrations/<integration>/dist/`.
+Deploy an integration from the repository root with `npm --prefix cloud run deploy --workspace <integration>-integration`. Set `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` as Worker secrets for each integration Worker. Frontend source remains shared in `cloud/clients/`; integration build outputs live under `cloud/integrations/<integration>/dist/`.

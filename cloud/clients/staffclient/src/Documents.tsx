@@ -1,7 +1,7 @@
 import StaffDialog from './StaffDialog.tsx'
 import { useEffect, useRef, useState } from 'react'
 import type { PDFDocumentProxy, PDFDocumentLoadingTask, RenderTask } from 'pdfjs-dist'
-import { acceptedFiles, download, sendLabel, type useCallFiles } from '../../webclient/src/call/use-call-files.ts'
+import { acceptedFiles, download, sendLabel, type useCallFiles } from '../../shared/src/call/use-call-files.ts'
 import { tr } from './staff-text.ts'
 
 const formats = 'PDF, PNG, JPEG, WebP · ' + tr('10 MB max')

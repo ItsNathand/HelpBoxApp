@@ -1,6 +1,6 @@
-import Icon from './Icon.tsx'
+import Icon from '../../shared/src/Icon.tsx'
 import type { ReactNode } from 'react'
-import { locale, t } from './labels.ts'
+import { locale, t } from '../../shared/src/labels.ts'
 
 export default function StaffLogin({ children, onBack }: {
   children: ReactNode

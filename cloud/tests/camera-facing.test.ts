@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { cameraFacing, cameraOptions, canChangeFacing, oppositeFacing } from '../clients/webclient/src/call/camera-facing.ts'
+import { cameraFacing, cameraOptions, canChangeFacing, oppositeFacing } from '../clients/shared/src/call/camera-facing.ts'
 
 function cameras(...labels: string[]) {
   return cameraOptions(labels.map((label, index) => ({ kind: 'videoinput', deviceId: String(index), label })))

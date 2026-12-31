@@ -1,4 +1,4 @@
-import { reconnectWindowSeconds } from '../../clients/webclient/src/rooms.ts'
+import { reconnectWindowSeconds } from '../../clients/shared/src/rooms.ts'
 import { RoomServiceClient } from 'livekit-server-sdk'
 
 export function roomService(env: Env) {

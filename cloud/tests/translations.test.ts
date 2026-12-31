@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { pickLanguage } from '../clients/webclient/src/language.ts'
-import { resolveLabels, translations } from '../clients/webclient/src/translations.ts'
+import { pickLanguage } from '../clients/shared/src/language.ts'
+import { resolveLabels, translations } from '../clients/shared/src/translations.ts'
 
 test('supported regional locales resolve consistently and unknown locales fall back to English', () => {
   for (const [language, locale] of [['fr-CA', 'fr'], ['FR-fr', 'fr'], ['pl-PL', 'pl'], ['en-US', 'en'], ['de-DE', 'de'], ['es-MX', 'es']]) {

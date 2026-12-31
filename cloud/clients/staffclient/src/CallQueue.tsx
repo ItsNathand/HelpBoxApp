@@ -1,4 +1,4 @@
-import Icon from '../../webclient/src/Icon.tsx'
+import Icon from '../../shared/src/Icon.tsx'
 import { callTitle } from './call-title.ts'
 import { armPendingRing, pendingRingBlocked, subscribePendingRing } from './pending-ring.ts'
 import { useEffect, useState } from 'react'

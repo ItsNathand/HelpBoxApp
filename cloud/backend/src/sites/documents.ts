@@ -1,4 +1,4 @@
-import { callStatus, roomService } from '../backend/src/queue.ts'
+import { callStatus, roomService } from '../queue.ts'
 import type { Site } from './site.ts'
 import { matchesType } from './file-signature.ts'
 

@@ -1,5 +1,5 @@
-import type { AppConfig, AppUrls } from '../../clients/webclient/src/schema.ts'
-import type { Site } from '../site.ts'
+import type { AppConfig, AppUrls } from '../../clients/shared/src/schema.ts'
+import type { Site } from '../../backend/src/sites/site.ts'
 import labels from './labels.ts'
 
 export const roomPrefix = 'helpbox-via-'

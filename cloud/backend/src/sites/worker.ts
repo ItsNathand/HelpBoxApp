@@ -1,5 +1,5 @@
-import { createTokenApp, type StaffPolicy } from '../backend/src/app.ts'
-import { createRoomCodec } from '../clients/webclient/src/rooms.ts'
+import { createTokenApp, type StaffPolicy } from '../app.ts'
+import { createRoomCodec } from '../../../clients/shared/src/rooms.ts'
 
 interface WorkerBindings extends Env {
   ASSETS: { fetch(request: Request): Promise<Response> }

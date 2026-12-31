@@ -1,5 +1,5 @@
-import type { AppUrls } from '../../clients/webclient/src/schema.ts'
-import type { Site } from '../site.ts'
+import type { AppUrls } from '../../clients/shared/src/schema.ts'
+import type { Site } from '../../backend/src/sites/site.ts'
 import { clientConfig as demoClient, site as demo, staffConfig as demoStaff } from '../demo/config.ts'
 
 // Demo with the features being tried out. Both sites share one call queue.

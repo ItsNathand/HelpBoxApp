@@ -1,7 +1,7 @@
-import Icon from './Icon.tsx'
-import { locale, t } from './labels.ts'
-import { withLanguagePrefix } from './language.ts'
-import type { SessionController } from './use-session.ts'
+import Icon from '../../shared/src/Icon.tsx'
+import { locale, t } from '../../shared/src/labels.ts'
+import { withLanguagePrefix } from '../../shared/src/language.ts'
+import type { SessionController } from '../../shared/src/use-session.ts'
 
 const line = {
   en: 'HelpBox Airport Line',

@@ -1,6 +1,6 @@
 import { lazy } from 'react'
-import SharedApp from './AppShell.tsx'
-import type { SessionController } from './use-session.ts'
+import SharedApp from '../../shared/src/AppShell.tsx'
+import type { SessionController } from '../../shared/src/use-session.ts'
 import HelpCenter from './HelpCenter.tsx'
 import AccessibilityPage from './AccessibilityPage.tsx'
 import InfoPage from './InfoPage.tsx'

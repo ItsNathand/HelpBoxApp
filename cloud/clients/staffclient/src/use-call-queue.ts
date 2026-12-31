@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { anySignal, timeoutSignal } from '../../webclient/src/abort-signal.ts'
+import { anySignal, timeoutSignal } from '../../shared/src/abort-signal.ts'
 import { startPendingRing, stopPendingRing } from './pending-ring.ts'
 import { tr } from './staff-text.ts'
 

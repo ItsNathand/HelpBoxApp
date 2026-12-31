@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { clearRecap, readRecap, recapLimit, recapSteps, saveRecap } from '../clients/webclient/src/recap.ts'
+import { clearRecap, readRecap, recapLimit, recapSteps, saveRecap } from '../clients/shared/src/recap.ts'
 
 test('a recap belongs to one call and has one step per line', () => {
   saveRecap('a', 'Go to hall D\n\n  Turn left \n')

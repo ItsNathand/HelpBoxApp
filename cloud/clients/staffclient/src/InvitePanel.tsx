@@ -1,5 +1,5 @@
-import { t } from '../labels.ts'
-import type { CallController } from './use-call.ts'
+import { t } from '../../shared/src/labels.ts'
+import type { CallController } from '../../shared/src/call/use-call.ts'
 
 export default function InvitePanel({ call }: { call: CallController }) {
   return <section className="invite-panel" aria-label={call.inviteTitle}>
