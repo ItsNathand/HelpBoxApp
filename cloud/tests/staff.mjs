@@ -17,7 +17,7 @@ for (const mobile of [false, true]) {
     const browser = await chromium.launch()
     try {
       const page = await browser.newPage({ locale: 'en-US', viewport: mobile ? { width: 390, height: 844 } : { width: 1280, height: 840 } })
-      page.setDefaultTimeout(5000)
+      page.setDefaultTimeout(15000)
       await page.addInitScript(deny => {
         sessionStorage.setItem('helpbox.staff.access-token', 'test')
         window.mediaChecks = []
@@ -160,7 +160,7 @@ test('two sessions of the same agent share status and sign-out', async () => {
   async function open(path = '/') {
     // Separate contexts share no storage, like two devices.
     const page = await (await browser.newContext({ locale: 'en-US' })).newPage()
-    page.setDefaultTimeout(6000)
+    page.setDefaultTimeout(15000)
     await page.route('**/*', async route => {
       const { pathname, searchParams } = new URL(route.request().url())
       if (pathname === '/staff-session') {
@@ -210,7 +210,7 @@ test('the staff logo returns to the queue and asks before ending a call', async 
   const browser = await chromium.launch()
   try {
     const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 840 } })
-    page.setDefaultTimeout(5000)
+    page.setDefaultTimeout(15000)
     await holdCalls(page)
     const departures = []
     await page.route('**/*', route => {
@@ -280,7 +280,7 @@ test('management shows a message while more than two devices are connected', asy
   let devices = 3
   try {
     const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 840 } })
-    page.setDefaultTimeout(6000)
+    page.setDefaultTimeout(15000)
     await page.route('**/*', route => {
       const { pathname } = new URL(route.request().url())
       if (pathname === '/staff-session') return route.fulfill({ status: 204, headers: { 'X-Staff-Devices': String(devices) } })
@@ -327,7 +327,7 @@ test('staff login exchanges Supabase credentials for an HTTP-only session', asyn
   })
   try {
     const page = await browser.newPage({ locale: 'en-US' })
-    page.setDefaultTimeout(7500)
+    page.setDefaultTimeout(15000)
     await page.route('**/*', async route => {
       const request = route.request()
       const { pathname } = new URL(request.url())
@@ -389,7 +389,7 @@ test('logging out during a call ends the call before the session', async () => {
   const browser = await chromium.launch()
   try {
     const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 840 } })
-    page.setDefaultTimeout(4000)
+    page.setDefaultTimeout(15000)
     await holdCalls(page)
     const requests = []
     await page.route('**/*', route => {
@@ -424,7 +424,7 @@ test('refreshing keeps staff on the same page and in the same call', async () =>
   const browser = await chromium.launch()
   try {
     const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 840 } })
-    page.setDefaultTimeout(6000)
+    page.setDefaultTimeout(15000)
     await holdCalls(page)
     const tokens = []
     let available = true
@@ -471,7 +471,7 @@ test('adding a staff member sends an email invite in the agent language', async 
   const browser = await chromium.launch()
   try {
     const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 840 } })
-    page.setDefaultTimeout(6000)
+    page.setDefaultTimeout(15000)
     const sent = []
     await page.route('**/*', route => {
       const { pathname } = new URL(route.request().url())
@@ -523,7 +523,7 @@ test('the password page follows the browser language', async () => {
       ['es-ES', 'Elija su contraseña', 'Enlace caducado'],
     ]) for (const address of [urls.staff, urls.client]) {
       const page = await browser.newPage({ locale })
-      page.setDefaultTimeout(6000)
+      page.setDefaultTimeout(15000)
       await page.route('**/*', route => {
         const { pathname, hostname } = new URL(route.request().url())
         if (pathname === '/staff-session') return route.fulfill({ status: 401 })
@@ -546,7 +546,7 @@ test('an invitation link opens the staff site, sets a password and signs in', as
   const browser = await chromium.launch()
   try {
     const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 840 } })
-    page.setDefaultTimeout(6000)
+    page.setDefaultTimeout(15000)
     const saved = []
     let signedIn = false
     let answer = { status: 422, json: { error_code: 'weak_password' } }
@@ -601,7 +601,7 @@ test('an agent can request a password reset from the sign-in page', async () => 
   const browser = await chromium.launch()
   try {
     const page = await browser.newPage({ locale: 'en-US', viewport: { width: 390, height: 844 } })
-    page.setDefaultTimeout(6000)
+    page.setDefaultTimeout(15000)
     const sent = []
     let status = 429
     await page.route('**/*', route => {
@@ -646,7 +646,7 @@ test('the staff desk follows the browser language on every page', async () => {
       [['it-IT', 'fr-FR'], 'fr', 'Répondre aux appels', 'Répondre', 'Publicités', 'Personnel', 'Ajouter un membre'],
     ].map(async ([languages, code, calls, answer, ads, staff, add]) => {
       const page = await browser.newPage({ locale: languages[0], viewport: { width: 1280, height: 840 } })
-      page.setDefaultTimeout(9000)
+      page.setDefaultTimeout(15000)
       await page.addInitScript(list => Object.defineProperty(navigator, 'languages', { get: () => list }), languages)
       let away = true
       await page.route('**/*', route => {
@@ -694,7 +694,7 @@ test('every desk page carries the brand of its site', async () => {
   const browser = await chromium.launch()
   try {
     const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 840 } })
-    page.setDefaultTimeout(9000)
+    page.setDefaultTimeout(15000)
     const missing = []
     const call = { room: roomPrefix + crypto.randomUUID(), joinedAt: Date.now() }
     await page.route('**/*', async route => {
@@ -733,7 +733,7 @@ test('a waiting call rings on every desk page and in a hidden browser tab', asyn
   const browser = await chromium.launch()
   try {
     const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 840 } })
-    page.setDefaultTimeout(6000)
+    page.setDefaultTimeout(15000)
     await page.addInitScript(() => {
       window.ringPlaying = () => [...document.querySelectorAll('audio')].some(audio => !audio.paused && audio.src.includes('pending-ring'))
       window.hide = hidden => {

@@ -15,6 +15,8 @@ sudo apt install build-essential pkg-config libgtk-4-dev \
   gstreamer1.0-plugins-base gstreamer1.0-plugins-good
 ```
 
+LiveKit also needs clang 21 or newer. If your release has an older one, install it from [apt.llvm.org](https://apt.llvm.org) and set `CC=clang-21 CXX=clang++-21` when building.
+
 Optional: install `libva-dev` on x86_64 for VA-API hardware video encoding/decoding.
 
 Install runtime dependencies (especially on minimal Debian installs):

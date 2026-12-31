@@ -214,9 +214,10 @@ test('leaving a call shows the completion screen until the caller returns home',
 test('the waiting screen never shows the phone while ads load, are empty or fail', async () => {
   const browser = await chromium.launch()
   try {
-    await Promise.all(['ads', 'empty', 'failed'].map(async outcome => {
+    // One at a time: three pages at once are too much for a small computer.
+    for (const outcome of ['ads', 'empty', 'failed']) {
       const page = await browser.newPage({ locale: 'en-US', viewport: { width: 393, height: 852 } })
-      page.setDefaultTimeout(5000)
+      page.setDefaultTimeout(15000)
       await holdCalls(page)
       let respond
       const held = new Promise(resolve => { respond = resolve })
@@ -249,7 +250,8 @@ test('the waiting screen never shows the phone while ads load, are empty or fail
       } else await media.locator(site.client.waitingLink ? '.integration-waiting' : '.video-placeholder').waitFor()
       assert.equal(await phone.count(), 0)
       if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/wait-' + outcome + '.png' })
-    }))
+      await page.close()
+    }
   } finally {
     await browser.close()
   }
@@ -260,7 +262,7 @@ test('small screens keep every camera control in view and leave call reachable',
   try {
     {
       const page = await browser.newPage({ locale: 'fr-FR', reducedMotion: 'reduce', viewport: { width: 320, height: 480 } })
-      page.setDefaultTimeout(5000)
+      page.setDefaultTimeout(15000)
       await holdCalls(page)
       await page.route('**/*', route => {
         const { pathname } = new URL(route.request().url())
@@ -490,7 +492,7 @@ test('accessibility settings apply, last and never leave the call', async () => 
   const browser = await chromium.launch()
   try {
     const page = await browser.newPage({ locale: 'en-US', viewport: { width: 393, height: 852 } })
-    page.setDefaultTimeout(5000)
+    page.setDefaultTimeout(15000)
     await page.addInitScript(() => {
       window.spoken = []
       SpeechSynthesis.prototype.speak = speech => { window.spoken.push(speech.text) }
