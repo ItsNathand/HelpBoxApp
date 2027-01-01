@@ -7,7 +7,7 @@ import { emailSettings } from './emails.ts'
 
 // Prepares the Supabase project of a site, and moves the site to it. See README.md.
 //   npm run supabase:setup -- <site> [project]          prepare and test. Safe to repeat.
-//   npm run supabase:setup -- <site> <project> --live   also switch the live site to it.
+//   npm run supabase:setup -- <site> --live             also move the live site to it.
 const sites = ['demo', 'sncf', 'via', 'beta']
 const migrations = new URL('migrations/', import.meta.url)
 const settingsFile = (id: string) => new URL(`../../integrations/${id}/wrangler.jsonc`, import.meta.url)
@@ -140,32 +140,25 @@ const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' 
 
 // Publishes the new address and key together, so the site never runs with only one of them.
 async function goLive(id: string, site: Site, project: string, token: string, { worker }: Credentials) {
-  if (git('branch', '--show-current') !== id || git('status', '--porcelain')) {
+  if (git('branch', '--show-current') !== id || git('status', '--porcelain', '--untracked-files=no')) {
     throw new Error('Go live from the branch ' + id + ', without uncommitted changes: this publishes the code you have here.')
   }
-  const file = settingsFile(id)
-  const settings = await readFile(file, 'utf8')
-  const current = projectIn(settings)!
-  if (current !== project) {
-    const open = await projectApi(current, token).query<{ count: number }>(`select count(*)::int as count from public."Call"
+  // The pushed branch is what runs now. This one already has the new project.
+  const before = projectIn(git('show', `@{upstream}:cloud/integrations/${id}/wrangler.jsonc`))
+  if (before && before !== project) {
+    const open = await projectApi(before, token).query<{ count: number }>(`select count(*)::int as count from public."Call"
       where ended_at is null and starts_with(room_name, '${site.roomPrefix}')`).catch(() => undefined)
     if (!open) console.warn('Could not check the current project for calls in progress.')
     else if (open[0].count) throw new Error(`${open[0].count} call(s) in progress. Try again when they have ended.`)
   }
-  await writeFile(file, settings.replace(`${current}.supabase.co`, `${project}.supabase.co`))
-  const options = { cwd: new URL('./', file), stdio: ['pipe', 'inherit', 'inherit'] as ['pipe', 'inherit', 'inherit'] }
-  try {
-    execFileSync('npm', ['run', 'build'], options)
-    execFileSync('npx', ['wrangler', 'deploy', '--secrets-file', '/dev/stdin'], {
-      ...options, input: JSON.stringify({ SUPABASE_SECRET_KEY: worker.SUPABASE_SECRET_KEY }),
-    })
-  } catch (error) {
-    await writeFile(file, settings)
-    throw error
-  }
+  const options = { cwd: new URL('./', settingsFile(id)), stdio: ['pipe', 'inherit', 'inherit'] as ['pipe', 'inherit', 'inherit'] }
+  execFileSync('npm', ['run', 'build'], options)
+  execFileSync('npx', ['wrangler', 'deploy', '--secrets-file', '/dev/stdin'], {
+    ...options, input: JSON.stringify({ SUPABASE_SECRET_KEY: worker.SUPABASE_SECRET_KEY }),
+  })
   const health = await fetch(site.urls.client + '/health/supabase', { cache: 'no-store' })
   if (!health.ok) throw new Error(`${site.urls.client} cannot reach its new project. Undo with: npx wrangler rollback --name <worker>`)
-  console.log(`Live. Now commit and push integrations/${id}/wrangler.jsonc to the branch ${id}, then bring it to beta and main: a deployment without it would use the old project.`)
+  console.log(`Live. Now push the branch ${id}: until then, the next deployment would use the old project.`)
 }
 
 async function main([id, ...rest]: string[]) {
@@ -177,9 +170,10 @@ async function main([id, ...rest]: string[]) {
   // Beta has Demo's id, so sites are looked up by folder.
   const site = all[sites.indexOf(id)]
   const given = rest.find(value => !value.startsWith('--'))
-  const project = given ?? projectIn(await readFile(settingsFile(id), 'utf8'))
+  const configured = projectIn(await readFile(settingsFile(id), 'utf8'))
+  const project = given ?? configured
   if (!project || !/^[a-z]{20}$/.test(project)) throw new Error('Give the project ID, as in https://<project>.supabase.co')
-  if (live && !given) throw new Error('Give the project ID to go live.')
+  if (live && project !== configured) throw new Error(`Put this project in integrations/${id}/wrangler.jsonc before going live.`)
 
   const api = projectApi(project, token)
   const applied = await migrate(api)

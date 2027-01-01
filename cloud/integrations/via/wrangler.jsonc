@@ -13,7 +13,7 @@
   ],
   "triggers": { "crons": ["*/2 * * * *"] },
   "vars": {
-    "SUPABASE_URL": "https://yhhvevnliwftpodmcdft.supabase.co"
+    "SUPABASE_URL": "https://ziwawzevbnahuqwrczcf.supabase.co"
   },
   "routes": [
     { "pattern": "via.helpbox.live", "custom_domain": true },
