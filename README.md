@@ -37,11 +37,13 @@ For focused testing, run `npm --prefix cloud run test:cloud` for cloud unit and 
 
 ## Branches
 
-| Branch | Updates |
+| Branch | What a push updates |
 | --- | --- |
 | one per new feature, such as `via-database` | Nothing. Made from `beta`, and merged back into it when ready |
-| `beta` | beta.helpbox.live. New features are tried here first |
-| `main` | Demo, SNCF and Via |
+| `beta` | beta.helpbox.live, automatically. New features are tried here first |
+| `main` | Nothing. The code that is ready for Demo, SNCF and Via |
+
+Demo, SNCF and Via are only updated by hand, one at a time, so each can get a new version when it suits that client. Cloudflare is not connected to GitHub for them.
 
 ## Tests and deployment
 
@@ -51,4 +53,4 @@ Run the fullscreen native Rust kiosk with `cargo run --release --locked --manife
 
 Run the command-line client with `cargo run --release --manifest-path embedded/Cargo.toml`. It prints the call response as JSON; the short-lived token is on stdout, so keep it in memory and out of logs.
 
-Deploy an integration from the repository root with `npm --prefix cloud run deploy --workspace <integration>-integration`. Set `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, and `SUPABASE_SECRET_KEY` as Worker secrets for each integration Worker. Frontend source remains shared in `cloud/clients/`; integration build outputs live under `cloud/integrations/<integration>/dist/`.
+To update Demo, SNCF or Via, switch to an up-to-date `main` without uncommitted changes and run `npm --prefix cloud run deploy --workspace <integration>-integration` from the repository root. It publishes the code you have at that moment. Set `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, and `SUPABASE_SECRET_KEY` as Worker secrets for each integration Worker. Frontend source remains shared in `cloud/clients/`; integration build outputs live under `cloud/integrations/<integration>/dist/`.
