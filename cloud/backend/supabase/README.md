@@ -23,7 +23,7 @@ Settings it replaces are saved in `.backups`. Add the email sender yourself in t
 
 ### Moving a live site
 
-Nothing above changes the live site. To move it, put the new project in the site's `wrangler.jsonc` and merge that into the site's own branch, **without pushing yet**. Then, on that branch and while nobody is in a call:
+Nothing above changes the live site. To move it, put the new project in the site's `wrangler.jsonc` and merge that into `main`, **without pushing yet**. Then, on that branch and while nobody is in a call:
 
 ```sh
 npm --prefix cloud run supabase:setup -- via --live

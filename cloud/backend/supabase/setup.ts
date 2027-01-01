@@ -140,8 +140,8 @@ const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' 
 
 // Publishes the new address and key together, so the site never runs with only one of them.
 async function goLive(id: string, site: Site, project: string, token: string, { worker }: Credentials) {
-  if (git('branch', '--show-current') !== id || git('status', '--porcelain', '--untracked-files=no')) {
-    throw new Error('Go live from the branch ' + id + ', without uncommitted changes: this publishes the code you have here.')
+  if (git('branch', '--show-current') !== 'main' || git('status', '--porcelain', '--untracked-files=no')) {
+    throw new Error('Go live from main, without uncommitted changes: this publishes the code you have here.')
   }
   // The pushed branch is what runs now. This one already has the new project.
   const before = projectIn(git('show', `@{upstream}:cloud/integrations/${id}/wrangler.jsonc`))
@@ -158,7 +158,7 @@ async function goLive(id: string, site: Site, project: string, token: string, { 
   })
   const health = await fetch(site.urls.client + '/health/supabase', { cache: 'no-store' })
   if (!health.ok) throw new Error(`${site.urls.client} cannot reach its new project. Undo with: npx wrangler rollback --name <worker>`)
-  console.log(`Live. Now push the branch ${id}: until then, the next deployment would use the old project.`)
+  console.log(`Live. Now push main: until then, the next deployment would use the old project.`)
 }
 
 async function main([id, ...rest]: string[]) {

@@ -3,7 +3,7 @@ name: Tests
 on:
   pull_request:
   push:
-    branches: [main, beta, demo, sncf, via]
+    branches: [main, beta]
 
 permissions:
   contents: read
