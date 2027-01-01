@@ -23,13 +23,13 @@ Settings it replaces are saved in `.backups`. Add the email sender yourself in t
 
 ### Moving a live site
 
-Nothing above changes the live site. When the project is ready, switch from an up-to-date `main` while nobody is in a call:
+Nothing above changes the live site. When the project is ready, switch from the site's own up-to-date branch (`via` here) while nobody is in a call:
 
 ```sh
 npm --prefix cloud run supabase:setup -- via <project ID> --live
 ```
 
-It stops if a call is in progress, then publishes the site with the new address and key together. This publishes the code you have checked out. Commit and push the changed `wrangler.jsonc` to `main` and `beta` right away: a later deployment without it would point the site back at the old project with the wrong key.
+It stops if a call is in progress, then publishes the site with the new address and key together. This publishes the code you have checked out. Commit and push the changed `wrangler.jsonc` to that branch right away, then bring it to `beta` and `main`: a later deployment without it would point the site back at the old project with the wrong key.
 
 Staff, past calls, documents and ads are not copied. Invite staff again from the SuperStaff portal and add the ads there.
 

@@ -35,10 +35,24 @@ Each integration workspace contains only its settings, its assets, and one Cloud
 
 For focused testing, run `npm --prefix cloud run test:cloud` for cloud unit and browser checks, `npm --prefix cloud run test:embedded` for the Rust client tests, or `npm --prefix cloud run test:all` for both. The embedded tests use a local mock API and do not create real calls.
 
-GitHub Actions runs all of these tests on every pull request: see `.github/workflows/tests.yml`.
+## Branches
+
+Each site deploys from the branch with its name, so each one is updated on its own:
+
+| Branch | Updates |
+| --- | --- |
+| `beta` | beta.helpbox.live. New work starts here |
+| `main` | Nothing. The shared code that is ready for every site |
+| `demo`, `sncf`, `via` | That site only |
+
+To update a site, merge `main` into its branch and push. Every branch holds the same code at different moments: what makes a site different goes in its folder in `cloud/integrations/`, not in changes made only on its branch. The branch of a site is set in Cloudflare (its Worker, Settings, Builds, production branch).
+
+## Tests and deployment
+
+GitHub Actions runs all of these tests on every pull request and on every push to these branches: see `.github/workflows/tests.yml`.
 
 Run the fullscreen native Rust kiosk with `cargo run --release --locked --manifest-path embedded/Cargo.toml -- --kiosk` (or `--windowed` for desktop testing). See [embedded](embedded/README.md) for Debian dependencies and setup.
 
 Run the command-line client with `cargo run --release --manifest-path embedded/Cargo.toml`. It prints the call response as JSON; the short-lived token is on stdout, so keep it in memory and out of logs.
 
-Deploy an integration from the repository root with `npm --prefix cloud run deploy --workspace <integration>-integration`. Set `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, and `SUPABASE_SECRET_KEY` as Worker secrets for each integration Worker. Frontend source remains shared in `cloud/clients/`; integration build outputs live under `cloud/integrations/<integration>/dist/`.
+To deploy an integration by hand, use its branch and run, from the repository root, `npm --prefix cloud run deploy --workspace <integration>-integration`. Set `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, and `SUPABASE_SECRET_KEY` as Worker secrets for each integration Worker. Frontend source remains shared in `cloud/clients/`; integration build outputs live under `cloud/integrations/<integration>/dist/`.
