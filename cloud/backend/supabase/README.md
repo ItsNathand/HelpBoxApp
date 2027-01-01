@@ -66,7 +66,7 @@ Each account has one in `user_metadata.language`: `en`, `fr`, `de` or `es`. Supe
 
 Supabase sends every account email through the project's custom SMTP. [emails.ts](emails.ts) holds the design and the text in English, French, German and Spanish. They follow the preferred language of the account, or English without one. To publish a change, run the [setup command](#setting-up-a-project) for a site of each project. Edits to these emails in the dashboard are overwritten by the next run. Sites that share a project share its emails, which link to the site in its Site URL.
 
-Agents reset their password from **Forgot password?** on the sign-in page. An expired invitation can be renewed the same way. The staff address of every site (`https://staff.demo.helpbox.live/`, `https://staff.sncf.helpbox.live/`, `https://staff-via.helpbox.live/` and `https://staff.beta.helpbox.live/`) must be in the redirect URLs (Authentication, URL Configuration).
+Agents reset their password from **Forgot password?** on the sign-in page. An expired invitation can be renewed the same way. The staff address of every site (`https://staff.demo.helpbox.live/`, `https://staff.sncf.helpbox.live/`, `https://staff.via.helpbox.live/` and `https://staff.beta.helpbox.live/`) must be in the redirect URLs (Authentication, URL Configuration).
 
 ## Relationships
 

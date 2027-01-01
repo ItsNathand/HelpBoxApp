@@ -3,7 +3,7 @@ import type { Site } from '../../backend/src/sites/site.ts'
 export const site: Site = {
   id: 'via',
   roomPrefix: 'helpbox-via-',
-  urls: { client: 'https://via.helpbox.live', staff: 'https://staff-via.helpbox.live' },
+  urls: { client: 'https://via.helpbox.live', staff: 'https://staff.via.helpbox.live' },
   logo: { src: '/assets/via-logo.svg', alt: 'VIA Rail Canada' },
   assistanceUrl: {
     en: 'https://www.viarail.ca/en/contact-us',
