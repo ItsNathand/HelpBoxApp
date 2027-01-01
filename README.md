@@ -37,16 +37,11 @@ For focused testing, run `npm --prefix cloud run test:cloud` for cloud unit and 
 
 ## Branches
 
-Each site deploys from the branch with its name, so each one is updated on its own:
-
 | Branch | Updates |
 | --- | --- |
 | one per new feature, such as `via-database` | Nothing. Made from `beta`, and merged back into it when ready |
 | `beta` | beta.helpbox.live. New features are tried here first |
-| `main` | Nothing. The shared code that is ready for every site |
-| `demo`, `sncf`, `via` | That site only |
-
-To update a site, merge `main` into its branch and push. Every branch holds the same code at different moments: what makes a site different goes in its folder in `cloud/integrations/`, not in changes made only on its branch. The branch of a site is set in Cloudflare (its Worker, Settings, Builds, production branch).
+| `main` | Demo, SNCF and Via |
 
 ## Tests and deployment
 
@@ -56,4 +51,4 @@ Run the fullscreen native Rust kiosk with `cargo run --release --locked --manife
 
 Run the command-line client with `cargo run --release --manifest-path embedded/Cargo.toml`. It prints the call response as JSON; the short-lived token is on stdout, so keep it in memory and out of logs.
 
-To deploy an integration by hand, use its branch and run, from the repository root, `npm --prefix cloud run deploy --workspace <integration>-integration`. Set `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, and `SUPABASE_SECRET_KEY` as Worker secrets for each integration Worker. Frontend source remains shared in `cloud/clients/`; integration build outputs live under `cloud/integrations/<integration>/dist/`.
+Deploy an integration from the repository root with `npm --prefix cloud run deploy --workspace <integration>-integration`. Set `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, and `SUPABASE_SECRET_KEY` as Worker secrets for each integration Worker. Frontend source remains shared in `cloud/clients/`; integration build outputs live under `cloud/integrations/<integration>/dist/`.

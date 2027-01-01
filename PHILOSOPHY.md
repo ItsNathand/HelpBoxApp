@@ -10,5 +10,5 @@ How HelpBox code should be written.
 6. **Clients only use our API.** They show screens and call the backend, which does the real work. Supabase auth belongs in the backend: clients never talk to Supabase directly.
 7. **Keep one design.** Design changes go in the shared layout so every site stays consistent. A refactor never changes how the app looks.
 8. **Try features on Beta first.** A new feature is a setting that only Beta turns on. The call recap is one: `recap: true`.
-9. **One branch per client, one code base.** A client's branch decides when that client gets an update. What makes the client different stays in its integration folder, so the branches never grow apart.
+9. **One branch per feature.** Each new feature gets its own branch. Clients do not: they all run the same code, and what makes one different stays in its integration folder.
 10. **Don't break anything.** Every site passes the same tests before a change is published.

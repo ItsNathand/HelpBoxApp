@@ -140,8 +140,8 @@ const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' 
 
 // Publishes the new address and key together, so the site never runs with only one of them.
 async function goLive(id: string, site: Site, project: string, token: string, { worker }: Credentials) {
-  if (git('branch', '--show-current') !== id || git('status', '--porcelain')) {
-    throw new Error('Go live from the branch ' + id + ', without uncommitted changes: this publishes the code you have here.')
+  if (git('branch', '--show-current') !== 'main' || git('status', '--porcelain')) {
+    throw new Error('Go live from main, without uncommitted changes: this publishes the code you have here.')
   }
   const file = settingsFile(id)
   const settings = await readFile(file, 'utf8')
@@ -165,7 +165,7 @@ async function goLive(id: string, site: Site, project: string, token: string, { 
   }
   const health = await fetch(site.urls.client + '/health/supabase', { cache: 'no-store' })
   if (!health.ok) throw new Error(`${site.urls.client} cannot reach its new project. Undo with: npx wrangler rollback --name <worker>`)
-  console.log(`Live. Now commit and push integrations/${id}/wrangler.jsonc to the branch ${id}, then bring it to beta and main: a deployment without it would use the old project.`)
+  console.log(`Live. Now commit and push integrations/${id}/wrangler.jsonc to main and beta: a deployment without it would use the old project.`)
 }
 
 async function main([id, ...rest]: string[]) {
