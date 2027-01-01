@@ -100,7 +100,7 @@
 .staff-desk .desk-loading { text-align:center; margin-top:24vh; }
 .staff-desk button:focus-visible { outline:3px solid #7396f8; outline-offset:3px; }
 @media (prefers-reduced-motion:no-preference) {
-  .staff-desk button,.desk-switch i,.desk-login-card input,.desk-login-card button,.staff-entry a,.staff-entry button {
+  .staff-desk button,.desk-login-card input,.desk-login-card button,.staff-entry a,.staff-entry button {
     transition-property:background-color,color,transform,box-shadow,filter;
     transition-duration:var(--motion-control);
     transition-timing-function:var(--motion-ease);

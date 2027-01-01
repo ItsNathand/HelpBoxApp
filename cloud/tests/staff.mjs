@@ -202,6 +202,44 @@ test('two sessions of the same agent share status and sign-out', async () => {
     failing = false
     await status(pages[1], 'Available').click()
     await status(pages[0], 'Unavailable').waitFor()
+    // Holding the handle moves it with the pointer, and letting go picks the nearest side.
+    const page = pages[0]
+    const handle = page.locator('.desk-switch i')
+    const left = async () => (await handle.boundingBox()).x
+    await page.waitForFunction(() => !document.querySelector('.desk-switch').getAnimations({ subtree: true }).length)
+    const start = await left()
+    const y = (await handle.boundingBox()).y + 12
+    const settled = x => page.waitForFunction(x => Math.abs(document.querySelector('.desk-switch i').getBoundingClientRect().x - x) < .5, x)
+    await page.mouse.move(start + 12, y)
+    await page.mouse.down()
+    for (const distance of [10, 30, 60, 40, 92, 150]) {
+      await page.mouse.move(start + 12 + distance, y + distance)
+      await settled(start + Math.min(92, distance))
+      assert.equal(away, '1')
+    }
+    await page.mouse.move(start + 12 + 30, y)
+    await page.mouse.up()
+    await settled(start)
+    assert.equal(away, '1')
+    await page.mouse.move(start + 12, y)
+    await page.mouse.down()
+    await page.mouse.move(start + 12 + 60, y)
+    await page.mouse.up()
+    await settled(start + 92)
+    for (const other of pages) await status(other, 'Available').waitFor()
+    assert.equal(away, '0')
+    // A drag that was not saved slides back, and the keyboard still works after a drag.
+    failing = true
+    await page.mouse.move(start + 92 + 12, y)
+    await page.mouse.down()
+    await page.mouse.move(start + 12, y)
+    await page.mouse.up()
+    await settled(start + 92)
+    assert.equal(away, '0')
+    failing = false
+    await status(page, 'Available').press('Space')
+    await settled(start)
+    assert.equal(away, '1')
     signedIn = false
     for (const page of pages.slice(0, 2)) await page.locator('.staff-entry').waitFor()
   } finally { await browser.close() }

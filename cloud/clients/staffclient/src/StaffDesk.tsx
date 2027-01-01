@@ -6,6 +6,7 @@ import { config } from '../../shared/src/config.ts'
 import { t } from '../../shared/src/labels.ts'
 import { callTitle } from './call-title.ts'
 import StaffDialog from './StaffDialog.tsx'
+import StatusSwitch from './StatusSwitch.tsx'
 import CallQueue from './CallQueue.tsx'
 import { useCallQueue, type CallQueueState } from './use-call-queue.ts'
 import { useStaffStatus } from './use-staff-status.ts'
@@ -95,7 +96,6 @@ export default function StaffDesk({ expired, signOut }: { expired: () => void; s
     enabled: Boolean(available) && !session && !controller.resuming && grace === 0,
     expired, wentAway: refresh, endedRoom: controller.endedRoom, answer: controller.answer,
   })
-  const status = available ? tr('Available') : tr('Unavailable')
   function goHome() {
     // Ending a call always returns to the queue, so only ask to end it.
     if (session) return controller.requestEnd()
@@ -114,8 +114,7 @@ export default function StaffDesk({ expired, signOut }: { expired: () => void; s
       <Logo goHome={goHome} />
       <div className="desk-bar">
         {name && <span className="desk-name" title={name}>{name}</span>}
-        {available !== undefined && <button className="desk-switch" disabled={controller.busy || saving} role="switch" aria-checked={available}
-          onClick={() => setAvailable(!available)}>{status}<i /></button>}
+        {available !== undefined && <StatusSwitch available={available} disabled={controller.busy || saving} setAvailable={setAvailable} />}
         {!session && superstaff && <DeskNav tab={tab} change={setTab} busy={controller.busy} />}
         <button className="desk-logout" disabled={controller.busy} title={tr('Sign out')}
           aria-label={tr('Sign out')} onClick={() => setConfirmSignOut(true)}><Glyph name="Log out" /></button>
