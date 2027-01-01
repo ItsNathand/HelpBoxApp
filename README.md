@@ -41,7 +41,8 @@ Each site deploys from the branch with its name, so each one is updated on its o
 
 | Branch | Updates |
 | --- | --- |
-| `beta` | beta.helpbox.live. New work starts here |
+| one per new feature, such as `via-database` | Nothing. Made from `beta`, and merged back into it when ready |
+| `beta` | beta.helpbox.live. New features are tried here first |
 | `main` | Nothing. The shared code that is ready for every site |
 | `demo`, `sncf`, `via` | That site only |
 
