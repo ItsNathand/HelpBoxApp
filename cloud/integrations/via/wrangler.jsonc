@@ -13,12 +13,12 @@
   ],
   "triggers": { "crons": ["*/2 * * * *"] },
   "vars": {
-    "AGENT_URL": "https://staff-via.helpbox.live",
+    "AGENT_URL": "https://staff.via.helpbox.live",
     "SUPABASE_URL": "https://yhhvevnliwftpodmcdft.supabase.co"
   },
   "routes": [
     { "pattern": "via.helpbox.live", "custom_domain": true },
-    { "pattern": "staff-via.helpbox.live", "custom_domain": true }
+    { "pattern": "staff.via.helpbox.live", "custom_domain": true }
   ],
   "workers_dev": false,
   "preview_urls": false

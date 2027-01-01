@@ -25,7 +25,7 @@ export const staffConfig = { ...branding, demoStaff: true }
 
 export const urls: AppUrls = {
   client: 'https://via.helpbox.live',
-  staff: 'https://staff-via.helpbox.live',
+  staff: 'https://staff.via.helpbox.live',
 }
 
 export const site: Site = { id: 'via', roomPrefix, urls, client: clientConfig }

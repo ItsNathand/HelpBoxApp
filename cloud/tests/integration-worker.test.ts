@@ -8,7 +8,7 @@ test('one integration worker serves client and staff apps on their configured ho
   const assetPaths: string[] = []
   const viaWorker = createIntegrationWorker('helpbox-via-')
   const env = {
-    AGENT_URL: 'https://staff-via.helpbox.live',
+    AGENT_URL: 'https://staff.via.helpbox.live',
     ASSETS: {
       async fetch(request: Request) {
         const path = new URL(request.url).pathname
@@ -29,14 +29,14 @@ test('one integration worker serves client and staff apps on their configured ho
   const callAlias = await viaWorker.fetch(new Request('https://via.helpbox.live/client/call/room'), env, ctx)
   assert.equal(callAlias.status, 307)
   assert.equal(callAlias.headers.get('Location'), 'https://via.helpbox.live/call/room')
-  const staff = await viaWorker.fetch(new Request('https://staff-via.helpbox.live/'), env, ctx)
+  const staff = await viaWorker.fetch(new Request('https://staff.via.helpbox.live/'), env, ctx)
   assert.equal(await staff.text(), '/staff/index.html')
-  const invalidStaffPath = await viaWorker.fetch(new Request('https://staff-via.helpbox.live/queue', {
+  const invalidStaffPath = await viaWorker.fetch(new Request('https://staff.via.helpbox.live/queue', {
     headers: { 'Sec-Fetch-Mode': 'navigate' },
   }), env, ctx)
   assert.equal(invalidStaffPath.status, 302)
-  assert.equal(invalidStaffPath.headers.get('Location'), 'https://staff-via.helpbox.live/')
-  const validStaffCall = await viaWorker.fetch(new Request('https://staff-via.helpbox.live/call/0b285d20-38ca-42aa-9846-9b03c32f3456', {
+  assert.equal(invalidStaffPath.headers.get('Location'), 'https://staff.via.helpbox.live/')
+  const validStaffCall = await viaWorker.fetch(new Request('https://staff.via.helpbox.live/call/0b285d20-38ca-42aa-9846-9b03c32f3456', {
     headers: { 'Sec-Fetch-Mode': 'navigate' },
   }), env, ctx)
   assert.equal(await validStaffCall.text(), '/staff/index.html')
