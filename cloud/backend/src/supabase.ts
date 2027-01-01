@@ -1,4 +1,4 @@
-type SupabaseCredentials = Pick<Env, 'SUPABASE_URL' | 'SUPABASE_SECRET_KEY'>
+type SupabaseCredentials = { SUPABASE_URL: string; SUPABASE_SECRET_KEY: string }
 
 // Every server request to Supabase. A user's token replaces the secret key's access.
 export async function supabase(env: SupabaseCredentials, path: string, { token, timeout = 6000, json, ...init }: RequestInit & {
@@ -63,6 +63,9 @@ export async function choosePassword(env: SupabaseCredentials, address: string |
 // The account emails in supabase/emails.ts are written in these languages.
 export const languages = ['en', 'fr', 'de', 'es']
 
+// The one account that manages staff and ads.
+export const superstaffEmail = 'root@example.test'
+
 // When each sign-in last had the staff page open, in seconds.
 type Devices = Record<string, number>
 export const maxDevices = 2
@@ -100,7 +103,7 @@ export async function verifySupabaseAccessToken(env: SupabaseCredentials, access
     const devices = Object.fromEntries(Object.entries(listed).filter(([, seen]) => seen > now - connectedSeconds && seen <= now + 60))
     const recordDevice = Boolean(device && !(devices[device] > now - recordEverySeconds))
     if (device) devices[device] = now
-    return { device, recordDevice, devices, id: user.id, language: user.user_metadata?.language, name: user.app_metadata.staff_name || user.email || '', away: user.app_metadata.staff_away === true, superstaff: user.app_metadata.superstaff === true && user.email?.toLowerCase() === 'root@example.test' }
+    return { device, recordDevice, devices, id: user.id, language: user.user_metadata?.language, name: user.app_metadata.staff_name || user.email || '', away: user.app_metadata.staff_away === true, superstaff: user.app_metadata.superstaff === true && user.email?.toLowerCase() === superstaffEmail }
   } catch {
     return undefined
   }

@@ -1,9 +1,9 @@
-import { site } from '../../integrations/demo/config.ts'
+import type { AppUrls } from '../../clients/shared/src/schema.ts'
 
 // Every account email Supabase sends, in the languages the SuperStaff portal offers.
-// Publish changes with `npm run emails:push`.
+// Publish changes with `npm run supabase:setup -- <site>`.
 type Text = { en: string; fr: string; de: string; es: string }
-type Email = { subject: Text; body: Text; button?: Text; href?: string; code?: true; note?: Text; notification?: true }
+type Email = { subject: Text; body: Text; button?: Text; code?: true; note?: Text; notification?: true }
 
 const link = '{{ .ConfirmationURL }}'
 const ignore: Text = {
@@ -12,10 +12,9 @@ const ignore: Text = {
   de: 'Falls Sie dies nicht angefordert haben, ignorieren Sie diese E-Mail.',
   es: 'Si no lo ha solicitado, ignore este correo.',
 }
-// The sign-in page offers a password reset.
+// Its button opens the sign-in page, which offers a password reset.
 const alert = {
   notification: true as const,
-  href: site.urls.staff + '/',
   button: { en: 'Open HelpBox', fr: 'Ouvrir HelpBox', de: 'HelpBox öffnen', es: 'Abrir HelpBox' },
   note: {
     en: 'If this wasn’t you, reset your password now.',
@@ -35,7 +34,6 @@ export const emails: Record<string, Email> = {
       es: 'Elija una contraseña para empezar a atender llamadas.',
     },
     button: { en: 'Accept invitation', fr: 'Accepter l’invitation', de: 'Einladung annehmen', es: 'Aceptar invitación' },
-    href: link,
   },
   recovery: {
     subject: { en: 'Reset your password', fr: 'Réinitialisez votre mot de passe', de: 'Passwort zurücksetzen', es: 'Restablezca su contraseña' },
@@ -46,7 +44,7 @@ export const emails: Record<string, Email> = {
       es: 'Elija una contraseña nueva para su cuenta de HelpBox.',
     },
     button: { en: 'Choose new password', fr: 'Choisir un mot de passe', de: 'Neues Passwort festlegen', es: 'Elegir contraseña' },
-    href: link, note: ignore,
+    note: ignore,
   },
   confirmation: {
     subject: { en: 'Confirm your email address', fr: 'Confirmez votre adresse e-mail', de: 'E-Mail-Adresse bestätigen', es: 'Confirme su correo electrónico' },
@@ -57,7 +55,7 @@ export const emails: Record<string, Email> = {
       es: 'Confirme esta dirección para activar su cuenta de HelpBox.',
     },
     button: { en: 'Confirm email', fr: 'Confirmer l’adresse', de: 'Adresse bestätigen', es: 'Confirmar correo' },
-    href: link, note: ignore,
+    note: ignore,
   },
   magic_link: {
     subject: { en: 'Your sign-in link', fr: 'Votre lien de connexion', de: 'Ihr Anmeldelink', es: 'Su enlace de acceso' },
@@ -68,7 +66,7 @@ export const emails: Record<string, Email> = {
       es: 'Use este enlace para iniciar sesión en HelpBox.',
     },
     button: { en: 'Sign in', fr: 'Se connecter', de: 'Anmelden', es: 'Iniciar sesión' },
-    href: link, note: ignore,
+    note: ignore,
   },
   email_change: {
     subject: { en: 'Confirm your new email address', fr: 'Confirmez votre nouvelle adresse e-mail', de: 'Neue E-Mail-Adresse bestätigen', es: 'Confirme su nuevo correo electrónico' },
@@ -79,7 +77,7 @@ export const emails: Record<string, Email> = {
       es: 'Confirme el cambio a {{ .NewEmail }}.',
     },
     button: { en: 'Confirm change', fr: 'Confirmer', de: 'Änderung bestätigen', es: 'Confirmar cambio' },
-    href: link, note: ignore,
+    note: ignore,
   },
   reauthentication: {
     subject: { en: 'Your verification code', fr: 'Votre code de vérification', de: 'Ihr Bestätigungscode', es: 'Su código de verificación' },
@@ -180,7 +178,8 @@ const font = 'font-family:\'DM Sans\',-apple-system,\'Segoe UI\',Helvetica,Arial
 // Tables and inline styles, because Outlook and Gmail ignore most other CSS.
 // Gmail and Outlook also ignore web fonts and use the next font in the list. The media
 // query hides the font from older Outlook, which would otherwise show Times New Roman.
-function html({ subject, body, button, href, code, note }: Email) {
+function html({ subject, body, button, code, note, notification }: Email, urls: AppUrls) {
+  const href = notification ? urls.staff + '/' : link
   return `<!DOCTYPE html>
 <html lang="${pick({ en: 'en', fr: 'fr', de: 'de', es: 'es' })}">
 <head>
@@ -190,14 +189,14 @@ function html({ subject, body, button, href, code, note }: Email) {
 <title>HelpBox</title>
 <style>
 @media screen {
-@font-face { font-family: 'DM Sans'; src: url('${site.urls.client}/assets/dm-sans.ttf') format('truetype'); font-weight: 400 700; font-style: normal; }
+@font-face { font-family: 'DM Sans'; src: url('${urls.client}/assets/dm-sans.ttf') format('truetype'); font-weight: 400 700; font-style: normal; }
 }
 </style>
 </head>
 <body style="margin:0;padding:0;background:#ffffff">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff"><tr><td align="center" style="padding:40px 24px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:440px"><tr><td style="${font};color:#17263e">
-<img src="${site.urls.client}/assets/helpbox-logo.png" width="48" height="48" alt="HelpBox" style="display:block;border:0">
+<img src="${urls.client}/assets/helpbox-logo.png" width="48" height="48" alt="HelpBox" style="display:block;border:0">
 <h1 style="margin:24px 0 8px;font-size:22px;line-height:28px;font-weight:700">${pick(subject)}</h1>
 <p style="margin:0;font-size:16px;line-height:24px;color:#52617a">${pick(body)}</p>
 ${button ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:24px"><tr><td bgcolor="#2145e6"><a href="${href}" style="display:inline-block;padding:12px 22px;${font};font-size:16px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none">${pick(button)}</a></td></tr></table>
@@ -210,12 +209,12 @@ ${button ? `<table role="presentation" cellpadding="0" cellspacing="0" style="ma
 }
 
 // The fields of Supabase's auth configuration that hold these emails.
-export function emailSettings() {
+export function emailSettings(urls: AppUrls) {
   const settings: Record<string, string | boolean> = {}
   for (const [name, email] of Object.entries(emails)) {
     const key = email.notification ? name + '_notification' : name
     settings['mailer_subjects_' + key] = pick(email.subject)
-    settings['mailer_templates_' + key + '_content'] = html(email)
+    settings['mailer_templates_' + key + '_content'] = html(email, urls)
     if (email.notification) settings['mailer_notifications_' + name + '_enabled'] = true
   }
   return settings

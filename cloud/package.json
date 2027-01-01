@@ -20,7 +20,7 @@
     "test:cloud": "npm test && npm run build && npm run test:browser",
     "test:embedded": "cargo test --locked --manifest-path ../embedded/Cargo.toml",
     "test:all": "npm run test:cloud && npm run test:embedded",
-    "emails:push": "node backend/supabase/push-emails.ts",
+    "supabase:setup": "node backend/supabase/setup.ts",
     "lint": "oxlint clients backend integrations tests"
   },
   "devDependencies": {
