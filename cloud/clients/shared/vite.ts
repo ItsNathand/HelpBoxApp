@@ -75,7 +75,7 @@ function localApi(site: Site, role: Role): Plugin {
       const env = parseEnv(readFileSync(resolve(cloud, 'backend/.dev.vars'), 'utf8')) as unknown as Env
       const worker = createSiteWorker({ ...site, urls: localUrls, boxHost: undefined })
       server.middlewares.use(async (request, response, next) => {
-        if (!/^\/(token|calls|call-departure|staff-session|documents|manage|waiting-ads|health)(\/|\?|$)/.test(request.url || '')) return next()
+        if (!/^\/(token|calls|call-departure|staff-session|staff-password|documents|manage|waiting-ads|health)(\/|\?|$)/.test(request.url || '')) return next()
         try {
           const answer = await worker.fetch(await toRequest(request, localUrls[role]), env, {} as ExecutionContext)
           response.writeHead(answer.status, Object.fromEntries(answer.headers))
@@ -103,10 +103,6 @@ export function siteViteConfig(site: Site, directory: string) {
       define: {
         __HELPBOX_CONFIG__: JSON.stringify(config),
         __HELPBOX_URLS__: JSON.stringify(urls),
-        __HELPBOX_SUPABASE__: JSON.stringify({
-          url: 'https://yhhvevnliwftpodmcdft.supabase.co',
-          publishableKey: 'sb_publishable_Z0l0P1D0H7iSwTK9P7KwcA_66_GzX1e',
-        }),
       },
       server: { host: '127.0.0.1', port: Number(new URL(localUrls[role]).port), strictPort: true, fs: { allow: [cloud] } },
     }

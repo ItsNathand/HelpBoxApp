@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { t } from '../../shared/src/labels.ts'
-import { readEmailLink, staffSession } from '../../shared/src/supabase-auth.ts'
+import { readEmailLink } from '../../shared/src/email-link.ts'
 import StaffAuth from './Auth.tsx'
 import ChoosePassword from './ChoosePassword.tsx'
 import { startLoginGrace } from './login-grace.ts'
+import { endSession, hasSession } from './staff-api.ts'
 import StaffDesk from './StaffDesk.tsx'
 import StaffEntry from './StaffEntry.tsx'
 
@@ -17,7 +18,7 @@ export default function App() {
   const expired = useCallback(() => setSignedIn(false), [])
   useEffect(() => {
     let active = true
-    void staffSession('GET').catch(() => false).then(valid => {
+    void hasSession().then(valid => {
       if (active) setSignedIn(valid)
     })
     return () => { active = false }
@@ -29,7 +30,7 @@ export default function App() {
   }
 
   async function signOut() {
-    if (!await staffSession('DELETE').catch(() => false)) return false
+    if (!await endSession()) return false
     setSignedIn(false)
     return true
   }

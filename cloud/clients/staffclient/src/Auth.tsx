@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { t } from '../../shared/src/labels.ts'
 import StaffLogin from './StaffLogin.tsx'
-import { signInWithPassword, staffSession, endStaffSession } from '../../shared/src/supabase-auth.ts'
+import { signIn } from './staff-api.ts'
 import ForgotPassword from './ForgotPassword.tsx'
 import { armPendingRing } from './pending-ring.ts'
 import { resetText } from './reset-text.ts'
@@ -19,19 +19,10 @@ export default function StaffAuth({ onSuccess, onBack }: { onSuccess: () => void
     armPendingRing()
     setBusy(true)
     setError('')
-    try {
-      const token = await signInWithPassword(email.trim(), password)
-      if (!await staffSession('POST', token).catch(() => false)) {
-        endStaffSession(token)
-        setError(t.staffAuthUnverified)
-        return
-      }
-      onSuccess()
-    } catch {
-      setError(t.staffAuthInvalid)
-    } finally {
-      setBusy(false)
-    }
+    const result = await signIn(email.trim(), password)
+    setBusy(false)
+    if (result === 'signed-in') onSuccess()
+    else setError(result === 'unverified' ? t.staffAuthUnverified : t.staffAuthInvalid)
   }
 
   if (resetting) return <ForgotPassword address={email} onBack={() => setResetting(false)} />

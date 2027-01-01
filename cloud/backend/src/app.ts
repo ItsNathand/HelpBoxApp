@@ -1,12 +1,13 @@
 import { answeredBy, saveCall } from './call-history.ts'
 import { Hono } from 'hono'
+import type { Context } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { bodyLimit } from 'hono/body-limit'
 import { agentLeft, callStatus, roomOptions, roomService, roomStillWaiting, waitingCalls, waitingClient } from './queue.ts'
 import { AccessToken, DataPacket_Kind, RoomConfiguration } from 'livekit-server-sdk'
 import { pickLanguage } from '../../clients/shared/src/language.ts'
 import { answeredTopic, type CallRole, type RoomCodec } from '../../clients/shared/src/rooms.ts'
-import { acceptInvitation, checkSupabaseConnection, deviceOf, languages, revokeStaffSession, saveLanguage, updateStaff, verifySupabaseAccessToken } from './supabase.ts'
+import { acceptInvitation, checkSupabaseConnection, choosePassword, deviceOf, languages, requestPasswordReset, revokeStaffSession, saveLanguage, signInWithPassword, updateStaff, verifySupabaseAccessToken } from './supabase.ts'
 
 function isJsonObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -24,6 +25,11 @@ function parseTokenRequest(body: Record<string, unknown>, rooms: RoomCodec) {
   return { value: { room, isNew, name: name?.trim(), answers: body.answer === true, resumes: body.resume === true } }
 }
 
+const limitBody = (maxSize: number) => bodyLimit({
+  maxSize,
+  onError: c => c.json({ error: 'Request body is too large' }, 413),
+})
+
 const sessionCookie = '__Host-helpbox-staff'
 const sessionOptions = { httpOnly: true, secure: true, sameSite: 'Strict', path: '/' } as const
 
@@ -32,6 +38,46 @@ function fromStaff(request: Request, staffOrigin: string) {
   const site = request.headers.get('Sec-Fetch-Site')
   return new URL(request.url).origin === staffOrigin && (!site || site === 'same-origin')
     && (origin === staffOrigin || (origin === null && request.method === 'GET'))
+}
+
+type StaffContext = Context<{ Bindings: Env }>
+
+const visitorAddress = (c: StaffContext) => c.req.header('CF-Connecting-IP')
+
+// Reads a small JSON object whose listed fields are all text.
+async function readFields<Name extends string>(c: StaffContext, ...names: Name[]) {
+  const body: unknown = await c.req.json().catch(() => null)
+  if (!isJsonObject(body) || names.some(name => typeof body[name] !== 'string' || !body[name])) return
+  return body as Record<Name, string>
+}
+
+// Answers with the agent's details. Signing in also gives this browser its cookie.
+async function staffDetails(c: StaffContext, token: string, login = false) {
+  const agent = await verifySupabaseAccessToken(c.env, token)
+  if (!agent) {
+    // Do not leave a session open for someone who cannot use it.
+    if (login) await revokeStaffSession(c.env, token).catch(() => undefined)
+    return c.body(null, agent === undefined ? 503 : login ? 403 : 401)
+  }
+  const current = getCookie(c, sessionCookie)
+  if (login) setCookie(c, sessionCookie, token, sessionOptions)
+  // Accounts created in the Supabase dashboard start without a preferred language.
+  const spoken = c.req.header('Accept-Language')
+  if (login && !agent.language && spoken) {
+    await saveLanguage(c.env, agent.id, pickLanguage(spoken.split(','), languages)).catch(() => false)
+  }
+  if (agent.superstaff) {
+    // Signing in again on the same browser replaces its earlier sign-in.
+    const replaced = login && current ? deviceOf(current) : undefined
+    if (replaced && replaced !== agent.device) delete agent.devices[replaced]
+    // Status checks keep this device listed and repair a lost simultaneous write.
+    if (agent.recordDevice) await updateStaff(c.env, agent.id, { staff_devices: agent.devices }).catch(() => false)
+    c.header('X-Staff-Devices', String(Object.keys(agent.devices).length))
+  }
+  // Headers only carry ASCII, so names are percent-encoded.
+  c.header('X-Staff-Name', encodeURIComponent(agent.name))
+  c.header('X-Staff-Away', agent.away ? '1' : '0')
+  return c.body(null, 204)
 }
 
 // The calls, staff sessions and call tokens of one site.
@@ -43,7 +89,7 @@ export function createTokenApp(rooms: RoomCodec, staffOrigin: string) {
     return c.json({ status: connected ? 'connected' : 'unavailable' }, connected ? 200 : 503)
   })
 
-  app.on(['GET', 'POST', 'PUT', 'DELETE'], '/staff-session', async c => {
+  app.on(['GET', 'POST', 'PUT', 'DELETE'], '/staff-session', limitBody(4096), async c => {
     c.header('Cache-Control', 'private, no-store')
     if (!fromStaff(c.req.raw, staffOrigin)) return c.body(null, 403)
     const current = getCookie(c, sessionCookie)
@@ -60,37 +106,38 @@ export function createTokenApp(rooms: RoomCodec, staffOrigin: string) {
       }
       return c.body(null, 204)
     }
-    const login = c.req.method === 'POST'
-    const token = login ? c.req.header('Authorization')?.match(/^Bearer ([A-Za-z0-9._-]+)$/)?.[1] : current
-    if (!token || token.length > 3800) return c.body(null, 401)
-    if (login && c.req.query('invited') === '1') await acceptInvitation(c.env, token).catch(() => undefined)
-    const agent = await verifySupabaseAccessToken(c.env, token)
+    if (c.req.method === 'POST') {
+      const fields = await readFields(c, 'email', 'password')
+      if (!fields) return c.body(null, 400)
+      const token = await signInWithPassword(c.env, visitorAddress(c), fields.email, fields.password).catch(() => 503 as const)
+      return typeof token === 'string' ? staffDetails(c, token, true) : c.body(null, token)
+    }
+    if (!current) return c.body(null, 401)
+    if (c.req.method === 'GET') return staffDetails(c, current)
+    const agent = await verifySupabaseAccessToken(c.env, current)
     if (agent === undefined) return c.body(null, 503)
     if (!agent) return c.body(null, 401)
-    if (c.req.method === 'PUT') {
-      const away = c.req.query('away')
-      if (away !== '0' && away !== '1') return c.body(null, 400)
-      const saved = await updateStaff(c.env, agent.id, { staff_away: away === '1' }).catch(() => false)
-      return c.body(null, saved ? 204 : 503)
+    const away = c.req.query('away')
+    if (away !== '0' && away !== '1') return c.body(null, 400)
+    const saved = await updateStaff(c.env, agent.id, { staff_away: away === '1' }).catch(() => false)
+    return c.body(null, saved ? 204 : 503)
+  })
+
+  // POST emails a link to choose a password. PUT saves it with the token of that link and signs in.
+  app.on(['POST', 'PUT'], '/staff-password', limitBody(8192), async c => {
+    c.header('Cache-Control', 'private, no-store')
+    if (!fromStaff(c.req.raw, staffOrigin)) return c.body(null, 403)
+    if (c.req.method === 'POST') {
+      const fields = await readFields(c, 'email')
+      if (!fields) return c.body(null, 400)
+      return c.body(null, await requestPasswordReset(c.env, visitorAddress(c), fields.email, staffOrigin + '/').catch(() => 503 as const))
     }
-    if (login) setCookie(c, sessionCookie, token, sessionOptions)
-    // Accounts created in the Supabase dashboard start without a preferred language.
-    const spoken = c.req.header('Accept-Language')
-    if (login && !agent.language && spoken) {
-      await saveLanguage(c.env, agent.id, pickLanguage(spoken.split(','), languages)).catch(() => false)
-    }
-    if (agent.superstaff) {
-      // Signing in again on the same browser replaces its earlier sign-in.
-      const replaced = login && current ? deviceOf(current) : undefined
-      if (replaced && replaced !== agent.device) delete agent.devices[replaced]
-      // Status checks keep this device listed and repair a lost simultaneous write.
-      if (agent.recordDevice) await updateStaff(c.env, agent.id, { staff_devices: agent.devices }).catch(() => false)
-      c.header('X-Staff-Devices', String(Object.keys(agent.devices).length))
-    }
-    // Headers only carry ASCII, so names are percent-encoded.
-    c.header('X-Staff-Name', encodeURIComponent(agent.name))
-    c.header('X-Staff-Away', agent.away ? '1' : '0')
-    return c.body(null, 204)
+    const fields = await readFields(c, 'token', 'password')
+    if (!fields || !/^[A-Za-z0-9._-]{1,3800}$/.test(fields.token)) return c.body(null, 400)
+    const status = await choosePassword(c.env, visitorAddress(c), fields.token, fields.password).catch(() => 503 as const)
+    if (status !== 204) return c.body(null, status)
+    await acceptInvitation(c.env, fields.token).catch(() => undefined)
+    return staffDetails(c, fields.token, true)
   })
 
   app.get('/calls', async c => {
@@ -116,10 +163,7 @@ export function createTokenApp(rooms: RoomCodec, staffOrigin: string) {
       return c.json({ error: 'Token service is not configured' }, 503)
     }
     return next()
-  }, bodyLimit({
-    maxSize: 4096,
-    onError: (c) => c.json({ error: 'Request body is too large' }, 413),
-  }), async (c) => {
+  }, limitBody(4096), async (c) => {
     if (c.req.header('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
       return c.json({ error: 'Expected application/json' }, 415)
     }

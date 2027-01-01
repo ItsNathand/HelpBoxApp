@@ -22,9 +22,11 @@ export function createSiteWorker(site: Site) {
   // Sites with their own help center link to it instead of showing the sample one.
   const pages = ['/', '/terms', '/accessibility', ...(site.assistanceUrl.en === '/help' ? ['/help'] : [])]
 
-  // These public endpoints create rooms, database rows or stored files.
+  // Anyone can call these. They create rooms, database rows, stored files or emails, or check a password.
   async function limited(request: Request, env: Env, path: string) {
-    if (!env.PUBLIC_WRITES || request.method !== 'POST' || !['/token', '/documents'].includes(path)) return false
+    if (!env.PUBLIC_WRITES || !['POST', 'PUT'].includes(request.method)) return false
+    // Changing availability also uses PUT, for an agent who is already signed in.
+    if (!['/token', '/documents', '/staff-password'].includes(path) && !(path === '/staff-session' && request.method === 'POST')) return false
     const address = request.headers.get('CF-Connecting-IP') || 'unknown'
     return !(await env.PUBLIC_WRITES.limit({ key: path + ':' + address })).success
   }
@@ -169,7 +171,7 @@ export function createSiteWorker(site: Site) {
         })
       }
       if (path === '/documents' || (path === '/call-departure' && request.method === 'POST')) return callRequest(request, env, url)
-      if (staff ? ['/token', '/calls', '/staff-session', '/health/supabase'].includes(path)
+      if (staff ? ['/token', '/calls', '/staff-session', '/staff-password', '/health/supabase'].includes(path)
         : (path === '/token' && !reading) || (path === '/health/supabase' && request.headers.get('Sec-Fetch-Mode') !== 'navigate')) {
         return api.fetch(request, env, ctx)
       }

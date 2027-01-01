@@ -141,22 +141,25 @@ test('SuperStaff can change the preferred language of a staff member', async t =
 
 test('accepting a dashboard invitation grants staff access once', async t => {
   const user: Record<string, any> = { id: 'x', email: 'x@example.com', email_confirmed_at: '2026-01-01', invited_at: '2026-01-01', app_metadata: {} }
-  t.mock.method(globalThis, 'fetch', async (_input: URL, init: RequestInit = {}) => {
+  t.mock.method(globalThis, 'fetch', async (input: URL, init: RequestInit = {}) => {
+    if (String(input).endsWith('/token?grant_type=password')) return Response.json({ access_token: 'a.b.c' })
     if (init.method === 'PUT') Object.assign(user.app_metadata, JSON.parse(String(init.body)).app_metadata)
     return Response.json(user)
   })
-  const login = async (query: string) => (await worker.fetch(new Request(urls.staff + '/staff-session' + query, {
-    method: 'POST', headers: { Origin: urls.staff, Authorization: 'Bearer a.b.c' },
+  const send = async (method: string, path: string, body: object) => (await worker.fetch(new Request(urls.staff + path, {
+    method, headers: { Origin: urls.staff }, body: JSON.stringify(body),
   }), env as never, {} as ExecutionContext)).status
-  assert.equal(await login(''), 401)
-  assert.equal(await login('?invited=1'), 204)
+  const signIn = () => send('POST', '/staff-session', { email: user.email, password: 'long enough' })
+  const accept = () => send('PUT', '/staff-password', { token: 'a.b.c', password: 'long enough' })
+  assert.equal(await signIn(), 403)
+  assert.equal(await accept(), 204)
   assert.equal(user.app_metadata.staff, true)
   user.app_metadata = { staff: false }
-  assert.equal(await login('?invited=1'), 401)
+  assert.equal(await accept(), 403)
   // Public registration is not an invitation.
   user.app_metadata = {}
   delete user.invited_at
-  assert.equal(await login('?invited=1'), 401)
+  assert.equal(await accept(), 403)
 })
 
 test('Supabase password rules are reported and outages are not', async t => {
@@ -217,15 +220,22 @@ test('more than two SuperStaff devices block management until one signs out', as
   t.mock.method(globalThis, 'fetch', async (input: URL, init: RequestInit = {}) => {
     const { pathname } = new URL(input)
     const token = new Headers(init.headers).get('Authorization')?.slice(7) || ''
+    if (pathname === '/auth/v1/token') return Response.json({ access_token: tokenOf(JSON.parse(String(init.body)).email) })
     if (pathname === '/auth/v1/user') return signedOut.has(token) ? new Response(null, { status: 403 }) : Response.json(user)
     if (pathname === '/auth/v1/logout') signedOut.add(token)
     if (pathname === '/auth/v1/admin/users/root') Object.assign(user.app_metadata, JSON.parse(String(init.body)).app_metadata)
     if (pathname === '/auth/v1/admin/users') return Response.json({ users: [user] })
     return Response.json([])
   })
-  const send = (path: string, id: string, method = 'GET', body?: string, cookie?: string) => worker.fetch(new Request(urls.staff + path, { method, body, headers: {
-    Origin: urls.staff, ...(method === 'POST' && !body ? { Authorization: 'Bearer ' + tokenOf(id), ...(cookie ? { Cookie: '__Host-helpbox-staff=' + tokenOf(cookie) } : {}) } : { Cookie: '__Host-helpbox-staff=' + tokenOf(id) }),
-  } }), env as never, {} as ExecutionContext)
+  // Signing in as an id returns the token of that id. The cookie is what the browser already had.
+  const send = (path: string, id: string, method = 'GET', body?: string, cookie?: string) => {
+    const login = path === '/staff-session' && method === 'POST'
+    const held = login ? cookie : id
+    return worker.fetch(new Request(urls.staff + path, {
+      method, body: login ? JSON.stringify({ email: id, password: 'p' }) : body,
+      headers: { Origin: urls.staff, ...(held ? { Cookie: '__Host-helpbox-staff=' + tokenOf(held) } : {}) },
+    }), env as never, {} as ExecutionContext)
+  }
   const devices = async (id: string) => (await send('/staff-session', id)).headers.get('X-Staff-Devices')
 
   // One closed earlier, and one saved by the old version as an expiry time.

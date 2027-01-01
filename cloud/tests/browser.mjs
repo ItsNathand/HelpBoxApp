@@ -70,24 +70,6 @@ try {
     const clientBase = await serve(pair.client, pair.backend)
     const staffBase = await serve(pair.staff, pair.backend)
     const context = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 }, permissions: ['camera', 'microphone'] })
-    if (!live) {
-      await context.route('**/auth/v1/token?grant_type=password', route => {
-        const credentials = route.request().postDataJSON()
-        if (credentials.email !== 'root@example.test' || credentials.password !== 'root') {
-          return route.fulfill({ status: 400, contentType: 'application/json', body: '{"error":"Invalid test credentials"}' })
-        }
-        return route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: '{"access_token":"offline-browser-test","expires_in":3600}',
-        })
-      })
-      await context.route('**/auth/v1/user', route => route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ id: 'agent', email_confirmed_at: '2026-01-01', app_metadata: { staff: true } }),
-      }))
-    }
     const client = await context.newPage(), staff = await context.newPage()
     const errors = [], assetErrors = []
     for (const page of [client, staff]) {
@@ -106,7 +88,7 @@ try {
         return route.fulfill({ status: 204 })
       }
       signedIn = true
-      assert.equal(route.request().headers().authorization, 'Bearer offline-browser-test')
+      assert.deepEqual(route.request().postDataJSON(), { email: 'root@example.test', password: 'root' })
       return route.fulfill({ status: 204 })
     })
     await client.goto(clientBase)

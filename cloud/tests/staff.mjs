@@ -319,6 +319,10 @@ test('staff login exchanges Supabase credentials for an HTTP-only session', asyn
   let revoked = false
   let polls = 0
   t.mock.method(globalThis, 'fetch', async (url, init) => {
+    if (String(url).endsWith('/auth/v1/token?grant_type=password')) {
+      assert.deepEqual(JSON.parse(init.body), { email: 'agent@example.test', password: 'test-only' })
+      return Response.json({ access_token: 'mock.session.token' })
+    }
     assert.equal(new Headers(init.headers).get('authorization'), 'Bearer mock.session.token')
     if (String(url).endsWith('/auth/v1/logout?scope=local')) {
       revoked = true
@@ -333,11 +337,10 @@ test('staff login exchanges Supabase credentials for an HTTP-only session', asyn
     await page.route('**/*', async route => {
       const request = route.request()
       const { pathname } = new URL(request.url())
-      if (pathname === '/auth/v1/token') return route.fulfill({ json: { access_token: 'mock.session.token' } })
-      if (pathname === '/auth/v1/logout') return route.fulfill({ status: 204 })
+      assert.ok(request.url().startsWith(origin), 'the staff app only calls its own site')
       if (pathname === '/staff-session') {
         const response = await worker.fetch(new Request(request.url(), {
-          method: request.method(), headers: await request.allHeaders(),
+          method: request.method(), headers: await request.allHeaders(), body: request.postData() ?? undefined,
         }), env, {})
         return route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers) })
       }
@@ -551,23 +554,17 @@ test('an invitation link opens the staff site, sets a password and signs in', as
     page.setDefaultTimeout(15000)
     const saved = []
     let signedIn = false
-    let answer = { status: 422, json: { error_code: 'weak_password' } }
+    let status = 422
     await page.route('**/*', route => {
       const request = route.request()
-      const { pathname, search, hostname } = new URL(request.url())
-      if (pathname === '/auth/v1/user') {
-        assert.equal(request.headers().authorization, 'Bearer invite.token.x')
+      const { pathname, hostname } = new URL(request.url())
+      if (pathname === '/staff-password') {
+        assert.equal(request.method(), 'PUT')
         saved.push(request.postDataJSON())
-        return route.fulfill(answer)
+        signedIn = status === 204
+        return route.fulfill({ status })
       }
-      if (pathname === '/staff-session') {
-        if (request.method() === 'POST') {
-          assert.equal(search, '?invited=1')
-          assert.equal(request.headers().authorization, 'Bearer invite.token.x')
-          signedIn = true
-        }
-        return route.fulfill({ status: signedIn ? 204 : 401 })
-      }
+      if (pathname === '/staff-session') return route.fulfill({ status: signedIn ? 204 : 401 })
       if (pathname === '/manage') return route.fulfill({ status: 403 })
       if (pathname === '/calls') return route.fulfill({ json: { calls: [] } })
       const dist = siteDist(hostname.startsWith('staff') ? 'staff/' : 'client/')
@@ -581,11 +578,11 @@ test('an invitation link opens the staff site, sets a password and signs in', as
     const save = page.getByRole('button', { name: 'Save and sign in' })
     await save.click()
     await page.getByText('Choose a stronger password.').waitFor()
-    answer = { status: 200, json: {} }
+    status = 204
     await save.click()
     await page.getByText('Get ready').waitFor()
     await page.getByText('No calls waiting').waitFor({ timeout: 15000 })
-    assert.deepEqual(saved, [{ password: 'long enough' }, { password: 'long enough' }])
+    assert.deepEqual(saved, Array(2).fill({ token: 'invite.token.x', password: 'long enough' }))
     signedIn = false
     await page.goto('about:blank')
     await page.goto(urls.client + '/#error=access_denied&error_code=otp_expired&error_description=x')
@@ -608,10 +605,10 @@ test('an agent can request a password reset from the sign-in page', async () => 
     let status = 429
     await page.route('**/*', route => {
       const request = route.request()
-      const { pathname, searchParams } = new URL(request.url())
-      if (pathname === '/auth/v1/recover') {
-        sent.push([searchParams.get('redirect_to'), request.postDataJSON()])
-        return route.fulfill({ status, json: {} })
+      const { pathname } = new URL(request.url())
+      if (pathname === '/staff-password') {
+        sent.push([request.method(), request.postDataJSON()])
+        return route.fulfill({ status })
       }
       if (pathname === '/staff-session') return route.fulfill({ status: 401 })
       return route.fulfill({ path: fileURLToPath(new URL(pathname.startsWith('/assets/') ? pathname.slice(1) : 'index.html', dist)) })
@@ -626,11 +623,11 @@ test('an agent can request a password reset from the sign-in page', async () => 
     const send = page.getByRole('button', { name: 'Email me a link' })
     await send.click()
     await page.getByText('Please wait a minute').waitFor()
-    status = 200
+    status = 204
     await send.click()
     await page.getByText('If this address has an account').waitFor()
     if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/sent.png' })
-    assert.deepEqual(sent, Array(2).fill([origin + '/', { email: 'agent@example.com' }]))
+    assert.deepEqual(sent, Array(2).fill(['POST', { email: 'agent@example.com' }]))
     await page.getByRole('button', { name: 'Back to sign in' }).click()
     await page.getByRole('button', { name: 'Sign in' }).waitFor()
   } finally { await browser.close() }

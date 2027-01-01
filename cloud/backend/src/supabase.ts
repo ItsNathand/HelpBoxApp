@@ -29,6 +29,37 @@ export async function checkSupabaseConnection(env: SupabaseCredentials): Promise
   }
 }
 
+// The sign-in, recovery and password requests of a visitor. Supabase limits attempts per
+// address, so it needs the visitor's address instead of this server's.
+function visitorRequest(env: SupabaseCredentials, address: string | undefined, path: string, method: string, json: object, token?: string) {
+  return supabase(env, '/auth/v1/' + path, {
+    method, json, token, timeout: 10000, cache: 'no-store', headers: address ? { 'Sb-Forwarded-For': address } : {},
+  })
+}
+
+// Returns the access token, or the status that explains why there is none.
+export async function signInWithPassword(env: SupabaseCredentials, address: string | undefined, email: string, password: string): Promise<string | 401 | 429 | 503> {
+  const response = await visitorRequest(env, address, 'token?grant_type=password', 'POST', { email, password })
+  if (!response.ok) return response.status === 429 ? 429 : response.status >= 500 ? 503 : 401
+  return (await response.json<{ access_token?: string }>()).access_token || 503
+}
+
+// The answer never says whether the address has an account.
+export async function requestPasswordReset(env: SupabaseCredentials, address: string | undefined, email: string, returnTo: string) {
+  const response = await visitorRequest(env, address, 'recover?redirect_to=' + encodeURIComponent(returnTo), 'POST', { email })
+  return response.ok ? 204 : response.status === 429 ? 429 : 503
+}
+
+// The token comes from an invitation or password email.
+export async function choosePassword(env: SupabaseCredentials, address: string | undefined, token: string, password: string) {
+  const response = await visitorRequest(env, address, 'user', 'PUT', { password }, token)
+  if (response.ok) return 204
+  if (response.status === 401 || response.status === 403) return 401
+  const { error_code: code } = await response.json<{ error_code?: string }>().catch(() => ({ error_code: '' }))
+  // Retrying after a lost answer repeats the password that was just saved.
+  return code === 'same_password' ? 204 : code === 'weak_password' ? 422 : 503
+}
+
 // The account emails in supabase/emails.ts are written in these languages.
 export const languages = ['en', 'fr', 'de', 'es']
 

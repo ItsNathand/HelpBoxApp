@@ -29,7 +29,7 @@ This runs the site's passenger app on port 4182, its staff app on port 4183 and 
 
 On Beta, the agent can write a recap for the passenger during a call, one step per line. It appears on the passenger's call-ended screen and is not saved anywhere else.
 
-Each integration workspace contains only its settings, its assets, and one Cloudflare Worker that serves both apps and their API. Staff sign-in uses Supabase email/password authentication; create staff accounts in Supabase Auth. Demo runs at `demo.helpbox.live` with staff at `staff.demo.helpbox.live`.
+Each integration workspace contains only its settings, its assets, and one Cloudflare Worker that serves both apps and their API. Staff sign-in uses Supabase email/password authentication, always through the site's own API (`/staff-session` and `/staff-password`); create staff accounts in Supabase Auth. Demo runs at `demo.helpbox.live` with staff at `staff.demo.helpbox.live`.
 
 `npm --prefix cloud run check` runs lint, automated tests, typechecks, builds, and deployment dry runs. `npm --prefix cloud run test:browser` checks layout, assets, translations, invitations, the staff desk, and error recovery. The same tests run for Demo, SNCF, Via, and Beta. Set `SITE=sncf` and run a file with `node --test` to check one site. Use `HELPBOX_LIVE_TESTS=1 npm --prefix cloud run test:browser` for real LiveKit calls.
 

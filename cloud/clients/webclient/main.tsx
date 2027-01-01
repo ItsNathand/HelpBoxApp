@@ -3,7 +3,7 @@ import './src/client.css'
 import App from './src/App.tsx'
 import { urls } from '../shared/src/config.ts'
 import { languageFromPath, preferredLanguage, stripLanguagePrefix, withLanguagePrefix } from '../shared/src/language.ts'
-import { readEmailLink } from '../shared/src/supabase-auth.ts'
+import { readEmailLink } from '../shared/src/email-link.ts'
 
 // The server usually redirects first. This covers addresses it leaves alone.
 const language = preferredLanguage()

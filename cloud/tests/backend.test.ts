@@ -43,7 +43,7 @@ for (const prefix of ['helpbox-test-', 'helpbox-via-']) {
     for (const body of [null, [], 'text', { role: 'admin' }, { room_name: 'helpbox-other-' + id }, { room_name: prefix + id.toUpperCase() }, { room_name: 'invalid' }, { participant_name: '' }, { participant_name: 'x'.repeat(81) }]) {
       assert.equal((await post(body)).status, 400)
     }
-    assert.equal((await post({ participant_name: 'x'.repeat(5000) })).status, 413)
+    assert.equal((await post({ participant_name: 'x'.repeat(9000) })).status, 413)
     assert.equal((await app.request('/token', { method: 'POST', body: 'invalid', headers: { 'Content-Type': 'application/json' } }, env)).status, 400)
     assert.equal((await app.request('/token', { method: 'POST', body: '{}' }, env)).status, 415)
     assert.equal((await post({}, { ...env, LIVEKIT_API_SECRET: '' })).status, 503)
@@ -130,12 +130,14 @@ test('staff session exchange, origin checks, revocation and logout', async t => 
   const origin = 'https://staff.demo.helpbox.live'
   const app = createTokenApp(createRoomCodec('helpbox-demo-'), origin)
   const env = { ...credentials, SUPABASE_URL: 'https://auth.example', SUPABASE_SECRET_KEY: 'test' }
-  const auth = { Authorization: 'Bearer verified.session.token', Origin: origin }
+  const auth = { Origin: origin, 'CF-Connecting-IP': '192.0.2.7' }
+  const credentialsBody = JSON.stringify({ email: 'zoe@example.com', password: 'secret' })
   const session = (method: string, headers: Record<string, string>) =>
-    app.request(origin + '/staff-session', { method, headers }, env)
+    app.request(origin + '/staff-session', { method, headers, ...(method === 'POST' ? { body: credentialsBody } : {}) }, env)
   let user = { id, email_confirmed_at: '', app_metadata: { staff: true, staff_name: 'Zoé' }, is_anonymous: false }
   let loggedOut = false
   let offline = false
+  let wrongPassword = false
   const verify = t.mock.method(globalThis, 'fetch', async (url, init) => {
     if (init.method === 'PUT') {
       assert.equal(String(url), env.SUPABASE_URL + '/auth/v1/admin/users/' + id)
@@ -144,7 +146,12 @@ test('staff session exchange, origin checks, revocation and logout', async t => 
       Object.assign(user.app_metadata, app_metadata)
       return Response.json(user)
     }
-    assert.equal(new Headers(init.headers).get('authorization'), auth.Authorization)
+    if (String(url) === env.SUPABASE_URL + '/auth/v1/token?grant_type=password') {
+      assert.equal(new Headers(init.headers).get('sb-forwarded-for'), '192.0.2.7')
+      assert.equal(init.body, credentialsBody)
+      return wrongPassword ? Response.json({ error_code: 'invalid_credentials' }, { status: 400 }) : Response.json({ access_token: 'verified.session.token' })
+    }
+    assert.equal(new Headers(init.headers).get('authorization'), 'Bearer verified.session.token')
     if (String(url) === env.SUPABASE_URL + '/auth/v1/logout?scope=local') {
       loggedOut = true
       return new Response(null, { status: 204 })
@@ -153,14 +160,25 @@ test('staff session exchange, origin checks, revocation and logout', async t => 
     return offline ? new Response(null, { status: 503 }) : Response.json(user)
   })
   assert.equal((await session('POST', { ...auth, Origin: 'https://demo.helpbox.live' })).status, 403)
-  assert.equal((await session('POST', { Authorization: auth.Authorization })).status, 403)
+  assert.equal((await session('POST', {})).status, 403)
   assert.equal((await session('GET', auth)).status, 401)
   assert.equal((await app.request(origin + '/calls', { headers: auth }, env)).status, 401)
   assert.equal(verify.mock.callCount(), 0)
+  assert.equal((await app.request(origin + '/staff-session', { method: 'POST', headers: auth, body: '{"email":"zoe@example.com"}' }, env)).status, 400)
+  assert.equal(verify.mock.callCount(), 0)
+  wrongPassword = true
   assert.equal((await session('POST', auth)).status, 401)
+  wrongPassword = false
+  // Without staff access there is no cookie, and the new session is closed.
+  const refused = await session('POST', auth)
+  assert.equal(refused.status, 403)
+  assert.equal(refused.headers.get('Set-Cookie'), null)
+  assert.ok(loggedOut)
+  loggedOut = false
   user.email_confirmed_at = '2026-01-01'
   user.is_anonymous = true
-  assert.equal((await session('POST', auth)).status, 401)
+  assert.equal((await session('POST', auth)).status, 403)
+  loggedOut = false
   user.is_anonymous = false
   const login = await session('POST', auth)
   assert.equal(login.status, 204)
@@ -206,7 +224,8 @@ test('signing in saves the browser language only when the account has none', asy
   const env = { ...credentials, SUPABASE_URL: 'https://auth.example', SUPABASE_SECRET_KEY: 'test' }
   const user = { id: 'agent', email_confirmed_at: '2026-01-01', app_metadata: { staff: true }, user_metadata: {} as { language?: string } }
   const saved: unknown[] = []
-  t.mock.method(globalThis, 'fetch', async (_url: URL, init: RequestInit) => {
+  t.mock.method(globalThis, 'fetch', async (url: URL, init: RequestInit) => {
+    if (url.pathname === '/auth/v1/token') return Response.json({ access_token: 'a.b.c' })
     if (init.method === 'PUT') {
       const body = JSON.parse(String(init.body))
       saved.push(body)
@@ -215,7 +234,7 @@ test('signing in saves the browser language only when the account has none', asy
     return Response.json(user)
   })
   const signIn = (language: string) => app.request(origin + '/staff-session', {
-    method: 'POST', headers: { Authorization: 'Bearer a.b.c', Origin: origin, 'Accept-Language': language },
+    method: 'POST', headers: { Origin: origin, 'Accept-Language': language }, body: '{"email":"a@b.c","password":"p"}',
   }, env)
   assert.equal((await signIn('fr-FR,fr;q=0.9')).status, 204)
   assert.equal((await signIn('de')).status, 204)
@@ -223,4 +242,37 @@ test('signing in saves the browser language only when the account has none', asy
   user.user_metadata = {}
   await signIn('pl-PL')
   assert.deepEqual(saved, [{ user_metadata: { language: 'en' } }])
+})
+
+test('password emails and new passwords go through the staff site', async t => {
+  const origin = 'https://staff.demo.helpbox.live'
+  const app = createTokenApp(createRoomCodec('helpbox-demo-'), origin)
+  const env = { ...credentials, SUPABASE_URL: 'https://auth.example', SUPABASE_SECRET_KEY: 'test' }
+  let answer = () => Response.json({})
+  const calls: string[] = []
+  t.mock.method(globalThis, 'fetch', async (url: URL, init: RequestInit = {}) => {
+    calls.push(`${init.method ?? 'GET'} ${url.pathname}${url.search} ${init.body ?? ''}`)
+    return answer()
+  })
+  const send = (method: string, body: object, from = origin) => app.request(origin + '/staff-password', {
+    method, headers: { Origin: from }, body: JSON.stringify(body),
+  }, env)
+  const reset = { email: 'zoe@example.com' }, choice = { token: 'a.b.c', password: 'long enough' }
+  assert.equal((await send('POST', reset, 'https://evil.invalid')).status, 403)
+  assert.equal((await send('PUT', choice, 'https://evil.invalid')).status, 403)
+  assert.equal((await send('POST', {})).status, 400)
+  assert.equal((await send('PUT', { ...choice, token: 'not a token' })).status, 400)
+  assert.deepEqual(calls, [])
+  assert.equal((await send('POST', reset)).status, 204)
+  assert.deepEqual(calls, [`POST /auth/v1/recover?redirect_to=${encodeURIComponent(origin + '/')} ${JSON.stringify(reset)}`])
+  for (const [status, code, expected] of [[429, '', 429], [500, '', 503]] as const) {
+    answer = () => Response.json({ error_code: code }, { status })
+    assert.equal((await send('POST', reset)).status, expected)
+  }
+  for (const [status, code, expected] of [[403, 'bad_jwt', 401], [422, 'weak_password', 422], [500, '', 503]] as const) {
+    answer = () => Response.json({ error_code: code }, { status })
+    const response = await send('PUT', choice)
+    assert.equal(response.status, expected)
+    assert.equal(response.headers.get('Set-Cookie'), null)
+  }
 })

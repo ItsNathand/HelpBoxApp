@@ -2,8 +2,8 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { locale, t } from '../../shared/src/labels.ts'
 import { Brand } from './StaffEntry.tsx'
-import { choosePassword, staffSession, endStaffSession } from '../../shared/src/supabase-auth.ts'
-import type { EmailLink } from '../../shared/src/supabase-auth.ts'
+import { choosePassword } from './staff-api.ts'
+import type { EmailLink } from '../../shared/src/email-link.ts'
 import ForgotPassword from './ForgotPassword.tsx'
 import { armPendingRing } from './pending-ring.ts'
 import { resetText } from './reset-text.ts'
@@ -63,12 +63,10 @@ export default function ChoosePassword({ link, done, cancel }: { link: EmailLink
     setBusy(true)
     setError('')
     const result = await choosePassword(link.token, password)
-    if (result === 'saved') {
-      if (await staffSession('POST', link.token, true).catch(() => false)) return done()
-      endStaffSession(link.token)
-      setError(t.staffAuthUnverified)
-    } else setError(result === 'expired' ? text.expired
+    if (result === 'signed-in') return done()
+    setError(result === 'expired' ? text.expired
       : result === 'weak' ? text.weak
+      : result === 'unverified' ? t.staffAuthUnverified
       : text.failed)
     setBusy(false)
   }
